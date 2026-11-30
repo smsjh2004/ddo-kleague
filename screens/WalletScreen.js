@@ -21,7 +21,6 @@ import useSwipeDismissModal from '../hooks/useSwipeDismissModal';
 import { showAlert } from '../utils/appAlert';
 import AdBanner from '../components/AdBanner';
 import { Ionicons } from '@expo/vector-icons';
-import GrowBar from '../components/ui/GrowBar';
 import { restyle } from '../utils/restyle';
 
 const { width } = Dimensions.get('window');
@@ -132,6 +131,34 @@ export default function WalletScreen({
   });
 
   const monthlySpentTotal = visibleExpenses.reduce((sum, item) => sum + parseInt(item.amount || 0), 0);
+
+  // Design "지출 지갑": category split and per-match totals for the selected month.
+  const isThisMonth = currentYear === new Date().getFullYear() && currentMonth === new Date().getMonth() + 1;
+  const monthCatSums = { ticket: 0, food: 0, transport: 0, goods: 0, etc: 0 };
+  visibleExpenses.forEach((item) => {
+    if (monthCatSums[item.category] !== undefined) monthCatSums[item.category] += parseInt(item.amount || 0);
+  });
+  const matchGroups = Object.values(visibleExpenses.reduce((acc, item) => {
+    const key = item.matchId || `none-${item.id}`;
+    if (!acc[key]) {
+      const log = logs.find((l) => l.id === item.matchId);
+      acc[key] = {
+        key,
+        title: log ? `${log.homeTeam} vs ${log.awayTeam}` : (item.matchTitle || '경기 미지정'),
+        date: (log && log.date) || item.date || '',
+        categories: new Set(),
+        total: 0,
+      };
+    }
+    acc[key].categories.add(item.category);
+    acc[key].total += parseInt(item.amount || 0);
+    return acc;
+  }, {})).sort((a, b) => (a.date < b.date ? 1 : -1));
+  const GROUP_TINTS = [
+    { bg: '#FFE8DB', fg: '#A8400C' },
+    { bg: '#E3F7EE', fg: '#11663F' },
+    { bg: '#E8EDF6', fg: '#0B1F45' },
+  ];
 
   // Form Management
   const openRegisterForm = (expense = null) => {
@@ -280,62 +307,92 @@ export default function WalletScreen({
         {/* SUB TAB 1: SUMMARY */}
         {activeSubTab === 'summary' && (
           <View style={styles.tabContent}>
-            {/* Total balance card */}
-            <View style={[styles.balanceCard, { backgroundColor: activeColors.brandNavy }]}>
-              <Text style={styles.balanceLabel}>직관에 사용한 총 누적 예산</Text>
-              <Text style={styles.balanceAmountText}>{formatWon(totalSpent)}</Text>
-              {totalSpent > 0 && (
-                <>
-                  <View style={styles.splitBar} accessibilityLabel="카테고리별 지출 비율">
-                    {Object.keys(CATEGORIES).filter((key) => (catSums[key] || 0) > 0).map((key) => (
-                      <View key={key} style={{ flex: catSums[key], backgroundColor: CATEGORIES[key].color }} />
-                    ))}
+            <View style={styles.walletHeader}>
+              <Text style={[styles.walletTitle, { color: theme === 'dark' ? '#F2F4F7' : activeColors.brandNavy }]}>{currentYear}년 {currentMonth}월</Text>
+              <View style={[styles.monthPill, { borderColor: activeColors.borderColor, backgroundColor: activeColors.bgCard }]}>
+                <TouchableOpacity onPress={handlePrevMonth} disabled={isAtMinMonth} style={styles.monthPillBtn} accessibilityLabel="이전 달">
+                  <Ionicons name="chevron-back" size={14} color={isAtMinMonth ? activeColors.borderColor : activeColors.textBody} />
+                </TouchableOpacity>
+                <View style={[styles.monthPillDivider, { backgroundColor: activeColors.borderColor }]} />
+                <TouchableOpacity onPress={handleNextMonth} style={styles.monthPillBtn} accessibilityLabel="다음 달">
+                  <Ionicons name="chevron-forward" size={14} color={activeColors.textBody} />
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            <View style={[styles.balanceCard, { backgroundColor: theme === 'dark' ? '#222833' : activeColors.brandNavy }]}>
+              <Text style={styles.balanceLabel}>{isThisMonth ? '이번 달' : `${currentMonth}월`} 직관에 쓴 돈</Text>
+              <Text style={styles.balanceAmountText}>{formatWon(monthlySpentTotal)}</Text>
+              <View style={styles.splitBar} accessibilityLabel="카테고리별 지출 비율">
+                {monthlySpentTotal > 0
+                  ? Object.keys(CATEGORIES).filter((key) => monthCatSums[key] > 0).map((key) => (
+                    <View key={key} style={{ flex: monthCatSums[key], backgroundColor: CATEGORIES[key].color }} />
+                  ))
+                  : <View style={{ flex: 1, backgroundColor: 'rgba(255,255,255,0.15)' }} />}
+              </View>
+              <View style={styles.legendGrid}>
+                {Object.keys(CATEGORIES).filter((key) => key !== 'etc' || monthCatSums.etc > 0).map((key) => (
+                  <View key={key} style={styles.legendItem}>
+                    <View style={[styles.splitDot, { backgroundColor: CATEGORIES[key].color }]} />
+                    <Text style={styles.legendText} numberOfLines={1}>{CATEGORIES[key].label} {formatWon(monthCatSums[key])}</Text>
                   </View>
-                  <View style={styles.splitLegend}>
-                    {Object.keys(CATEGORIES).filter((key) => (catSums[key] || 0) > 0).map((key) => (
-                      <View key={key} style={styles.splitLegendItem}>
-                        <View style={[styles.splitDot, { backgroundColor: CATEGORIES[key].color }]} />
-                        <Text style={styles.splitLegendText}>{CATEGORIES[key].label} {Math.round((catSums[key] / totalSpent) * 100)}%</Text>
-                      </View>
-                    ))}
-                  </View>
-                </>
-              )}
-              
+                ))}
+              </View>
               <View style={styles.balanceSubRow}>
+                <View style={styles.balanceSubItem}>
+                  <Text style={styles.balanceSubLabel}>누적 지출</Text>
+                  <Text style={styles.balanceSubVal}>{formatWon(totalSpent)}</Text>
+                </View>
+                <View style={styles.balanceSubDivider} />
                 <View style={styles.balanceSubItem}>
                   <Text style={styles.balanceSubLabel}>경기당 평균</Text>
                   <Text style={styles.balanceSubVal}>{formatWon(avgSpentPerMatch)}</Text>
                 </View>
-                <View style={styles.balanceSubDivider} />
-                <View style={styles.balanceSubItem}>
-                  <Text style={styles.balanceSubLabel}>기록 경기수</Text>
-                  <Text style={styles.balanceSubVal}>{recordedMatchesCount}경기</Text>
-                </View>
               </View>
             </View>
 
-            {/* Category breakdown bar list */}
-            <View style={[styles.card, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
-              <Text style={[styles.cardTitle, { color: activeColors.brandNavy }]}>카테고리별 지출 요약</Text>
-              {Object.keys(CATEGORIES).map((key) => {
-                const sum = catSums[key] || 0;
-                const progressWidth = maxCatSum > 0 ? (sum / maxCatSum) * 100 : 0;
+            <View style={styles.sectionRow}>
+              <Text style={[styles.sectionTitle, { color: theme === 'dark' ? '#F2F4F7' : activeColors.brandNavy }]}>경기별 지출</Text>
+              <TouchableOpacity onPress={() => setActiveSubTab('history')} style={styles.sectionLink}>
+                <Text style={[styles.sectionLinkText, { color: activeColors.textMuted }]}>전체 보기</Text>
+              </TouchableOpacity>
+            </View>
+
+            {matchGroups.length === 0 ? (
+              <Text style={[styles.groupEmpty, { color: activeColors.textMuted }]}>{isThisMonth ? '이번 달' : `${currentMonth}월`} 지출 기록이 없어요.</Text>
+            ) : (
+              matchGroups.slice(0, 5).map((g, idx) => {
+                const tint = GROUP_TINTS[idx % GROUP_TINTS.length];
                 return (
-                  <View key={key} style={styles.categoryRow}>
-                    <View style={styles.categoryLabelRow}>
-                      <Text style={[styles.categoryLabelText, { color: activeColors.textBody }]}>
-                        {CATEGORIES[key].label}
-                      </Text>
-                      <Text style={[styles.categoryValText, { color: activeColors.brandNavy }]}>
-                        {formatWon(sum)}
+                  <TouchableOpacity
+                    key={g.key}
+                    onPress={() => setActiveSubTab('history')}
+                    activeOpacity={0.8}
+                    style={[styles.groupRow, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}
+                  >
+                    <View style={[styles.groupBadge, { backgroundColor: theme === 'dark' ? activeColors.bgTag : tint.bg }]}>
+                      <Text style={[styles.groupBadgeText, { color: theme === 'dark' ? '#F2F4F7' : tint.fg }]}>{g.date ? g.date.substring(8, 10) : '–'}</Text>
+                    </View>
+                    <View style={styles.groupInfo}>
+                      <Text style={[styles.groupTitle, { color: activeColors.textBody }]} numberOfLines={1}>{g.title}</Text>
+                      <Text style={[styles.groupCats, { color: activeColors.textMuted }]} numberOfLines={1}>
+                        {[...g.categories].map((c) => (CATEGORIES[c] || {}).label || c).join(' · ')}
                       </Text>
                     </View>
-                    <GrowBar ratio={progressWidth / 100} color={CATEGORIES[key].color} track={activeColors.bgTag} height={10} />
-                  </View>
+                    <Text style={[styles.groupAmount, { color: activeColors.textBody }]}>{formatWon(g.total)}</Text>
+                  </TouchableOpacity>
                 );
-              })}
-            </View>
+              })
+            )}
+
+            <TouchableOpacity
+              onPress={() => openRegisterForm()}
+              style={[styles.addRow, { borderColor: activeColors.textMuted }]}
+              accessibilityLabel="지출 추가"
+            >
+              <Ionicons name="add" size={18} color={activeColors.textBody} />
+              <Text style={[styles.addRowText, { color: activeColors.textBody }]}>지출 추가</Text>
+            </TouchableOpacity>
 
             {/* Monthly spend chart */}
             <View style={[styles.card, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
@@ -774,6 +831,33 @@ const redesign = {
   splitLegendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   splitDot: { width: 8, height: 8, borderRadius: 4 },
   splitLegendText: { color: '#E4E7EC', fontSize: 12, fontWeight: '700' },
+  walletHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+  walletTitle: { fontSize: 18, fontWeight: '900' },
+  monthPill: { flexDirection: 'row', alignItems: 'center', height: 36, borderRadius: 999, borderWidth: 1, paddingHorizontal: 4 },
+  monthPillBtn: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
+  monthPillDivider: { width: 1, height: 16 },
+  balanceCard: { borderRadius: 22, padding: 20, marginBottom: 18 },
+  balanceLabel: { color: '#C7D2E5', fontSize: 13, fontWeight: '600' },
+  balanceAmountText: { color: '#FFFFFF', fontSize: 34, fontWeight: '900', letterSpacing: -1, marginTop: 6 },
+  splitBar: { flexDirection: 'row', height: 12, borderRadius: 6, overflow: 'hidden', gap: 3, marginTop: 14 },
+  legendGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8, marginTop: 14 },
+  legendItem: { width: '50%', flexDirection: 'row', alignItems: 'center', gap: 6, paddingRight: 8 },
+  legendText: { color: '#E4E7EC', fontSize: 12, fontWeight: '700', flexShrink: 1 },
+  balanceSubRow: { borderTopColor: 'rgba(255,255,255,0.15)', marginTop: 16, paddingTop: 14 },
+  sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
+  sectionTitle: { fontSize: 16, fontWeight: '900' },
+  sectionLink: { minHeight: 44, justifyContent: 'center' },
+  sectionLinkText: { fontSize: 13, fontWeight: '700' },
+  groupEmpty: { fontSize: 13, fontWeight: '600', textAlign: 'center', paddingVertical: 20 },
+  groupRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 14, marginBottom: 10 },
+  groupBadge: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  groupBadgeText: { fontSize: 15, fontWeight: '900' },
+  groupInfo: { flex: 1, gap: 2 },
+  groupTitle: { fontSize: 14, fontWeight: '800' },
+  groupCats: { fontSize: 12, fontWeight: '600' },
+  groupAmount: { fontSize: 15, fontWeight: '900' },
+  addRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 52, borderRadius: 18, borderWidth: 1.5, borderStyle: 'dashed', marginBottom: 18 },
+  addRowText: { fontSize: 14, fontWeight: '700' },
 };
 
 const baseStyles = {
