@@ -20,6 +20,7 @@ import { calculateOutcome } from '../utils/achievements';
 import useSwipeDismissModal from '../hooks/useSwipeDismissModal';
 import useDragReorder from '../hooks/useDragReorder';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
+import { restyle } from '../utils/restyle';
 
 const { width } = Dimensions.get('window');
 
@@ -1320,7 +1321,21 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
   );
 }
 
-const styles = StyleSheet.create({
+const redesign = {
+  scrollContainer: { padding: 16, paddingBottom: 40 },
+  statsCard: { borderWidth: 1, borderRadius: 18, shadowOpacity: 0, elevation: 0, padding: 18, marginBottom: 12 },
+  cardTitle: { fontSize: 16, fontWeight: '900' },
+  configBar: { borderRadius: 14 },
+  filterToggle: { borderRadius: 999 },
+  filterToggleBtn: { borderRadius: 999 },
+  leaderboardRow: { borderRadius: 14 },
+  progressBarTrack: { borderRadius: 999 },
+  progressBarFill: { borderRadius: 999 },
+  modalContent: { borderTopLeftRadius: 24, borderTopRightRadius: 24 },
+  modalHeaderDrag: { width: 36, height: 4, borderRadius: 2, backgroundColor: '#D0D5DD' },
+};
+
+const baseStyles = {
   scrollContainer: {
     padding: 16,
     paddingBottom: 40,
@@ -1670,4 +1685,6 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     marginTop: 8,
   },
-});
+};
+
+const styles = StyleSheet.create(restyle(baseStyles, redesign));

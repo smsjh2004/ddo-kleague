@@ -24,6 +24,7 @@ import useSwipeDismissModal from '../hooks/useSwipeDismissModal';
 import { showAlert } from '../utils/appAlert';
 import GoodsModal from './GoodsModal';
 import { Ionicons } from '@expo/vector-icons';
+import { restyle } from '../utils/restyle';
 
 const { width } = Dimensions.get('window');
 
@@ -1475,7 +1476,30 @@ export default function DiaryWriteScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const redesign = {
+  stepCircle: { borderWidth: 0 },
+  scrollContainer: { padding: 16 },
+  stepTitleText: { fontSize: 20, fontWeight: '900' },
+  scoreBoardCard: { borderWidth: 1, borderRadius: 18, shadowOpacity: 0, elevation: 0 },
+  teamSelectBtn: { borderRadius: 14 },
+  scoreInput: { borderRadius: 14 },
+  formInput: { borderRadius: 14, minHeight: 48 },
+  formTextarea: { borderRadius: 14 },
+  photoAddTile: { borderRadius: 14 },
+  photoThumb: { borderRadius: 14 },
+  photoPlaceholderBox: { borderRadius: 18 },
+  navBtn: { borderRadius: 14, minHeight: 52 },
+  nextBtn: { borderRadius: 14, minHeight: 52 },
+  submitBtn: { borderRadius: 14, minHeight: 52 },
+  spendingChip: { borderRadius: 999, minHeight: 36 },
+  toggleBtn: { borderRadius: 999 },
+  modalSheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24 },
+  modalHeaderDrag: { width: 36, height: 4, borderRadius: 2, backgroundColor: '#D0D5DD' },
+  pickerTeamCard: { borderRadius: 14 },
+  integratedExpensesContainer: { borderRadius: 18 },
+};
+
+const baseStyles = {
   stepperContainer: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1939,4 +1963,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+};
+
+const styles = StyleSheet.create(restyle(baseStyles, redesign));

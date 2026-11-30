@@ -52,6 +52,7 @@ import MyPageScreen from './screens/MyPageScreen';
 import AppAlertHost from './components/AppAlertHost';
 import AchievementModal from './components/AchievementModal';
 import { Ionicons } from '@expo/vector-icons';
+import { restyle } from './utils/restyle';
 
 export default function App() {
   const auth = useAuthSession();
@@ -565,18 +566,18 @@ export default function App() {
               {/* Record Sub Tab Selector */}
               <View style={[styles.subTabsContainer, { backgroundColor: activeColors.bgApp, borderBottomColor: activeColors.borderColor }]}>
                 <TouchableOpacity
-                  style={[styles.subTab, recordSubTab === 'list' && [styles.subTabActive, { borderColor: activeTabColor }]]}
+                  style={[styles.subTab, recordSubTab === 'list' && [styles.subTabActive, { backgroundColor: activeTabColor, borderColor: activeTabColor }]]}
                   onPress={() => setRecordSubTab('list')}
                 >
-                  <Text style={[styles.subTabText, { color: recordSubTab === 'list' ? activeTabColor : activeColors.textMuted }]}>
+                  <Text style={[styles.subTabText, { color: recordSubTab === 'list' ? '#ffffff' : activeColors.textBody }]}>
                     직관일지
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={[styles.subTab, recordSubTab === 'analysis' && [styles.subTabActive, { borderColor: activeTabColor }]]}
+                  style={[styles.subTab, recordSubTab === 'analysis' && [styles.subTabActive, { backgroundColor: activeTabColor, borderColor: activeTabColor }]]}
                   onPress={() => setRecordSubTab('analysis')}
                 >
-                  <Text style={[styles.subTabText, { color: recordSubTab === 'analysis' ? activeTabColor : activeColors.textMuted }]}>
+                  <Text style={[styles.subTabText, { color: recordSubTab === 'analysis' ? '#ffffff' : activeColors.textBody }]}>
                     직관분석
                   </Text>
                 </TouchableOpacity>
@@ -654,58 +655,42 @@ export default function App() {
       {!isWriting && (
       <View style={[styles.tabBar, { backgroundColor: activeColors.bgApp, borderTopColor: activeColors.borderColor }]}>
         <TouchableOpacity
-          style={[styles.tabItem, activeTab === 'schedule' && styles.tabItemActive]}
+          style={styles.tabItem} accessibilityRole="tab" accessibilityState={{ selected: activeTab === 'schedule' }}
           onPress={() => setActiveTab('schedule')}
         >
-          <Ionicons
-            name={activeTab === 'schedule' ? 'calendar' : 'calendar-outline'}
-            size={20}
-            color={activeTab === 'schedule' ? activeTabColor : activeColors.textMuted}
-          />
-          <Text style={[styles.tabItemText, { color: activeTab === 'schedule' ? activeTabColor : activeColors.textMuted }]}>
-            경기일정
+          <View style={[styles.tabIndicator, { backgroundColor: activeTab === 'schedule' ? activeTabColor : 'transparent' }]} />
+          <Text style={[styles.tabItemText, { color: activeTab === 'schedule' ? activeColors.textBody : activeColors.textMuted, fontWeight: activeTab === 'schedule' ? '900' : '700' }]}>
+            일정
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.tabItem, activeTab === 'record' && styles.tabItemActive]}
+          style={styles.tabItem} accessibilityRole="tab" accessibilityState={{ selected: activeTab === 'record' }}
           onPress={() => setActiveTab('record')}
         >
-          <Ionicons
-            name={activeTab === 'record' ? 'document-text' : 'document-text-outline'}
-            size={20}
-            color={activeTab === 'record' ? activeTabColor : activeColors.textMuted}
-          />
-          <Text style={[styles.tabItemText, { color: activeTab === 'record' ? activeTabColor : activeColors.textMuted }]}>
-            나의직관
+          <View style={[styles.tabIndicator, { backgroundColor: activeTab === 'record' ? activeTabColor : 'transparent' }]} />
+          <Text style={[styles.tabItemText, { color: activeTab === 'record' ? activeColors.textBody : activeColors.textMuted, fontWeight: activeTab === 'record' ? '900' : '700' }]}>
+            기록
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.tabItem, activeTab === 'wallet' && styles.tabItemActive]}
+          style={styles.tabItem} accessibilityRole="tab" accessibilityState={{ selected: activeTab === 'wallet' }}
           onPress={() => setActiveTab('wallet')}
         >
-          <Ionicons
-            name={activeTab === 'wallet' ? 'wallet' : 'wallet-outline'}
-            size={20}
-            color={activeTab === 'wallet' ? activeTabColor : activeColors.textMuted}
-          />
-          <Text style={[styles.tabItemText, { color: activeTab === 'wallet' ? activeTabColor : activeColors.textMuted }]}>
-            나의지출
+          <View style={[styles.tabIndicator, { backgroundColor: activeTab === 'wallet' ? activeTabColor : 'transparent' }]} />
+          <Text style={[styles.tabItemText, { color: activeTab === 'wallet' ? activeColors.textBody : activeColors.textMuted, fontWeight: activeTab === 'wallet' ? '900' : '700' }]}>
+            지출
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.tabItem, activeTab === 'mypage' && styles.tabItemActive]}
+          style={styles.tabItem} accessibilityRole="tab" accessibilityState={{ selected: activeTab === 'mypage' }}
           onPress={() => setActiveTab('mypage')}
         >
-          <Ionicons
-            name={activeTab === 'mypage' ? 'person' : 'person-outline'}
-            size={20}
-            color={activeTab === 'mypage' ? activeTabColor : activeColors.textMuted}
-          />
-          <Text style={[styles.tabItemText, { color: activeTab === 'mypage' ? activeTabColor : activeColors.textMuted }]}>
-            마이페이지
+          <View style={[styles.tabIndicator, { backgroundColor: activeTab === 'mypage' ? activeTabColor : 'transparent' }]} />
+          <Text style={[styles.tabItemText, { color: activeTab === 'mypage' ? activeColors.textBody : activeColors.textMuted, fontWeight: activeTab === 'mypage' ? '900' : '700' }]}>
+            마이
           </Text>
         </TouchableOpacity>
       </View>
@@ -716,7 +701,22 @@ export default function App() {
   );
 }
 
-const styles = StyleSheet.create({
+const redesign = {
+  header: { height: 60, paddingHorizontal: 20 },
+  headerTitle: { fontSize: 20, letterSpacing: -0.3 },
+  themeToggle: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  headerAvatar: { width: 28, height: 28, borderRadius: 14 },
+  tabBar: { height: 60, paddingHorizontal: 8 },
+  tabItem: { position: 'relative', paddingVertical: 0 },
+  tabIndicator: { position: 'absolute', top: 0, left: '30%', right: '30%', height: 3, borderBottomLeftRadius: 3, borderBottomRightRadius: 3 },
+  tabItemText: { fontSize: 13, marginTop: 0 },
+  subTabsContainer: { height: 'auto', borderBottomWidth: 0, gap: 6, paddingHorizontal: 20, paddingVertical: 10 },
+  subTab: { flex: 0, height: 34, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderBottomWidth: 1, borderColor: 'rgba(91, 101, 120, 0.25)' },
+  subTabActive: { borderBottomWidth: 1 },
+  subTabText: { fontSize: 13, fontWeight: '700' },
+};
+
+const baseStyles = {
   loadingCenter: {
     flex: 1,
     alignItems: 'center',
@@ -796,4 +796,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '800',
   },
-});
+};
+
+const styles = StyleSheet.create(restyle(baseStyles, redesign));

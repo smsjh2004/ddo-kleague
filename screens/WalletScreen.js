@@ -21,6 +21,7 @@ import useSwipeDismissModal from '../hooks/useSwipeDismissModal';
 import { showAlert } from '../utils/appAlert';
 import AdBanner from '../components/AdBanner';
 import { Ionicons } from '@expo/vector-icons';
+import { restyle } from '../utils/restyle';
 
 const { width } = Dimensions.get('window');
 
@@ -743,7 +744,26 @@ export default function WalletScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const redesign = {
+  subTabsContainer: { borderBottomWidth: 1 },
+  scrollContainer: { padding: 16, paddingBottom: 96 },
+  balanceCard: { borderRadius: 18, shadowOpacity: 0, elevation: 0 },
+  card: { borderWidth: 1, borderRadius: 18, shadowOpacity: 0, elevation: 0, padding: 18 },
+  cardTitle: { fontSize: 16, fontWeight: '900' },
+  monthlyTotalCard: { borderWidth: 1, borderRadius: 18, shadowOpacity: 0, elevation: 0 },
+  thinCard: { borderWidth: 1, borderRadius: 18, shadowOpacity: 0, elevation: 0 },
+  barTrack: { borderRadius: 999 },
+  barFill: { borderRadius: 999 },
+  modalSheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24 },
+  modalHeaderDrag: { width: 36, height: 4, borderRadius: 2, backgroundColor: '#D0D5DD' },
+  chipBtn: { borderRadius: 999, minHeight: 36 },
+  formInput: { borderRadius: 14, minHeight: 48 },
+  dropdownBtn: { borderRadius: 14, minHeight: 48 },
+  cancelBtn: { borderRadius: 14, minHeight: 52 },
+  saveBtn: { borderRadius: 14, minHeight: 52 },
+};
+
+const baseStyles = {
   subTabsContainer: {
     height: 48,
     flexDirection: 'row',
@@ -1146,4 +1166,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '900',
   },
-});
+};
+
+const styles = StyleSheet.create(restyle(baseStyles, redesign));

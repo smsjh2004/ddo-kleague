@@ -25,6 +25,7 @@ import useSwipeDismissModal from '../hooks/useSwipeDismissModal';
 import { showAlert } from '../utils/appAlert';
 import AdBanner from '../components/AdBanner';
 import { Ionicons } from '@expo/vector-icons';
+import { restyle } from '../utils/restyle';
 
 const { width, height } = Dimensions.get('window');
 
@@ -974,7 +975,29 @@ export default function DiaryListScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const redesign = {
+  scrollContainer: { padding: 16, paddingBottom: 96 },
+  teamFilterChip: { borderRadius: 999, minHeight: 34 },
+  diaryCard: { borderWidth: 1, borderRadius: 18, shadowOpacity: 0, elevation: 0, padding: 16, marginBottom: 10 },
+  outcomeBadge: { borderRadius: 6 },
+  listScoreBox: { borderRadius: 10 },
+  simplifiedCard: { borderWidth: 1, borderRadius: 18, shadowOpacity: 0, elevation: 0 },
+  simOutcomeBadge: { borderRadius: 6 },
+  feedCard: { borderWidth: 1, borderRadius: 18, shadowOpacity: 0, elevation: 0, overflow: 'hidden', marginBottom: 12 },
+  feedOutcomeBadge: { borderRadius: 6 },
+  feedThoughtsBox: { borderRadius: 12 },
+  modalSheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24 },
+  modalHeaderDrag: { width: 36, height: 4, borderRadius: 2, backgroundColor: '#D0D5DD' },
+  chipBtn: { borderRadius: 999, minHeight: 36 },
+  filterApplyBtn: { borderRadius: 14, minHeight: 52 },
+  filterResetBtn: { borderRadius: 14, minHeight: 52 },
+  detailCard: { borderWidth: 1, borderRadius: 18, shadowOpacity: 0, elevation: 0 },
+  detailPhotoCard: { borderRadius: 18, overflow: 'hidden' },
+  detailOutcomeBadge: { borderRadius: 6 },
+  writeBtn: { borderRadius: 14, minHeight: 52 },
+};
+
+const baseStyles = {
   filterBar: {
     height: 48,
     flexDirection: 'row',
@@ -1709,4 +1732,6 @@ const styles = StyleSheet.create({
     elevation: 6,
     zIndex: 999,
   },
-});
+};
+
+const styles = StyleSheet.create(restyle(baseStyles, redesign));

@@ -22,6 +22,7 @@ import AchievementsScreen from './AchievementsScreen';
 import FriendsScreen from './FriendsScreen';
 import GoodsScreen from './GoodsScreen';
 import BingoScreen from './BingoScreen';
+import { restyle } from '../utils/restyle';
 
 const DEFAULT_SECTION_ORDER = ['achievements', 'friends', 'goods', 'bingo'];
 const SECTION_ORDER_KEY = 'kleague_mypage_section_order';
@@ -346,7 +347,15 @@ export default function MyPageScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const redesign = {
+  scrollContainer: { padding: 16, paddingBottom: 40 },
+  headerCard: { borderRadius: 20 },
+  tile: { borderWidth: 1, borderRadius: 18, shadowOpacity: 0, elevation: 0 },
+  teamPill: { borderRadius: 999 },
+  titlePill: { borderRadius: 999 },
+};
+
+const baseStyles = {
   scrollContainer: {
     padding: 16,
     paddingBottom: 40,
@@ -527,4 +536,6 @@ const styles = StyleSheet.create({
   moveBtn: {
     padding: 3,
   },
-});
+};
+
+const styles = StyleSheet.create(restyle(baseStyles, redesign));

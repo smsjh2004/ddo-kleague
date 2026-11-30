@@ -6,6 +6,7 @@ import { getTodayString } from '../utils/date';
 import { showAlert } from '../utils/appAlert';
 import { getBingoGrid, getStampedStadiumKeys, countCompletedBingoLines } from '../constants/stadiumBingo';
 import { Ionicons } from '@expo/vector-icons';
+import { restyle } from '../utils/restyle';
 
 const HISTORY_KEY = 'kleague_bingo_history';
 const ROUND_KEYS = { k1: 'kleague_bingo_round_k1', k2: 'kleague_bingo_round_k2' };
@@ -169,7 +170,17 @@ export default function BingoScreen({ theme = 'light', logs = [], myTeam, onBack
   );
 }
 
-const styles = StyleSheet.create({
+const redesign = {
+  scrollContainer: { padding: 16 },
+  toggleContainer: { borderRadius: 999 },
+  toggleBtn: { borderRadius: 999 },
+  bingoCountBadge: { borderRadius: 6 },
+  bingoCell: { borderRadius: 14 },
+  historyToggle: { borderRadius: 14, minHeight: 48 },
+  historyRow: { borderRadius: 14 },
+};
+
+const baseStyles = {
   header: {
     height: 56,
     flexDirection: 'row',
@@ -300,4 +311,6 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     fontWeight: '700',
   },
-});
+};
+
+const styles = StyleSheet.create(restyle(baseStyles, redesign));

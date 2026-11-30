@@ -8,15 +8,15 @@ export const Colors = {
     primary: '#001C48', // Navy
     accent: '#EE3224',  // Red
     textMain: '#001C48',
-    textBody: '#1E293B',
-    textMuted: '#64748B',
-    bgBody: '#F8FAFC',
+    textBody: '#101828',
+    textMuted: '#5B6578',
+    bgBody: '#F6F7F9',
     bgApp: '#FFFFFF',
     bgCard: '#FFFFFF',
-    bgCardHover: '#F1F5F9',
+    bgCardHover: '#F2F4F7',
     bgInput: '#FFFFFF',
-    bgTag: '#E2E8F0',
-    borderColor: '#E2E8F0',
+    bgTag: '#EEF1F5',
+    borderColor: '#E4E7EC',
     dividerColor: 'rgba(0, 0, 0, 0.06)',
     brandNavy: '#001C48',
     brandRed: '#EE3224',
@@ -26,15 +26,15 @@ export const Colors = {
     primary: '#FFFFFF', // High-contrast White
     accent: '#EE3224',  // Red Accent
     textMain: '#FFFFFF',
-    textBody: '#E2E8F0',
-    textMuted: '#94A3B8',
-    bgBody: '#0F0F10',  // Near Black
-    bgApp: '#18181C',   // Charcoal
-    bgCard: '#18181C',
-    bgCardHover: '#222227',
-    bgInput: '#0F0F10',
-    bgTag: '#2E2E35',
-    borderColor: '#2E2E35',
+    textBody: '#F2F4F7',
+    textMuted: '#98A2B3',
+    bgBody: '#0E1116',  // Near Black
+    bgApp: '#171B22',   // Charcoal
+    bgCard: '#171B22',
+    bgCardHover: '#222833',
+    bgInput: '#0E1116',
+    bgTag: '#222833',
+    borderColor: '#2A303B',
     dividerColor: 'rgba(255, 255, 255, 0.08)',
     brandNavy: '#EE3224',
     brandRed: '#EE3224',

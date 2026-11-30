@@ -33,6 +33,7 @@ import TeamBadge from '../components/TeamBadge';
 import FriendProfileScreen from './FriendProfileScreen';
 import FriendLogDetailScreen from './FriendLogDetailScreen';
 import { Ionicons } from '@expo/vector-icons';
+import { restyle } from '../utils/restyle';
 
 const OUTCOME_COLORS = { 승: '#10B981', 무: '#64748B', 패: '#EE3224' };
 
@@ -599,7 +600,21 @@ export default function FriendsScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const redesign = {
+  scrollContainer: { padding: 16 },
+  myCodeCard: { borderRadius: 18 },
+  shareBtn: { borderRadius: 12 },
+  searchInput: { borderRadius: 14, minHeight: 48 },
+  searchBtn: { borderRadius: 14, minHeight: 48 },
+  resultCard: { borderWidth: 1, borderRadius: 18, shadowOpacity: 0, elevation: 0 },
+  addBtn: { borderRadius: 999 },
+  friendRow: { borderWidth: 1, borderRadius: 18, shadowOpacity: 0, elevation: 0 },
+  feedCard: { borderWidth: 1, borderRadius: 18, shadowOpacity: 0, elevation: 0, overflow: 'hidden', marginBottom: 12 },
+  feedOutcomeBadge: { borderRadius: 6 },
+  feedThoughtsBox: { borderRadius: 12 },
+};
+
+const baseStyles = {
   header: {
     height: 56,
     flexDirection: 'row',
@@ -950,4 +965,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     lineHeight: 16,
   },
-});
+};
+
+const styles = StyleSheet.create(restyle(baseStyles, redesign));
