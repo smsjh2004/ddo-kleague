@@ -11,47 +11,17 @@ import { signInWithKakao } from '../utils/auth';
 import { showAlert } from '../utils/appAlert';
 import { Ionicons } from '@expo/vector-icons';
 import Carousel, { Dots } from '../components/ui/Carousel';
-import FadeInUp from '../components/ui/FadeInUp';
+import { Bubble, ScheduleShowcase, DiaryShowcase, AnalysisShowcase, WalletShowcase, BingoShowcase } from '../components/ui/LoginShowcase';
 import PressableScale from '../components/ui/PressableScale';
 
-// Feature intro shown before login: swipe through what the app does,
-// with the Kakao button always available below.
+// Feature intro shown before login: a caption bubble over a real-screen
+// showcase, swiped through, with the Kakao button always available below.
 const SLIDES = [
-  {
-    icon: 'football',
-    eyebrow: '또직관',
-    title: '직관의 모든 순간을\n한곳에 기록해요',
-    desc: 'K리그 직관 기록 앱',
-    chips: ['K리그1', 'K리그2', '코리아컵'],
-  },
-  {
-    icon: 'calendar',
-    eyebrow: '경기 일정',
-    title: '내 팀 경기를\n한눈에 확인해요',
-    desc: '홈·원정, 결과, 직관 기록까지 달력에',
-    chips: ['홈', '원정', '기록 완료'],
-  },
-  {
-    icon: 'book',
-    eyebrow: '직관 일지',
-    title: '사진과 스코어로\n그날을 남겨요',
-    desc: '별점, 날씨, 함께한 메이트, 한 줄 평',
-    chips: ['사진', '별점', '한 줄 평'],
-  },
-  {
-    icon: 'stats-chart',
-    eyebrow: '직관 분석',
-    title: '내가 가면 이기는지\n숫자로 확인해요',
-    desc: '승률, 메이트별·날씨별 기록',
-    chips: ['직관 승률', '승리 메이트', '날씨별'],
-  },
-  {
-    icon: 'wallet',
-    eyebrow: '지출 · 도장깨기',
-    title: '쓴 돈도, 다녀온 구장도\n빠짐없이',
-    desc: '티켓부터 굿즈까지, 원정 구장 빙고',
-    chips: ['지출 관리', '구장 빙고', '친구 피드'],
-  },
+  { Showcase: ScheduleShowcase, text: '내 팀 경기와 홈·원정을 달력에서 한눈에.\n다녀온 경기는 바로 일지로 남겨요.' },
+  { Showcase: DiaryShowcase, text: '사진, 스코어, 별점, 한 줄 평으로\n그날의 직관을 기록해요.' },
+  { Showcase: AnalysisShowcase, text: '내가 가면 이기는지 승률로 확인하고\n승리 메이트도 찾아봐요.' },
+  { Showcase: WalletShowcase, text: '티켓부터 굿즈까지 경기별로 모아\n이번 달 직관 비용을 확인해요.' },
+  { Showcase: BingoShowcase, text: '일지에 적은 경기장마다 도장이 찍혀요.\n원정 구장 빙고를 채워보세요.' },
 ];
 
 export default function LoginScreen({ theme = 'light', onLoggedIn }) {
@@ -75,23 +45,17 @@ export default function LoginScreen({ theme = 'light', onLoggedIn }) {
     }
   };
 
-  const renderSlide = (slide, i, active) => (
+  const showcaseColors = {
+    ...activeColors,
+    ink,
+    accent: isDark ? activeColors.brandRed : activeColors.brandNavy,
+    surface: isDark ? '#222833' : activeColors.brandNavy,
+  };
+
+  const renderSlide = ({ Showcase, text }, i, active) => (
     <View style={styles.slide}>
-      <View style={styles.artWrap}>
-        <View style={[styles.artBg, { backgroundColor: isDark ? '#171B22' : '#E8EDF6' }]} />
-        <View style={[styles.artTile, { backgroundColor: isDark ? activeColors.brandRed : activeColors.brandNavy }]}>
-          <Ionicons name={slide.icon} size={60} color="#FFFFFF" />
-        </View>
-        {active && slide.chips.map((chip, c) => (
-          <FadeInUp key={chip} index={c} delay={120} style={[styles.chip, CHIP_POS[c], { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
-            <View style={[styles.chipDot, { backgroundColor: c === 1 ? '#EE3224' : c === 2 ? '#F5B301' : ink }]} />
-            <Text style={[styles.chipText, { color: activeColors.textBody }]}>{chip}</Text>
-          </FadeInUp>
-        ))}
-      </View>
-      <Text style={[styles.eyebrow, { color: activeColors.textMuted }]}>{slide.eyebrow}</Text>
-      <Text style={[styles.title, { color: ink }]}>{slide.title}</Text>
-      <Text style={[styles.desc, { color: activeColors.textMuted }]}>{slide.desc}</Text>
+      <Bubble text={text} />
+      <Showcase colors={showcaseColors} active={active} />
     </View>
   );
 
@@ -124,25 +88,11 @@ export default function LoginScreen({ theme = 'light', onLoggedIn }) {
   );
 }
 
-const CHIP_POS = [
-  { top: 18, left: 6 },
-  { top: 96, right: 0 },
-  { bottom: 14, left: 30 },
-];
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   inner: { flex: 1, width: '100%', maxWidth: 480, alignSelf: 'center' },
-  slide: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28 },
-  artWrap: { width: 260, height: 240, alignItems: 'center', justifyContent: 'center', marginBottom: 28 },
-  artBg: { position: 'absolute', width: 220, height: 220, borderRadius: 110 },
-  artTile: { width: 128, height: 128, borderRadius: 36, alignItems: 'center', justifyContent: 'center' },
-  chip: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
-  chipDot: { width: 7, height: 7, borderRadius: 4 },
-  chipText: { fontSize: 13, fontWeight: '700' },
-  eyebrow: { fontSize: 13, fontWeight: '700', marginBottom: 8 },
-  title: { fontSize: 26, fontWeight: '900', lineHeight: 35, textAlign: 'center', letterSpacing: -0.5 },
-  desc: { fontSize: 14, fontWeight: '500', marginTop: 10, textAlign: 'center' },
+  slide: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   footer: { paddingHorizontal: 24, paddingTop: 8, paddingBottom: 20, gap: 16 },
   kakaoBtn: {
     flexDirection: 'row',
