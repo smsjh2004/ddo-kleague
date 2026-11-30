@@ -31,7 +31,7 @@ import {
   listFriends,
 } from './utils/api';
 import { withTimeout } from './utils/async';
-import { USE_DUMMY_DATA, DUMMY_TEAM } from './constants/devFlags';
+import { USE_DUMMY_DATA, DUMMY_TEAM, PREVIEW_SCREEN } from './constants/devFlags';
 import { buildDummyData } from './utils/dummyData';
 import { createEditLog, upsertById, removeWhere } from './utils/localEdits';
 import { showAlert } from './utils/appAlert';
@@ -432,6 +432,9 @@ export default function App() {
       setIsLoading(false);
     }
   };
+
+  if (PREVIEW_SCREEN === 'login') return <LoginScreen theme={theme} />;
+  if (PREVIEW_SCREEN === 'tutorial') return <TutorialScreen theme={theme} onFinish={() => {}} />;
 
   if (!configReady || isLoading || ['restoring', 'profile', 'error'].includes(auth.status)) {
     return (

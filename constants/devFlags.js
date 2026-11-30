@@ -5,3 +5,7 @@
 // the real account. Login and profile still use the real server.
 export const USE_DUMMY_DATA = typeof __DEV__ !== 'undefined' && __DEV__ && true;
 export const DUMMY_TEAM = '화성 FC';
+
+// PREVIEW_SCREEN: 'login' or 'tutorial' shows that screen right away (dev only),
+// so first-run screens can be checked without signing out. null = normal flow.
+export const PREVIEW_SCREEN = typeof __DEV__ !== 'undefined' && __DEV__ ? null : null;

@@ -1,201 +1,79 @@
 import React, { useState } from 'react';
-import {
-  Text,
-  View,
-  TouchableOpacity,
-  SafeAreaView,
-  StyleSheet,
-} from 'react-native';
+import { Text, View, TouchableOpacity, SafeAreaView, StyleSheet } from 'react-native';
 import { Colors } from '../constants/Colors';
 import { webContentWidth } from '../constants/sharedStyles';
-import { Ionicons } from '@expo/vector-icons';
+import Carousel, { Dots } from '../components/ui/Carousel';
+import PressableScale from '../components/ui/PressableScale';
+import { ScheduleMock, WriteMock, AnalysisMock, WalletMock, MyPageMock } from '../components/ui/ScreenMocks';
 
-const PAGES = [
-  {
-    emoji: '⚽',
-    title: '또직관에 오신 걸 환영해요!',
-    desc: '이제부터 K리그 직관 기록과 승률 통계를\n또직관 하나로 관리할 수 있어요.',
-    bullets: [],
-  },
-  {
-    emoji: '📅',
-    title: '경기 일정을 한눈에',
-    desc: 'K1·K2·코리아컵 전체 일정을 캘린더로 확인하고,\n내 팀 경기만 모아볼 수 있어요.',
-    bullets: [
-      '내 팀 다음 경기 D-Day 위젯',
-      '리그·팀별 필터로 원하는 경기만 보기',
-    ],
-  },
-  {
-    emoji: '📝',
-    title: '직관일지 작성하기',
-    desc: '직관한 경기의 순간을 사진과 함께 기록하고\n평점, 소감, 심판 판정까지 남겨보세요.',
-    bullets: [
-      '사진 등록 + 별점 + 소감 기록',
-      '이날 지출한 티켓·식음료·교통·굿즈 비용도 같이 기록',
-      '착용한 굿즈를 연결해서 승률 확인',
-    ],
-  },
-  {
-    emoji: '🏆',
-    title: '마이페이지에서 더 즐기기',
-    desc: '기록이 쌓일수록 마이페이지가 풍성해져요.',
-    bullets: [
-      '직관 기록 기반 업적 달성하기',
-      '굿즈 보관함 & 원정 구단 도장깨기 빙고',
-      '친구 추가하고 서로의 직관 피드 구경하기',
-    ],
-  },
-  {
-    emoji: '🎉',
-    title: '준비 완료!',
-    desc: '이제 첫 직관일지를 남기러 가볼까요?',
-    bullets: [],
-  },
+// First-run walkthrough after sign-up, built on miniature versions of the real
+// screens. The gold ring marks the control each step is about.
+const STEPS = [
+  { Mock: ScheduleMock, step: '1', title: '경기를 고르고 일지 쓰기', desc: '일정 탭에서 다녀온 경기를 눌러\n바로 직관 일지를 써요.' },
+  { Mock: WriteMock, step: '2', title: '스코어와 별점 남기기', desc: '스코어, 별점, 사진, 한 줄 평을\n단계별로 채우고 저장해요.' },
+  { Mock: AnalysisMock, step: '3', title: '분석 탭에서 승률 보기', desc: '기록이 쌓이면 직관 승률과\n메이트·날씨별 기록이 보여요.' },
+  { Mock: WalletMock, step: '4', title: '지출도 함께 기록', desc: '티켓, 교통, 먹거리, 굿즈를\n경기별로 모아 봐요.' },
+  { Mock: MyPageMock, step: '5', title: '구장 도장깨기', desc: '마이 탭에서 업적, 친구,\n원정 구장 빙고를 확인해요.' },
 ];
 
 export default function TutorialScreen({ theme = 'light', onFinish }) {
   const activeColors = Colors[theme];
   const isDark = theme === 'dark';
-  const activeAccent = isDark ? activeColors.brandRed : activeColors.brandNavy;
+  const ink = isDark ? '#F2F4F7' : activeColors.brandNavy;
+  const mockColors = { ...activeColors, ink, accent: isDark ? activeColors.brandRed : activeColors.brandNavy, surface: isDark ? '#222833' : activeColors.brandNavy };
 
-  const [pageIndex, setPageIndex] = useState(0);
-  const isLastPage = pageIndex === PAGES.length - 1;
-  const page = PAGES[pageIndex];
+  const [index, setIndex] = useState(0);
+  const isLast = index === STEPS.length - 1;
+
+  const renderStep = ({ Mock, step, title, desc }) => (
+    <View style={styles.page}>
+      <Mock colors={mockColors} />
+      <View style={styles.textBlock}>
+        <View style={[styles.stepBadge, { backgroundColor: activeColors.bgTag }]}>
+          <Text style={[styles.stepText, { color: ink }]}>{step} / {STEPS.length}</Text>
+        </View>
+        <Text style={[styles.title, { color: ink }]}>{title}</Text>
+        <Text style={[styles.desc, { color: activeColors.textMuted }]}>{desc}</Text>
+      </View>
+    </View>
+  );
 
   return (
     <SafeAreaView style={[webContentWidth, { flex: 1, backgroundColor: activeColors.bgBody }]}>
-      <View style={styles.skipRow}>
-        {!isLastPage && (
-          <TouchableOpacity onPress={onFinish} activeOpacity={0.7}>
+      <View style={styles.topRow}>
+        {!isLast && (
+          <TouchableOpacity onPress={onFinish} style={styles.skipBtn} accessibilityLabel="튜토리얼 건너뛰기">
             <Text style={[styles.skipText, { color: activeColors.textMuted }]}>건너뛰기</Text>
           </TouchableOpacity>
         )}
       </View>
 
-      <View style={[styles.page, { width: '100%', flex: 1, justifyContent: 'center' }]}>
-        <Text style={styles.pageEmoji}>{page.emoji}</Text>
-        <Text style={[styles.pageTitle, { color: isDark ? '#ffffff' : activeColors.brandNavy }]}>
-          {page.title}
-        </Text>
-        <Text style={[styles.pageDesc, { color: activeColors.textMuted }]}>{page.desc}</Text>
-        {page.bullets.length > 0 && (
-          <View style={[styles.bulletCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
-            {page.bullets.map((b, j) => (
-              <View key={j} style={styles.bulletRow}>
-                <Ionicons name="checkmark-circle" size={16} color={activeAccent} />
-                <Text style={[styles.bulletText, { color: activeColors.textBody }]}>{b}</Text>
-              </View>
-            ))}
-          </View>
-        )}
-      </View>
-
-      <View style={styles.dotsRow}>
-        {PAGES.map((_, i) => (
-          <TouchableOpacity key={i} onPress={() => setPageIndex(i)} activeOpacity={0.7}>
-            <View
-              style={[
-                styles.dot,
-                { backgroundColor: i === pageIndex ? activeAccent : activeColors.bgTag },
-                i === pageIndex && styles.dotActive,
-              ]}
-            />
-          </TouchableOpacity>
-        ))}
-      </View>
+      <Carousel pages={STEPS} index={index} onIndexChange={setIndex} renderPage={renderStep} />
 
       <View style={styles.footer}>
-        <TouchableOpacity
-          style={[styles.nextBtn, { backgroundColor: activeAccent }]}
-          onPress={() => (isLastPage ? onFinish() : setPageIndex(pageIndex + 1))}
-          activeOpacity={0.85}
+        <Dots count={STEPS.length} index={index} color={ink} track={activeColors.borderColor} onSelect={setIndex} />
+        <PressableScale
+          style={[styles.nextBtn, { backgroundColor: isDark ? activeColors.brandRed : activeColors.brandNavy }]}
+          onPress={() => (isLast ? onFinish() : setIndex(index + 1))}
         >
-          <Text style={styles.nextBtnText}>{isLastPage ? '시작하기' : '다음'}</Text>
-        </TouchableOpacity>
+          <Text style={styles.nextBtnText}>{isLast ? '시작하기' : '다음'}</Text>
+        </PressableScale>
       </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  skipRow: {
-    height: 40,
-    alignItems: 'flex-end',
-    justifyContent: 'center',
-    paddingHorizontal: 20,
-  },
-  skipText: {
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  page: {
-    alignItems: 'center',
-    paddingHorizontal: 32,
-    paddingTop: 20,
-  },
-  pageEmoji: {
-    fontSize: 64,
-    marginBottom: 24,
-  },
-  pageTitle: {
-    fontSize: 20,
-    fontWeight: '900',
-    textAlign: 'center',
-    marginBottom: 12,
-  },
-  pageDesc: {
-    fontSize: 13.5,
-    fontWeight: '600',
-    textAlign: 'center',
-    lineHeight: 20,
-    marginBottom: 24,
-  },
-  bulletCard: {
-    width: '100%',
-    borderWidth: 1.5,
-    borderRadius: 14,
-    padding: 16,
-    gap: 12,
-  },
-  bulletRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  bulletText: {
-    fontSize: 13,
-    fontWeight: '700',
-    flex: 1,
-  },
-  dotsRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 6,
-    paddingVertical: 16,
-  },
-  dot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
-  dotActive: {
-    width: 18,
-  },
-  footer: {
-    paddingHorizontal: 20,
-    paddingBottom: 20,
-  },
-  nextBtn: {
-    height: 52,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  nextBtnText: {
-    color: '#ffffff',
-    fontSize: 15,
-    fontWeight: '900',
-  },
+  topRow: { height: 48, alignItems: 'flex-end', justifyContent: 'center', paddingHorizontal: 12 },
+  skipBtn: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
+  skipText: { fontSize: 14, fontWeight: '700' },
+  page: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28, gap: 24 },
+  textBlock: { alignItems: 'center', gap: 8 },
+  stepBadge: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  stepText: { fontSize: 12, fontWeight: '800' },
+  title: { fontSize: 22, fontWeight: '900', textAlign: 'center' },
+  desc: { fontSize: 14, fontWeight: '500', lineHeight: 21, textAlign: 'center' },
+  footer: { paddingHorizontal: 24, paddingBottom: 20, gap: 16 },
+  nextBtn: { height: 54, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  nextBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
 });
