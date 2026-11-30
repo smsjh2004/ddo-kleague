@@ -1134,8 +1134,9 @@ const redesign = {
   cardHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 12 },
   cardHeaderSub: { fontSize: 12, fontWeight: '600' },
   cardBody: { marginTop: 14, gap: 12 },
-  formRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'flex-start' },
-  formCircle: { width: 30, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  // Ten results always fit one line: chips share the width, capped at 30px.
+  formRow: { flexDirection: 'row', flexWrap: 'nowrap', gap: 4, justifyContent: 'flex-start' },
+  formCircle: { flex: 1, maxWidth: 30, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   formCircleText: { fontSize: 12, fontWeight: '800' },
   insight: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12 },
   insightText: { flex: 1, fontSize: 13, fontWeight: '700' },
