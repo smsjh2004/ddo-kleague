@@ -5,6 +5,7 @@ import {
   View,
   SafeAreaView,
   ActivityIndicator,
+  Image,
 } from 'react-native';
 import { Colors } from '../constants/Colors';
 import { signInWithKakao } from '../utils/auth';
@@ -13,10 +14,12 @@ import { Ionicons } from '@expo/vector-icons';
 import Carousel, { Dots } from '../components/ui/Carousel';
 import { Bubble, ScheduleShowcase, DiaryShowcase, AnalysisShowcase, WalletShowcase, BingoShowcase } from '../components/ui/LoginShowcase';
 import PressableScale from '../components/ui/PressableScale';
+import FadeInUp from '../components/ui/FadeInUp';
 
 // Feature intro shown before login: a caption bubble over a real-screen
 // showcase, swiped through, with the Kakao button always available below.
 const SLIDES = [
+  { brand: true },
   { Showcase: ScheduleShowcase, text: '내 팀 경기와 홈·원정을 달력에서 한눈에.\n다녀온 경기는 바로 일지로 남겨요.' },
   { Showcase: DiaryShowcase, text: '사진, 스코어, 별점, 한 줄 평으로\n그날의 직관을 기록해요.' },
   { Showcase: AnalysisShowcase, text: '내가 가면 이기는지 승률로 확인하고\n승리 메이트도 찾아봐요.' },
@@ -52,12 +55,23 @@ export default function LoginScreen({ theme = 'light', onLoggedIn }) {
     surface: isDark ? '#222833' : activeColors.brandNavy,
   };
 
-  const renderSlide = ({ Showcase, text }, i, active) => (
+  const renderSlide = ({ brand, Showcase, text }, i, active) => (brand ? (
+    // First slide: just the app mark and name.
+    <View style={styles.slide}>
+      <FadeInUp distance={20}>
+        <Image source={require('../assets/icon.png')} style={styles.logo} accessibilityLabel="또직관 로고" />
+      </FadeInUp>
+      <FadeInUp delay={120} distance={12} style={styles.brandText}>
+        <Text style={[styles.brandName, { color: ink }]}>또직관</Text>
+        <Text style={[styles.brandTagline, { color: activeColors.textMuted }]}>K리그 직관 기록</Text>
+      </FadeInUp>
+    </View>
+  ) : (
     <View style={styles.slide}>
       <Bubble text={text} />
       <Showcase colors={showcaseColors} active={active} />
     </View>
-  );
+  ));
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: activeColors.bgBody }]}>
@@ -92,6 +106,10 @@ export default function LoginScreen({ theme = 'light', onLoggedIn }) {
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   inner: { flex: 1, width: '100%', maxWidth: 480, alignSelf: 'center' },
+  logo: { width: 132, height: 132, borderRadius: 32 },
+  brandText: { alignItems: 'center', marginTop: 24, gap: 6 },
+  brandName: { fontSize: 34, fontWeight: '900', letterSpacing: -0.5 },
+  brandTagline: { fontSize: 15, fontWeight: '600' },
   slide: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   footer: { paddingHorizontal: 24, paddingTop: 8, paddingBottom: 20, gap: 16 },
   kakaoBtn: {
