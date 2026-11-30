@@ -50,6 +50,7 @@ import AnalysisScreen from './screens/AnalysisScreen';
 import WalletScreen from './screens/WalletScreen';
 import MyPageScreen from './screens/MyPageScreen';
 import AppAlertHost from './components/AppAlertHost';
+import TabBar from './components/ui/TabBar';
 import AchievementModal from './components/AchievementModal';
 import { Ionicons } from '@expo/vector-icons';
 import { restyle } from './utils/restyle';
@@ -69,8 +70,7 @@ export default function App() {
   const [customAccent, setCustomAccentState] = useState('');
   const [isPremium, setIsPremiumState] = useState(false);
   const [adFreeUntil, setAdFreeUntilState] = useState(0);
-  const [activeTab, setActiveTab] = useState('schedule'); // schedule, record, wallet, mypage
-  const [recordSubTab, setRecordSubTab] = useState('list'); // list, analysis
+  const [activeTab, setActiveTab] = useState('schedule'); // schedule, record, analysis, wallet, mypage
   const [writeAutofill, setWriteAutofill] = useState(null);
   const [logs, setLogs] = useState([]);
   const [isWriting, setIsWriting] = useState(false);
@@ -484,7 +484,8 @@ export default function App() {
   const getTabTitle = () => {
     switch (activeTab) {
       case 'schedule': return '경기 일정';
-      case 'record': return '나의 직관';
+      case 'record': return '직관 일지';
+      case 'analysis': return '직관 분석';
       case 'wallet': return '나의 지출';
       case 'mypage': return '마이페이지';
       default: return '또직관';
@@ -536,7 +537,6 @@ export default function App() {
             }}
             onViewDiaryDetail={(logId) => {
               setFocusedLogId(logId);
-              setRecordSubTab('list');
               setIsWriting(false);
               setActiveTab('record');
             }}
@@ -563,27 +563,6 @@ export default function App() {
             />
           ) : (
             <View style={{ flex: 1 }}>
-              {/* Record Sub Tab Selector */}
-              <View style={[styles.subTabsContainer, { backgroundColor: activeColors.bgApp, borderBottomColor: activeColors.borderColor }]}>
-                <TouchableOpacity
-                  style={[styles.subTab, recordSubTab === 'list' && [styles.subTabActive, { backgroundColor: activeTabColor, borderColor: activeTabColor }]]}
-                  onPress={() => setRecordSubTab('list')}
-                >
-                  <Text style={[styles.subTabText, { color: recordSubTab === 'list' ? '#ffffff' : activeColors.textBody }]}>
-                    직관일지
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.subTab, recordSubTab === 'analysis' && [styles.subTabActive, { backgroundColor: activeTabColor, borderColor: activeTabColor }]]}
-                  onPress={() => setRecordSubTab('analysis')}
-                >
-                  <Text style={[styles.subTabText, { color: recordSubTab === 'analysis' ? '#ffffff' : activeColors.textBody }]}>
-                    직관분석
-                  </Text>
-                </TouchableOpacity>
-              </View>
-
-              {recordSubTab === 'list' ? (
                 <DiaryListScreen
                   theme={theme}
                   logs={logs}
@@ -601,15 +580,15 @@ export default function App() {
                     setIsWriting(true);
                   }}
                 />
-              ) : (
-                <AnalysisScreen
-                  theme={theme}
-                  logs={logs}
-                  myTeam={myTeam}
-                />
-              )}
             </View>
           )
+        )}
+        {activeTab === 'analysis' && (
+          <AnalysisScreen
+            theme={theme}
+            logs={logs}
+            myTeam={myTeam}
+          />
         )}
         {activeTab === 'wallet' && (
           <WalletScreen
@@ -652,49 +631,7 @@ export default function App() {
       </View>
 
       {/* Premium Bottom Tab Navigation Bar (hidden while writing a diary entry so the wizard flow gets full-screen focus) */}
-      {!isWriting && (
-      <View style={[styles.tabBar, { backgroundColor: activeColors.bgApp, borderTopColor: activeColors.borderColor }]}>
-        <TouchableOpacity
-          style={styles.tabItem} accessibilityRole="tab" accessibilityState={{ selected: activeTab === 'schedule' }}
-          onPress={() => setActiveTab('schedule')}
-        >
-          <View style={[styles.tabIndicator, { backgroundColor: activeTab === 'schedule' ? activeTabColor : 'transparent' }]} />
-          <Text style={[styles.tabItemText, { color: activeTab === 'schedule' ? activeColors.textBody : activeColors.textMuted, fontWeight: activeTab === 'schedule' ? '900' : '700' }]}>
-            일정
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.tabItem} accessibilityRole="tab" accessibilityState={{ selected: activeTab === 'record' }}
-          onPress={() => setActiveTab('record')}
-        >
-          <View style={[styles.tabIndicator, { backgroundColor: activeTab === 'record' ? activeTabColor : 'transparent' }]} />
-          <Text style={[styles.tabItemText, { color: activeTab === 'record' ? activeColors.textBody : activeColors.textMuted, fontWeight: activeTab === 'record' ? '900' : '700' }]}>
-            기록
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.tabItem} accessibilityRole="tab" accessibilityState={{ selected: activeTab === 'wallet' }}
-          onPress={() => setActiveTab('wallet')}
-        >
-          <View style={[styles.tabIndicator, { backgroundColor: activeTab === 'wallet' ? activeTabColor : 'transparent' }]} />
-          <Text style={[styles.tabItemText, { color: activeTab === 'wallet' ? activeColors.textBody : activeColors.textMuted, fontWeight: activeTab === 'wallet' ? '900' : '700' }]}>
-            지출
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.tabItem} accessibilityRole="tab" accessibilityState={{ selected: activeTab === 'mypage' }}
-          onPress={() => setActiveTab('mypage')}
-        >
-          <View style={[styles.tabIndicator, { backgroundColor: activeTab === 'mypage' ? activeTabColor : 'transparent' }]} />
-          <Text style={[styles.tabItemText, { color: activeTab === 'mypage' ? activeColors.textBody : activeColors.textMuted, fontWeight: activeTab === 'mypage' ? '900' : '700' }]}>
-            마이
-          </Text>
-        </TouchableOpacity>
-      </View>
-      )}
+      {!isWriting && <TabBar active={activeTab} onChange={setActiveTab} theme={theme} />}
       <AppAlertHost theme={theme} />
       <AchievementModal theme={theme} />
     </SafeAreaView>
