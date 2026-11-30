@@ -154,6 +154,17 @@ export default function WalletScreen({
     acc[key].total += parseInt(item.amount || 0);
     return acc;
   }, {})).sort((a, b) => (a.date < b.date ? 1 : -1));
+  const CATEGORY_ICONS = {
+    ticket: 'ticket-outline',
+    food: 'fast-food-outline',
+    transport: 'bus-outline',
+    goods: 'shirt-outline',
+    etc: 'ellipsis-horizontal',
+  };
+  const titleForExpense = (item) => {
+    const log = logs.find((l) => l.id === item.matchId);
+    return log ? `${log.homeTeam} vs ${log.awayTeam}` : (item.matchTitle || '경기 미지정');
+  };
   const GROUP_TINTS = [
     { bg: '#FFE8DB', fg: '#A8400C' },
     { bg: '#E3F7EE', fg: '#11663F' },
@@ -524,34 +535,32 @@ export default function WalletScreen({
         {activeSubTab === 'history' && (
           <View style={styles.tabContent}>
             
-            {/* Month Carousel Selector */}
-            <View style={[styles.carouselContainer, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
-              <TouchableOpacity onPress={handlePrevMonth} style={styles.carouselBtn} disabled={isAtMinMonth}>
-                <Text style={[styles.carouselBtnText, { color: isAtMinMonth ? activeColors.borderColor : activeColors.textBody }]}>◀</Text>
-              </TouchableOpacity>
-              <Text style={[styles.carouselMonthText, { color: activeColors.brandNavy }]}>
-                {currentYear}년 {currentMonth}월 지출
-              </Text>
-              <TouchableOpacity onPress={handleNextMonth} style={styles.carouselBtn}>
-                <Text style={[styles.carouselBtnText, { color: activeColors.textBody }]}>▶</Text>
-              </TouchableOpacity>
+            <View style={styles.walletHeader}>
+              <Text style={[styles.walletTitle, { color: theme === 'dark' ? '#F2F4F7' : activeColors.brandNavy }]}>{currentYear}년 {currentMonth}월</Text>
+              <View style={[styles.monthPill, { borderColor: activeColors.borderColor, backgroundColor: activeColors.bgCard }]}>
+                <TouchableOpacity onPress={handlePrevMonth} disabled={isAtMinMonth} style={styles.monthPillBtn} accessibilityLabel="이전 달">
+                  <Ionicons name="chevron-back" size={14} color={isAtMinMonth ? activeColors.borderColor : activeColors.textBody} />
+                </TouchableOpacity>
+                <View style={[styles.monthPillDivider, { backgroundColor: activeColors.borderColor }]} />
+                <TouchableOpacity onPress={handleNextMonth} style={styles.monthPillBtn} accessibilityLabel="다음 달">
+                  <Ionicons name="chevron-forward" size={14} color={activeColors.textBody} />
+                </TouchableOpacity>
+              </View>
             </View>
 
-            {/* Monthly Total Display */}
-            <View style={[styles.monthlyTotalCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
-              <Text style={[styles.monthlyTotalLabel, { color: activeColors.textMuted }]}>이번 달 사용한 금액</Text>
-              <Text style={[styles.monthlyTotalAmount, { color: activeColors.brandRed }]}>
-                {formatWon(monthlySpentTotal)}
-              </Text>
+            <View style={[styles.historyTotal, { backgroundColor: theme === 'dark' ? '#222833' : activeColors.brandNavy }]}>
+              <View>
+                <Text style={styles.balanceLabel}>{isThisMonth ? '이번 달' : `${currentMonth}월`} 지출</Text>
+                <Text style={styles.historyTotalAmount}>{formatWon(monthlySpentTotal)}</Text>
+              </View>
+              <View style={styles.historyCount}>
+                <Text style={styles.historyCountText}>{visibleExpenses.length}건</Text>
+              </View>
             </View>
 
             {/* Thin Expense List */}
             {visibleExpenses.length === 0 ? (
-              <View style={[styles.card, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor, padding: 30, alignItems: 'center' }]}>
-                <Text style={[styles.emptyText, { color: activeColors.textMuted }]}>
-                  이번 달에 기록된 지출 명세가 없습니다.
-                </Text>
-              </View>
+              <Text style={[styles.groupEmpty, { color: activeColors.textMuted }]}>{isThisMonth ? '이번 달' : `${currentMonth}월`} 지출 기록이 없어요.</Text>
             ) : (
               visibleExpenses.map((item) => {
                 return (
@@ -600,18 +609,16 @@ export default function WalletScreen({
                           }
                         }}
                       >
+                        <View style={[styles.catBadge, { backgroundColor: `${CATEGORIES[item.category].color}26` }]}>
+                          <Ionicons name={CATEGORY_ICONS[item.category] || 'card-outline'} size={20} color={theme === 'dark' ? '#F2F4F7' : activeColors.brandNavy} />
+                        </View>
                         <View style={styles.thinLeft}>
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 3 }}>
-                            <Ionicons name="calendar-outline" size={10} color={activeColors.textMuted} />
-                            <Text style={[styles.thinDateText, { color: activeColors.textMuted, marginBottom: 0 }]}>
-                              {item.date} ({item.matchTitle})
-                            </Text>
-                          </View>
-                          <Text style={[styles.thinDescText, { color: activeColors.textBody }]}>
-                            {CATEGORIES[item.category].label} {item.memo ? `| ${item.memo}` : ''}
+                          <Text style={[styles.groupTitle, { color: activeColors.textBody }]} numberOfLines={1}>{titleForExpense(item)}</Text>
+                          <Text style={[styles.groupCats, { color: activeColors.textMuted }]} numberOfLines={1}>
+                            {item.date ? item.date.substring(5).replace('-', '.') : ''} · {CATEGORIES[item.category].label}{item.memo ? ` · ${item.memo}` : ''}
                           </Text>
                         </View>
-                        <Text style={[styles.thinAmountText, { color: activeColors.brandNavy, marginLeft: 12 }]}>
+                        <Text style={[styles.groupAmount, { color: activeColors.textBody }]}>
                           {formatWon(item.amount)}
                         </Text>
                       </TouchableOpacity>
@@ -858,6 +865,15 @@ const redesign = {
   groupAmount: { fontSize: 15, fontWeight: '900' },
   addRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 52, borderRadius: 18, borderWidth: 1.5, borderStyle: 'dashed', marginBottom: 18 },
   addRowText: { fontSize: 14, fontWeight: '700' },
+  historyTotal: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderRadius: 22, paddingVertical: 18, paddingHorizontal: 20, marginBottom: 16 },
+  historyTotalAmount: { color: '#FFFFFF', fontSize: 28, fontWeight: '900', letterSpacing: -0.5, marginTop: 4 },
+  historyCount: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, backgroundColor: 'rgba(255,255,255,0.14)' },
+  historyCountText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
+  thinCardTouchable: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingHorizontal: 14 },
+  thinLeft: { flex: 1, gap: 2 },
+  catBadge: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  swipeRowContainer: { marginBottom: 10 },
+  swipeActionsRow: { borderRadius: 18, overflow: 'hidden' },
 };
 
 const baseStyles = {
