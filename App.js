@@ -85,6 +85,8 @@ export default function App() {
   const [friends, setFriends] = useState([]);
   const [pendingFriendCode, setPendingFriendCode] = useState(null);
   const [showTutorial, setShowTutorial] = useState(false);
+  // Dev preview of a first-run screen; finishing it drops into the normal flow.
+  const [previewDone, setPreviewDone] = useState(false);
   // Edits made while the server reads are still in flight, replayed over them.
   const editLog = useRef(createEditLog());
   const cacheReady = useRef(false);
@@ -434,7 +436,7 @@ export default function App() {
   };
 
   if (PREVIEW_SCREEN === 'login') return <LoginScreen theme={theme} />;
-  if (PREVIEW_SCREEN === 'tutorial') return <TutorialScreen theme={theme} onFinish={() => {}} />;
+  if (PREVIEW_SCREEN === 'tutorial' && !previewDone) return <TutorialScreen theme={theme} onFinish={() => setPreviewDone(true)} />;
 
   if (!configReady || isLoading || ['restoring', 'profile', 'error'].includes(auth.status)) {
     return (
