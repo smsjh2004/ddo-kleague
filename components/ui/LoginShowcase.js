@@ -21,7 +21,7 @@ export function Bubble({ text }) {
   );
 }
 
-function Stage({ colors, children, card, active }) {
+export function Stage({ colors, children, card, active }) {
   const { width } = useWindowDimensions();
   const panelW = Math.min(width - 72, 320);
   return (
@@ -38,9 +38,9 @@ function Stage({ colors, children, card, active }) {
   );
 }
 
-const Line = ({ w, h = 8, color }) => <View style={{ width: w, height: h, borderRadius: h / 2, backgroundColor: color }} />;
+export const Line = ({ w, h = 8, color }) => <View style={{ width: w, height: h, borderRadius: h / 2, backgroundColor: color }} />;
 
-function CardTitle({ title, icon, colors }) {
+export function CardTitle({ title, icon, colors }) {
   return (
     <View style={styles.cardTitleRow}>
       <Text style={[styles.cardTitle, { color: colors.ink }]}>{title}</Text>
@@ -267,3 +267,5 @@ const styles = StyleSheet.create({
   bingoRing: { position: 'absolute', width: '76%', height: '76%', borderRadius: 999, borderWidth: 2, borderColor: '#EE3224', opacity: 0.3 },
   bingoText: { fontSize: 11, fontWeight: '800' },
 });
+
+export const showcaseStyles = styles;
