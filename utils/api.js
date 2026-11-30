@@ -1,7 +1,10 @@
 import { supabase } from './supabaseClient';
 export { supabase } from './supabaseClient';
+import { USE_DUMMY_DATA } from '../constants/devFlags';
 
 async function safeCall(label, fn) {
+  // Dummy mode (dev only) keeps sample data off the real account.
+  if (USE_DUMMY_DATA) return null;
   if (!supabase) {
     console.warn(`[api] Supabase가 아직 설정되지 않아 "${label}" 요청을 건너뜁니다. constants/supabaseConfig.js에 URL/key를 입력해주세요.`);
     return null;

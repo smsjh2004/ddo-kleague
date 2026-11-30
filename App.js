@@ -31,6 +31,8 @@ import {
   listFriends,
 } from './utils/api';
 import { withTimeout } from './utils/async';
+import { USE_DUMMY_DATA, DUMMY_TEAM } from './constants/devFlags';
+import { buildDummyData } from './utils/dummyData';
 import { createEditLog, upsertById, removeWhere } from './utils/localEdits';
 import { showAlert } from './utils/appAlert';
 import useAuthSession from './hooks/useAuthSession';
@@ -155,6 +157,13 @@ export default function App() {
     setFocusedLogId(null);
     setWriteAutofill(null);
     if (!readyUserId) return;
+    // Dev-only sample data; cacheReady stays false so the real cache is never touched.
+    if (USE_DUMMY_DATA) {
+      const dummy = buildDummyData(DUMMY_TEAM);
+      setLogs(dummy.logs);
+      setExpenses(dummy.expenses);
+      return () => { cancelled = true; };
+    }
     async function hydrate() {
       const [cachedLogs, cachedExpenses] = await withTimeout(Promise.all([
         storage.getItem(`kleague_logs:${readyUserId}`, []),

@@ -873,7 +873,7 @@ const redesign = {
   thinLeft: { flex: 1, gap: 2 },
   catBadge: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   swipeRowContainer: { marginBottom: 10 },
-  swipeActionsRow: { borderRadius: 18, overflow: 'hidden' },
+  swipeActionsRow: { borderRadius: 16, overflow: 'hidden', top: 2, bottom: 2, right: 2 },
 };
 
 const baseStyles = {
