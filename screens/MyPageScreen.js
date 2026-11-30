@@ -12,7 +12,7 @@ import {
 import { Colors } from '../constants/Colors';
 import { storage } from '../utils/storage';
 import { getBingoGrid, getStampedStadiumKeys } from '../constants/stadiumBingo';
-import { getAchievementTitle, getAchievements } from '../utils/achievements';
+import { getAchievementTitle, getAchievements, calculateOutcome } from '../utils/achievements';
 import useDragReorder from '../hooks/useDragReorder';
 import AdBanner from '../components/AdBanner';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
@@ -122,6 +122,11 @@ export default function MyPageScreen({
     [logs, myTeam]
   );
   const teamShortLabel = getTeamShortLabel(myTeam);
+  const winRate = useMemo(() => {
+    if (logs.length === 0) return 0;
+    const wins = logs.filter((l) => calculateOutcome(l, myTeam) === '승').length;
+    return Math.round((wins / logs.length) * 100);
+  }, [logs, myTeam]);
 
   if (settingsVisible) {
     return (
@@ -231,7 +236,7 @@ export default function MyPageScreen({
     );
   };
 
-  const renderTile = (key, emoji, label, subtitle) => (
+  const renderTile = (key, icon, label, subtitle) => (
     <Animated.View
       key={key}
       style={[
@@ -256,7 +261,7 @@ export default function MyPageScreen({
         disabled={editMode}
       >
         <View style={[styles.tileEmojiWrap, { backgroundColor: activeColors.bgTag }]}>
-          <Text style={styles.tileEmoji}>{emoji}</Text>
+          <Ionicons name={icon} size={22} color={isDark ? '#F2F4F7' : activeColors.brandNavy} />
         </View>
         <View style={{ flex: 1 }}>
           <Text style={[styles.tileTitle, { color: isDark ? '#ffffff' : activeColors.brandNavy }]}>{label}</Text>
@@ -269,10 +274,10 @@ export default function MyPageScreen({
   );
 
   const SECTION_RENDERERS = {
-    achievements: () => renderTile('achievements', '🎖️', '업적', `${unlockedCount} / ${achievements.length} 달성`),
-    friends: () => renderTile('friends', '🤝', '친구', '친구코드로 직관 메이트 추가'),
-    goods: () => renderTile('goods', '🧥', '굿즈 보관함', `${goods.length}개 등록됨`),
-    bingo: () => renderTile('bingo', '📍', '원정 구단 도장깨기', `K1 ${k1Stamped}/9 · K2 ${k2Stamped}/16`),
+    achievements: () => renderTile('achievements', 'ribbon-outline', '업적', `${unlockedCount} / ${achievements.length} 달성`),
+    friends: () => renderTile('friends', 'people-outline', '친구', '친구 코드로 추가'),
+    goods: () => renderTile('goods', 'shirt-outline', '굿즈 보관함', `${goods.length}개`),
+    bingo: () => renderTile('bingo', 'location-outline', '원정 구장 도장깨기', `K리그1 ${k1Stamped}/9 · K리그2 ${k2Stamped}/16`),
   };
 
   return (
@@ -280,18 +285,21 @@ export default function MyPageScreen({
       <AdBanner hidden={isAdFree} />
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         {/* Profile Header Card */}
-        <View style={[styles.headerCard, { backgroundColor: activeColors.brandNavy }]}>
+        <View style={[styles.headerCard, { backgroundColor: isDark ? '#171B22' : activeColors.brandNavy, borderColor: isDark ? activeColors.borderColor : 'transparent' }]}>
           <View style={styles.headerTopRow}>
             <View style={styles.headerTopLeft}>
-              <Ionicons name="person-circle-outline" size={18} color="#ffffff" />
               <Text style={styles.headerCardTitle}>마이페이지</Text>
             </View>
             <View style={styles.headerTopRight}>
-              <TouchableOpacity onPress={() => setEditMode(!editMode)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                <Ionicons name="options-outline" size={20} color={editMode ? '#FBC02D' : '#ffffff'} />
+              <TouchableOpacity
+                onPress={() => setEditMode(!editMode)}
+                style={[styles.headerIconBtn, editMode && { backgroundColor: '#F5B301' }]}
+                accessibilityLabel={editMode ? '순서 편집 끝내기' : '메뉴 순서 편집'}
+              >
+                <Ionicons name="swap-vertical" size={18} color={editMode ? '#0B1F45' : '#ffffff'} />
               </TouchableOpacity>
-              <TouchableOpacity onPress={() => setSettingsVisible(true)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                <Ionicons name="settings-outline" size={20} color="#ffffff" />
+              <TouchableOpacity onPress={() => setSettingsVisible(true)} style={styles.headerIconBtn} accessibilityLabel="설정">
+                <Ionicons name="settings-outline" size={18} color="#ffffff" />
               </TouchableOpacity>
             </View>
           </View>
@@ -329,15 +337,29 @@ export default function MyPageScreen({
                 ) : null}
               </View>
               <View style={[styles.titlePill, { backgroundColor: 'rgba(255,255,255,0.15)' }]}>
-                <Text style={styles.titlePillText} numberOfLines={1}>{title.emoji} {title.text}</Text>
+                <Ionicons name="trophy-outline" size={13} color="#F5B301" />
+                <Text style={styles.titlePillText} numberOfLines={1}>{title.text}</Text>
               </View>
             </View>
+          </View>
+
+          <View style={styles.statRow}>
+            {[
+              ['직관', `${logs.length}회`],
+              ['승률', `${winRate}%`],
+              ['업적', `${unlockedCount}개`],
+            ].map(([label, value], i) => (
+              <View key={label} style={[styles.statCell, i > 0 && styles.statCellDivider]}>
+                <Text style={styles.statValue}>{value}</Text>
+                <Text style={styles.statLabel}>{label}</Text>
+              </View>
+            ))}
           </View>
         </View>
 
         {editMode && (
           <Text style={[styles.editHint, { color: activeColors.textMuted }]}>
-            ⠿ 손잡이를 드래그하거나 화살표로 순서를 바꾸세요.
+            손잡이를 끌거나 화살표로 순서를 바꾸세요.
           </Text>
         )}
 
@@ -353,6 +375,20 @@ const redesign = {
   tile: { borderWidth: 1, borderRadius: 18, shadowOpacity: 0, elevation: 0 },
   teamPill: { borderRadius: 999 },
   titlePill: { borderRadius: 999 },
+  headerCard: { borderRadius: 22, borderWidth: 1, padding: 18 },
+  headerCardTitle: { fontSize: 15, fontWeight: '800', color: '#FFFFFF' },
+  headerTopRight: { flexDirection: 'row', gap: 8 },
+  headerIconBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
+  titlePill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 5 },
+  titlePillText: { color: '#F5B301', fontSize: 12, fontWeight: '800' },
+  statRow: { flexDirection: 'row', marginTop: 18, paddingTop: 14, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.14)' },
+  statCell: { flex: 1, alignItems: 'center', gap: 2 },
+  statCellDivider: { borderLeftWidth: 1, borderLeftColor: 'rgba(255,255,255,0.14)' },
+  statValue: { color: '#FFFFFF', fontSize: 18, fontWeight: '900' },
+  statLabel: { color: '#C7D2E5', fontSize: 11, fontWeight: '600' },
+  tileEmojiWrap: { width: 44, height: 44, borderRadius: 14 },
+  tileTitle: { fontSize: 15, fontWeight: '800' },
+  tileSubtitle: { fontSize: 12, fontWeight: '600', marginTop: 2 },
 };
 
 const baseStyles = {
