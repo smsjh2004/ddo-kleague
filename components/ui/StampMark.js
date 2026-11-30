@@ -3,7 +3,10 @@ import { Animated, Text, StyleSheet } from 'react-native';
 import { useReduceMotion } from '../../utils/motion';
 
 // Bingo stamp: lands large, overshoots, then settles tilted.
-export default function StampMark({ color = '#EE3224', label = '직관', delay = 0 }) {
+// variant 'badge' sits in the top-right corner; 'watermark' is a large faint
+// ring centred behind the cell text, so it never covers the labels.
+export default function StampMark({ color = '#EE3224', label = '직관', delay = 0, variant = 'badge', size = 64 }) {
+  const watermark = variant === 'watermark';
   const reduce = useReduceMotion();
   const p = useRef(new Animated.Value(reduce ? 1 : 0)).current;
 
@@ -19,16 +22,27 @@ export default function StampMark({ color = '#EE3224', label = '직관', delay =
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[styles.stamp, {
+      style={[styles.stamp, watermark && {
+        top: '50%',
+        left: '50%',
+        right: undefined,
+        width: size,
+        height: size,
+        marginTop: -size / 2,
+        marginLeft: -size / 2,
+        borderRadius: size / 2,
+        borderWidth: 3,
+        backgroundColor: 'transparent',
+      }, {
         borderColor: color,
-        opacity: p.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 1, 1] }),
+        opacity: p.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 1, watermark ? 0.28 : 1] }),
         transform: [
           { scale: p.interpolate({ inputRange: [0, 1], outputRange: [2.2, 1] }) },
           { rotate: p.interpolate({ inputRange: [0, 1], outputRange: ['-30deg', '-12deg'] }) },
         ],
       }]}
     >
-      <Text style={[styles.text, { color }]}>{label}</Text>
+      {!watermark && <Text style={[styles.text, { color }]}>{label}</Text>}
     </Animated.View>
   );
 }

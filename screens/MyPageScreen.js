@@ -12,7 +12,7 @@ import {
 import { Colors } from '../constants/Colors';
 import { storage } from '../utils/storage';
 import { getBingoGrid, getStampedStadiumKeys } from '../constants/stadiumBingo';
-import { getAchievementTitle, getAchievements, calculateOutcome } from '../utils/achievements';
+import { getAchievementTitle, getAchievements } from '../utils/achievements';
 import useDragReorder from '../hooks/useDragReorder';
 import AdBanner from '../components/AdBanner';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
@@ -122,11 +122,6 @@ export default function MyPageScreen({
     [logs, myTeam]
   );
   const teamShortLabel = getTeamShortLabel(myTeam);
-  const winRate = useMemo(() => {
-    if (logs.length === 0) return 0;
-    const wins = logs.filter((l) => calculateOutcome(l, myTeam) === '승').length;
-    return Math.round((wins / logs.length) * 100);
-  }, [logs, myTeam]);
 
   if (settingsVisible) {
     return (
@@ -343,18 +338,6 @@ export default function MyPageScreen({
             </View>
           </View>
 
-          <View style={styles.statRow}>
-            {[
-              ['직관', `${logs.length}회`],
-              ['승률', `${winRate}%`],
-              ['업적', `${unlockedCount}개`],
-            ].map(([label, value], i) => (
-              <View key={label} style={[styles.statCell, i > 0 && styles.statCellDivider]}>
-                <Text style={styles.statValue}>{value}</Text>
-                <Text style={styles.statLabel}>{label}</Text>
-              </View>
-            ))}
-          </View>
         </View>
 
         {editMode && (
