@@ -9,6 +9,7 @@ import {
   Image,
   useColorScheme,
   Linking,
+  ActivityIndicator,
 } from 'react-native';
 import { storage } from './utils/storage';
 import {
@@ -30,6 +31,7 @@ import {
   listFriends,
 } from './utils/api';
 import { withTimeout } from './utils/async';
+import { createEditLog, upsertById, removeWhere } from './utils/localEdits';
 import { showAlert } from './utils/appAlert';
 import useAuthSession from './hooks/useAuthSession';
 import { getAchievements } from './utils/achievements';
@@ -39,7 +41,6 @@ import AdBanner from './components/AdBanner';
 import { Colors, applyAccentColor } from './constants/Colors';
 import { webContentWidth } from './constants/sharedStyles';
 import LoginScreen from './screens/LoginScreen';
-import LoadingScreen from './screens/LoadingScreen';
 import OnboardingScreen from './screens/OnboardingScreen';
 import TutorialScreen from './screens/TutorialScreen';
 import CalendarScreen from './screens/CalendarScreen';
@@ -81,7 +82,9 @@ export default function App() {
   const [friends, setFriends] = useState([]);
   const [pendingFriendCode, setPendingFriendCode] = useState(null);
   const [showTutorial, setShowTutorial] = useState(false);
-  const dataRevision = useRef(0);
+  // Edits made while the server reads are still in flight, replayed over them.
+  const editLog = useRef(createEditLog());
+  const cacheReady = useRef(false);
 
   const systemScheme = useColorScheme();
   const theme = themeMode === 'system' ? (systemScheme || 'light') : themeMode;
@@ -138,7 +141,9 @@ export default function App() {
   const readyUserId = auth.status === 'ready' && hasProfile ? session?.user.id : null;
   useEffect(() => {
     let cancelled = false;
-    const revision = ++dataRevision.current;
+    const edits = createEditLog();
+    editLog.current = edits;
+    cacheReady.current = false;
     setLogs([]);
     setExpenses([]);
     setGoods([]);
@@ -154,24 +159,40 @@ export default function App() {
         storage.getItem(`kleague_logs:${readyUserId}`, []),
         storage.getItem(`kleague_expenses:${readyUserId}`, []),
       ]), 5000).catch(() => [[], []]);
-      if (cancelled || dataRevision.current !== revision) return;
-      setLogs(Array.isArray(cachedLogs) ? cachedLogs : []);
-      setExpenses(Array.isArray(cachedExpenses) ? cachedExpenses : []);
+      if (cancelled) return;
+      cacheReady.current = true;
+      setLogs(edits.replay('logs', Array.isArray(cachedLogs) ? cachedLogs : []));
+      setExpenses(edits.replay('expenses', Array.isArray(cachedExpenses) ? cachedExpenses : []));
       const reads = [
-        [listDiaryLogs, (value) => { setLogs(value); void storage.setItem(`kleague_logs:${readyUserId}`, value); }],
-        [listExpenses, (value) => { setExpenses(value); void storage.setItem(`kleague_expenses:${readyUserId}`, value); }],
-        [listGoods, setGoods],
-        [listGoodsLogLinks, setGoodsLogLinksState],
-        [listFriends, (rows) => setFriends(rows.map((r) => r.requester_id === readyUserId ? r.addressee : r.requester).filter(Boolean))],
+        ['logs', listDiaryLogs, setLogs],
+        ['expenses', listExpenses, setExpenses],
+        ['goods', listGoods, setGoods],
+        ['links', listGoodsLogLinks, setGoodsLogLinksState],
+        ['friends', listFriends, setFriends, (rows) => rows.map((r) => r.requester_id === readyUserId ? r.addressee : r.requester).filter(Boolean)],
       ];
-      await Promise.all(reads.map(async ([read, apply]) => {
+      await Promise.all(reads.map(async ([name, read, apply, shape = (rows) => rows]) => {
         const value = await withTimeout(read(readyUserId)).catch(() => null);
-        if (!cancelled && dataRevision.current === revision && value !== null) apply(value);
+        if (!cancelled && value !== null) apply(edits.replay(name, shape(value)));
       }));
     }
     void hydrate();
     return () => { cancelled = true; };
   }, [readyUserId]);
+
+  // Per-account cache. Skipped until that account's cache has been read, so the
+  // reset above can never overwrite it with an empty list.
+  useEffect(() => {
+    if (readyUserId && cacheReady.current) void storage.setItem(`kleague_logs:${readyUserId}`, logs);
+  }, [logs]);
+
+  useEffect(() => {
+    if (readyUserId && cacheReady.current) void storage.setItem(`kleague_expenses:${readyUserId}`, expenses);
+  }, [expenses]);
+
+  const editList = (name, setList, change) => {
+    editLog.current.add(name, change);
+    setList(change);
+  };
 
   // Autofill redirect effect
   useEffect(() => {
@@ -197,6 +218,23 @@ export default function App() {
     return () => sub.remove();
   }, []);
 
+  const loadError = configError || auth.error;
+  const showLoadError = () => {
+    if (!loadError) return;
+    const retry = configError ? () => setConfigAttempt((value) => value + 1) : auth.retry;
+    showAlert('불러오기 실패', loadError.message || '잠시 후 다시 시도해주세요.', [
+      ...(configError ? [] : [{ text: '로그인 화면으로', style: 'cancel', onPress: auth.reset }]),
+      { text: '다시 시도', onPress: retry },
+    ]);
+  };
+  // Runs after AppAlertHost has registered its listener (child effects first).
+  useEffect(() => {
+    if (loadError) {
+      console.warn('[startup]', loadError.code || '', loadError.message);
+      showLoadError();
+    }
+  }, [loadError]);
+
   const handleOnboardingComplete = async (selections) => {
     if (!session) return;
     setIsLoading(true);
@@ -213,7 +251,6 @@ export default function App() {
   };
 
   const handleSaveLog = async (newLog, integratedExpenses = [], selectedGoodsIds = []) => {
-    dataRevision.current++;
     const exists = logs.some((l) => l.id === newLog.id);
     let nextLogs;
     if (exists) {
@@ -227,22 +264,16 @@ export default function App() {
     const prevUnlocked = new Set(getAchievements(logs, myTeam, goods, goodsLogLinks).filter((a) => a.unlocked).map((a) => a.id));
     const newlyUnlocked = getAchievements(nextLogs, myTeam, goods, goodsLogLinks).filter((a) => a.unlocked && !prevUnlocked.has(a.id));
 
-    setLogs(nextLogs);
-    await storage.setItem(`kleague_logs:${session.user.id}`, nextLogs);
+    editList('logs', setLogs, upsertById(newLog));
 
     const removedExpenseIds = expenses
       .filter((e) => e.matchId === newLog.id && !integratedExpenses.some((ie) => ie.id === e.id))
       .map((e) => e.id);
-    const cleanExpenses = expenses.filter((e) => e.matchId !== newLog.id);
-    const nextExpenses = [...integratedExpenses, ...cleanExpenses];
-    setExpenses(nextExpenses);
-    await storage.setItem(`kleague_expenses:${session.user.id}`, nextExpenses);
-
-    const nextGoodsLinks = [
-      ...goodsLogLinks.filter((l) => l.diary_log_id !== newLog.id),
+    editList('expenses', setExpenses, (rows) => [...integratedExpenses, ...rows.filter((e) => e.matchId !== newLog.id)]);
+    editList('links', setGoodsLogLinksState, (rows) => [
+      ...rows.filter((l) => l.diary_log_id !== newLog.id),
       ...selectedGoodsIds.map((goodsId) => ({ goods_id: goodsId, diary_log_id: newLog.id })),
-    ];
-    setGoodsLogLinksState(nextGoodsLinks);
+    ]);
 
     setIsWriting(false);
     setEditingLog(null);
@@ -259,14 +290,9 @@ export default function App() {
   };
 
   const handleDeleteLog = async (logId) => {
-    dataRevision.current++;
-    const nextLogs = logs.filter((l) => l.id !== logId);
-    setLogs(nextLogs);
-    await storage.setItem(`kleague_logs:${session.user.id}`, nextLogs);
+    editList('logs', setLogs, removeWhere((l) => l.id === logId));
     // Also clean up any expenses associated with this log
-    const nextExpenses = expenses.filter((e) => e.matchId !== logId);
-    setExpenses(nextExpenses);
-    await storage.setItem(`kleague_expenses:${session.user.id}`, nextExpenses);
+    editList('expenses', setExpenses, removeWhere((e) => e.matchId === logId));
 
     if (session) {
       // Deleting the diary_logs row cascades to its expenses server-side (see supabase/schema.sql)
@@ -275,16 +301,7 @@ export default function App() {
   };
 
   const handleSaveExpense = async (savedExpense) => {
-    dataRevision.current++;
-    let nextExpenses;
-    const exists = expenses.find((e) => e.id === savedExpense.id);
-    if (exists) {
-      nextExpenses = expenses.map((e) => e.id === savedExpense.id ? savedExpense : e);
-    } else {
-      nextExpenses = [savedExpense, ...expenses];
-    }
-    setExpenses(nextExpenses);
-    await storage.setItem(`kleague_expenses:${session.user.id}`, nextExpenses);
+    editList('expenses', setExpenses, upsertById(savedExpense));
 
     if (session) {
       upsertExpense(session.user.id, savedExpense);
@@ -292,10 +309,7 @@ export default function App() {
   };
 
   const handleDeleteExpense = async (expenseId) => {
-    dataRevision.current++;
-    const nextExpenses = expenses.filter((e) => e.id !== expenseId);
-    setExpenses(nextExpenses);
-    await storage.setItem(`kleague_expenses:${session.user.id}`, nextExpenses);
+    editList('expenses', setExpenses, removeWhere((e) => e.id === expenseId));
 
     if (session) {
       deleteExpenseRemote(session.user.id, expenseId);
@@ -316,19 +330,15 @@ export default function App() {
   // goods item leaves its match links untouched, since those are now only
   // managed from the diary write flow (see handleSaveLog).
   const handleSaveGoodsItem = async (goodsItem, linkedLogIds) => {
-    dataRevision.current++;
-    const exists = goods.some((g) => g.id === goodsItem.id);
-    const nextGoods = exists
-      ? goods.map((g) => (g.id === goodsItem.id ? { ...g, name: goodsItem.name, category: goodsItem.category, photo_url: goodsItem.photoUrl } : g))
-      : [{ id: goodsItem.id, name: goodsItem.name, category: goodsItem.category, photo_url: goodsItem.photoUrl }, ...goods];
-    setGoods(nextGoods);
+    editList('goods', setGoods, (rows) => rows.some((g) => g.id === goodsItem.id)
+      ? rows.map((g) => (g.id === goodsItem.id ? { ...g, name: goodsItem.name, category: goodsItem.category, photo_url: goodsItem.photoUrl } : g))
+      : [{ id: goodsItem.id, name: goodsItem.name, category: goodsItem.category, photo_url: goodsItem.photoUrl }, ...rows]);
 
     if (linkedLogIds !== undefined) {
-      const nextLinks = [
-        ...goodsLogLinks.filter((l) => l.goods_id !== goodsItem.id),
+      editList('links', setGoodsLogLinksState, (rows) => [
+        ...rows.filter((l) => l.goods_id !== goodsItem.id),
         ...linkedLogIds.map((logId) => ({ goods_id: goodsItem.id, diary_log_id: logId })),
-      ];
-      setGoodsLogLinksState(nextLinks);
+      ]);
     }
 
     if (session) {
@@ -340,9 +350,8 @@ export default function App() {
   };
 
   const handleDeleteGoodsItem = async (goodsId) => {
-    dataRevision.current++;
-    setGoods(goods.filter((g) => g.id !== goodsId));
-    setGoodsLogLinksState(goodsLogLinks.filter((l) => l.goods_id !== goodsId));
+    editList('goods', setGoods, removeWhere((g) => g.id === goodsId));
+    editList('links', setGoodsLogLinksState, removeWhere((l) => l.goods_id === goodsId));
 
     if (session) {
       await deleteGoodsItem(goodsId);
@@ -376,8 +385,12 @@ export default function App() {
     await storage.setItem('kleague_adfree_until', value);
   };
 
+  // Entitlements belong to the account that earned them, not to the device.
+  const clearEntitlements = () => Promise.all([setIsPremium(false), setAdFreeUntil(0)]);
+
   const handleLogout = async () => {
     setShowTutorial(false);
+    await clearEntitlements();
     await auth.reset();
   };
 
@@ -394,7 +407,15 @@ export default function App() {
         if (!purged) await withTimeout(deleteProfileRemote(session.user.id));
       }
       setShowTutorial(false);
+      const userId = session?.user.id;
       await auth.reset();
+      await clearEntitlements();
+      // A deleted account leaves no diary or expense copies on this device,
+      // including the pre-account shared cache.
+      cacheReady.current = false;
+      await Promise.all(['kleague_logs', 'kleague_expenses']
+        .flatMap((key) => (userId ? [key, `${key}:${userId}`] : [key]))
+        .map((key) => storage.removeItem(key)));
     } catch {
       showAlert('요청 실패', '요청을 처리하지 못했습니다. 잠시 후 다시 시도해주세요.');
     } finally {
@@ -404,13 +425,19 @@ export default function App() {
 
   if (!configReady || isLoading || ['restoring', 'profile', 'error'].includes(auth.status)) {
     return (
-      <LoadingScreen
-        theme={theme}
-        stage={!configReady ? 'preferences' : isLoading ? 'saving' : auth.status}
-        error={configError || auth.error}
-        onRetry={configError ? () => setConfigAttempt((value) => value + 1) : auth.retry}
-        onReset={configError ? undefined : auth.reset}
-      />
+      <>
+        <TouchableOpacity
+          style={[styles.loadingCenter, { backgroundColor: activeColors.bgBody }]}
+          activeOpacity={1}
+          disabled={!loadError}
+          onPress={showLoadError}
+        >
+          {loadError
+            ? <Text style={{ color: activeColors.textBody }}>화면을 눌러 다시 시도해주세요.</Text>
+            : <ActivityIndicator size="large" color={activeColors.brandNavy} />}
+        </TouchableOpacity>
+        <AppAlertHost theme={theme} />
+      </>
     );
   }
 
@@ -690,6 +717,11 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
+  loadingCenter: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   container: {
     ...webContentWidth,
     flex: 1,

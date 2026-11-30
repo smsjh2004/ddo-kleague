@@ -21,7 +21,10 @@ export function createCallbackConsumer(getAuth, timeoutMs = 15000) {
     const params = new URLSearchParams(parsed.search);
     new URLSearchParams(parsed.hash.slice(1)).forEach((value, key) => params.set(key, value));
     if (params.has('error') || params.has('error_code')) {
-      return Promise.reject(new Error('카카오 로그인을 완료하지 못했습니다. 다시 시도해주세요.'));
+      // Keep the server's reason: log it and show its code. No tokens are included.
+      const reason = params.get('error_code') || params.get('error');
+      console.warn('[auth] callback error:', reason, params.get('error_description') || '');
+      return Promise.reject(new Error(`카카오 로그인을 완료하지 못했습니다. 다시 시도해주세요. (${reason})`));
     }
     const code = params.get('code');
     const accessToken = params.get('access_token');
