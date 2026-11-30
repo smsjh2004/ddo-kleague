@@ -20,6 +20,7 @@ import { getTodayString, buildMonthGrid } from '../utils/date';
 import useSwipeDismissModal from '../hooks/useSwipeDismissModal';
 import AdBanner from '../components/AdBanner';
 import { Ionicons } from '@expo/vector-icons';
+import FadeInUp from '../components/ui/FadeInUp';
 import { Gold, Radius, statusColors } from '../constants/theme';
 import { restyle } from '../utils/restyle';
 
@@ -486,8 +487,8 @@ export default function CalendarScreen({
                  (l.homeTeam === match.away && l.awayTeam === match.home))
               );
               return (
+                <FadeInUp key={`${match.date}-${idx}`} index={idx}>
                 <TouchableOpacity
-                  key={`${match.date}-${idx}`}
                   style={[styles.matchCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}
                   onPress={() => handleCardClick(match)}
                   activeOpacity={0.8}
@@ -533,6 +534,7 @@ export default function CalendarScreen({
                     );
                   })()}
                 </TouchableOpacity>
+                </FadeInUp>
               );
             })
           )}

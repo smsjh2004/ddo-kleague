@@ -21,6 +21,7 @@ import useSwipeDismissModal from '../hooks/useSwipeDismissModal';
 import { showAlert } from '../utils/appAlert';
 import AdBanner from '../components/AdBanner';
 import { Ionicons } from '@expo/vector-icons';
+import GrowBar from '../components/ui/GrowBar';
 import { restyle } from '../utils/restyle';
 
 const { width } = Dimensions.get('window');
@@ -283,6 +284,23 @@ export default function WalletScreen({
             <View style={[styles.balanceCard, { backgroundColor: activeColors.brandNavy }]}>
               <Text style={styles.balanceLabel}>직관에 사용한 총 누적 예산</Text>
               <Text style={styles.balanceAmountText}>{formatWon(totalSpent)}</Text>
+              {totalSpent > 0 && (
+                <>
+                  <View style={styles.splitBar} accessibilityLabel="카테고리별 지출 비율">
+                    {Object.keys(CATEGORIES).filter((key) => (catSums[key] || 0) > 0).map((key) => (
+                      <View key={key} style={{ flex: catSums[key], backgroundColor: CATEGORIES[key].color }} />
+                    ))}
+                  </View>
+                  <View style={styles.splitLegend}>
+                    {Object.keys(CATEGORIES).filter((key) => (catSums[key] || 0) > 0).map((key) => (
+                      <View key={key} style={styles.splitLegendItem}>
+                        <View style={[styles.splitDot, { backgroundColor: CATEGORIES[key].color }]} />
+                        <Text style={styles.splitLegendText}>{CATEGORIES[key].label} {Math.round((catSums[key] / totalSpent) * 100)}%</Text>
+                      </View>
+                    ))}
+                  </View>
+                </>
+              )}
               
               <View style={styles.balanceSubRow}>
                 <View style={styles.balanceSubItem}>
@@ -313,17 +331,7 @@ export default function WalletScreen({
                         {formatWon(sum)}
                       </Text>
                     </View>
-                    <View style={[styles.barTrack, { backgroundColor: activeColors.bgTag }]}>
-                      <View
-                        style={[
-                          styles.barFill,
-                          {
-                            width: `${progressWidth}%`,
-                            backgroundColor: CATEGORIES[key].color,
-                          },
-                        ]}
-                      />
-                    </View>
+                    <GrowBar ratio={progressWidth / 100} color={CATEGORIES[key].color} track={activeColors.bgTag} height={10} />
                   </View>
                 );
               })}
@@ -761,6 +769,11 @@ const redesign = {
   dropdownBtn: { borderRadius: 14, minHeight: 48 },
   cancelBtn: { borderRadius: 14, minHeight: 52 },
   saveBtn: { borderRadius: 14, minHeight: 52 },
+  splitBar: { flexDirection: 'row', height: 10, borderRadius: 5, overflow: 'hidden', gap: 3, marginTop: 14 },
+  splitLegend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 6, marginTop: 12 },
+  splitLegendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  splitDot: { width: 8, height: 8, borderRadius: 4 },
+  splitLegendText: { color: '#E4E7EC', fontSize: 12, fontWeight: '700' },
 };
 
 const baseStyles = {

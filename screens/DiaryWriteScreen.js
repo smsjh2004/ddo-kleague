@@ -24,6 +24,9 @@ import useSwipeDismissModal from '../hooks/useSwipeDismissModal';
 import { showAlert } from '../utils/appAlert';
 import GoodsModal from './GoodsModal';
 import { Ionicons } from '@expo/vector-icons';
+import GrowBar from '../components/ui/GrowBar';
+import PressableScale from '../components/ui/PressableScale';
+import { Accent } from '../constants/theme';
 import { restyle } from '../utils/restyle';
 
 const { width } = Dimensions.get('window');
@@ -437,29 +440,25 @@ export default function DiaryWriteScreen({
   const renderStepper = () => {
     return (
       <View style={[styles.stepperContainer, { borderBottomColor: activeColors.dividerColor }]}>
-        {[1, 2, 3, 4, 5].map((s) => {
-          const isActive = step >= s;
-          const isCurrent = step === s;
-          return (
-            <React.Fragment key={s}>
-              {s > 1 && (
-                <View style={[styles.stepLine, { backgroundColor: isActive ? activeColors.brandNavy : activeColors.borderColor }]} />
-              )}
-              <TouchableOpacity
+        <View style={styles.stepDotsRow}>
+          {[1, 2, 3, 4, 5].map((s) => {
+            const isActive = step >= s;
+            const isCurrent = step === s;
+            return (
+              <PressableScale
+                key={s}
                 onPress={() => goToStep(s)}
-                activeOpacity={0.7}
-                style={[
-                  styles.stepCircle,
-                  { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor },
-                  isActive && { backgroundColor: activeColors.brandNavy, borderColor: activeColors.brandNavy },
-                  isCurrent && { backgroundColor: activeColors.brandRed, borderColor: activeColors.brandRed }
-                ]}
+                accessibilityLabel={`${s}단계로 이동`}
+                accessibilityState={{ selected: isCurrent }}
+                style={[styles.stepCircle, { backgroundColor: activeColors.bgTag }, isActive && { backgroundColor: activeColors.brandNavy }, isCurrent && { backgroundColor: Accent.orange }]}
               >
-                <Text style={styles.stepCircleText}>{s}</Text>
-              </TouchableOpacity>
-            </React.Fragment>
-          );
-        })}
+                <Text style={[styles.stepCircleText, isCurrent && { color: '#0B1F45' }, !isActive && { color: activeColors.textMuted }]}>{s}</Text>
+              </PressableScale>
+            );
+          })}
+          <Text style={[styles.stepCountText, { color: activeColors.textMuted }]}>{step} / 5</Text>
+        </View>
+        <GrowBar ratio={step / 5} color={activeColors.brandNavy} track={activeColors.bgTag} height={6} />
       </View>
     );
   };
@@ -1497,6 +1496,11 @@ const redesign = {
   modalHeaderDrag: { width: 36, height: 4, borderRadius: 2, backgroundColor: '#D0D5DD' },
   pickerTeamCard: { borderRadius: 14 },
   integratedExpensesContainer: { borderRadius: 18 },
+  stepperContainer: { flexDirection: 'column', alignItems: 'stretch', gap: 12, paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 0 },
+  stepDotsRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  stepCircle: { width: 34, height: 34, borderRadius: 17, borderWidth: 0, alignItems: 'center', justifyContent: 'center' },
+  stepCircleText: { color: '#FFFFFF', fontSize: 13, fontWeight: '900' },
+  stepCountText: { marginLeft: 'auto', fontSize: 13, fontWeight: '700' },
 };
 
 const baseStyles = {

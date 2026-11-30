@@ -11,6 +11,9 @@ import {
   Animated,
 } from 'react-native';
 import { Colors } from '../constants/Colors';
+import ProgressRing from '../components/ui/ProgressRing';
+import StatTile from '../components/ui/StatTile';
+import { Accent } from '../constants/theme';
 import { webContentWidth } from '../constants/sharedStyles';
 import TeamBadge from '../components/TeamBadge';
 import { LEAGUE_TEAMS } from '../constants/TeamData';
@@ -347,127 +350,30 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
     </View>
   );
 
+  const visitedStadiums = new Set(filteredLogs.map((l) => l.stadium).filter(Boolean)).size;
+
   const renderOverallCard = () => (
-    <View key="overall" style={[styles.statsCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
+    <View key="overall">
+    <View style={styles.tileRow}>
+      <StatTile theme={theme} tone="accent" label="직관 횟수" value={`${totalMatches}회`} hint={`승 ${wins} · 무 ${draws} · 패 ${losses}`} index={0} />
+      <StatTile theme={theme} tone="light" label="방문한 구장" value={`${visitedStadiums}곳`} hint="구장 빙고에서 확인" index={1} />
+    </View>
+    <View style={[styles.statsCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
       <Text style={[styles.cardTitle, { color: isDark ? '#ffffff' : activeColors.brandNavy }]}>전체 직관 승률</Text>
       <View style={styles.donutArea}>
-        <View style={{ width: 140, height: 140, justifyContent: 'center', alignItems: 'center' }}>
-          {/* Base grey background circle */}
-          <View style={{
-            position: 'absolute',
-            width: 140,
-            height: 140,
-            borderRadius: 70,
-            borderWidth: 12,
-            borderColor: baseColor,
-          }} />
-
-          {/* Right half progress (0% - 50%) */}
-          <View style={{
-            position: 'absolute',
-            width: 140,
-            height: 140,
-            left: 0,
-            top: 0,
-            overflow: 'hidden',
-          }}>
-            <View style={{
-              position: 'absolute',
-              width: 70,
-              height: 140,
-              left: 70,
-              overflow: 'hidden',
-            }}>
-              <View style={{
-                position: 'absolute',
-                width: 140,
-                height: 140,
-                left: -70,
-                transform: [{ rotate: `${rightAngle}deg` }],
-              }}>
-                <View style={{
-                  position: 'absolute',
-                  width: 70,
-                  height: 140,
-                  left: 70,
-                  overflow: 'hidden',
-                }}>
-                  <View style={{
-                    position: 'absolute',
-                    width: 140,
-                    height: 140,
-                    borderRadius: 70,
-                    borderWidth: 12,
-                    borderColor: winColor,
-                    left: -70,
-                  }} />
-                </View>
-              </View>
-            </View>
-          </View>
-
-          {/* Left half progress (50% - 100%) */}
-          <View style={{
-            position: 'absolute',
-            width: 140,
-            height: 140,
-            left: 0,
-            top: 0,
-            overflow: 'hidden',
-          }}>
-            <View style={{
-              position: 'absolute',
-              width: 70,
-              height: 140,
-              left: 0,
-              overflow: 'hidden',
-            }}>
-              <View style={{
-                position: 'absolute',
-                width: 140,
-                height: 140,
-                left: 0,
-                transform: [{ rotate: `${leftAngle}deg` }],
-              }}>
-                <View style={{
-                  position: 'absolute',
-                  width: 70,
-                  height: 140,
-                  left: 0,
-                  overflow: 'hidden',
-                }}>
-                  <View style={{
-                    position: 'absolute',
-                    width: 140,
-                    height: 140,
-                    borderRadius: 70,
-                    borderWidth: 12,
-                    borderColor: winColor,
-                    left: 0,
-                  }} />
-                </View>
-              </View>
-            </View>
-          </View>
-
-          {/* Inner Hole for Content */}
-          <View
-            style={[
-              styles.innerCircle,
-              {
-                backgroundColor: activeColors.bgCard,
-                position: 'absolute',
-                zIndex: 10,
-              }
-            ]}
-          >
-            <Text style={[styles.winRatePercentText, { color: isDark ? activeColors.brandRed : activeColors.brandNavy }]}>
-              {winRate}%
-            </Text>
-            <Text style={[styles.winRateLabel, { color: activeColors.textMuted }]}>
-              전체 승률
-            </Text>
-          </View>
+        <ProgressRing
+          value={Number(winRate)}
+          size={124}
+          stroke={13}
+          color={isDark ? Accent.orange : winColor}
+          track={activeColors.bgTag}
+          label={`${winRate}%`}
+          labelColor={isDark ? '#F2F4F7' : activeColors.brandNavy}
+        />
+        <View style={styles.ringTextCol}>
+          <Text style={[styles.winRateLabel, { color: activeColors.textMuted }]}>내가 가면 이기는 확률</Text>
+          <Text style={[styles.ringTitle, { color: isDark ? '#F2F4F7' : activeColors.brandNavy }]}>직관 승률</Text>
+          <Text style={[styles.winRateLabel, { color: activeColors.textMuted }]}>{wins}승 {draws}무 {losses}패</Text>
         </View>
       </View>
 
@@ -493,6 +399,7 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
           </Text>
         </View>
       </View>
+    </View>
     </View>
   );
 
@@ -1333,6 +1240,11 @@ const redesign = {
   progressBarFill: { borderRadius: 999 },
   modalContent: { borderTopLeftRadius: 24, borderTopRightRadius: 24 },
   modalHeaderDrag: { width: 36, height: 4, borderRadius: 2, backgroundColor: '#D0D5DD' },
+  donutArea: { flexDirection: 'row', alignItems: 'center', gap: 20, paddingVertical: 12 },
+  ringTextCol: { flex: 1, gap: 4 },
+  ringTitle: { fontSize: 20, fontWeight: '900' },
+  winRateLabel: { fontSize: 13, fontWeight: '700' },
+  tileRow: { flexDirection: 'row', gap: 10, marginBottom: 12 },
 };
 
 const baseStyles = {

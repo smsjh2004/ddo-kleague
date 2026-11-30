@@ -6,6 +6,7 @@ import { getTodayString } from '../utils/date';
 import { showAlert } from '../utils/appAlert';
 import { getBingoGrid, getStampedStadiumKeys, countCompletedBingoLines } from '../constants/stadiumBingo';
 import { Ionicons } from '@expo/vector-icons';
+import StampMark from '../components/ui/StampMark';
 import { restyle } from '../utils/restyle';
 
 const HISTORY_KEY = 'kleague_bingo_history';
@@ -125,7 +126,7 @@ export default function BingoScreen({ theme = 'light', logs = [], myTeam, onBack
                 <Text style={[styles.bingoCellTeam, { color: stamped ? activeColors.brandRed : activeColors.textMuted }]} numberOfLines={1}>
                   {s.teamName}
                 </Text>
-                {stamped && <View style={[styles.bingoDot, { backgroundColor: activeColors.brandRed }]} />}
+                {stamped && <StampMark color={activeColors.brandRed} />}
               </View>
             );
           })}
@@ -178,6 +179,7 @@ const redesign = {
   bingoCell: { borderRadius: 14 },
   historyToggle: { borderRadius: 14, minHeight: 48 },
   historyRow: { borderRadius: 14 },
+  bingoCell: { borderRadius: 14, overflow: 'hidden' },
 };
 
 const baseStyles = {

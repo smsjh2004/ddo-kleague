@@ -25,6 +25,9 @@ import useSwipeDismissModal from '../hooks/useSwipeDismissModal';
 import { showAlert } from '../utils/appAlert';
 import AdBanner from '../components/AdBanner';
 import { Ionicons } from '@expo/vector-icons';
+import FadeInUp from '../components/ui/FadeInUp';
+import PressableScale from '../components/ui/PressableScale';
+import { Accent } from '../constants/theme';
 import { restyle } from '../utils/restyle';
 
 const { width, height } = Dimensions.get('window');
@@ -218,7 +221,7 @@ export default function DiaryListScreen({
             </TouchableOpacity>
           </View>
         ) : (
-          filteredLogs.map((log) => {
+          filteredLogs.map((log, logIndex) => <FadeInUp key={log.id} index={logIndex}>{(() => {
             const outcome = calculateOutcome(log, myTeam);
 
             if (viewMode === 'simplified') {
@@ -386,73 +389,52 @@ export default function DiaryListScreen({
               );
             }
 
-            // Default 'large' View mode
+            // Default 'large' view: the DiaryCard photo card component.
+            const cardPhotos = log.photos && log.photos.length > 0 ? log.photos : (log.photo ? [log.photo] : []);
+            const badge = outcome === '승'
+              ? { bg: '#0B1F45', ink: '#FFFFFF', text: '승리' }
+              : outcome === '패' ? { bg: '#B42318', ink: '#FFFFFF', text: '패배' } : { bg: '#FFFFFF', ink: '#0B1F45', text: '무승부' };
             return (
-              <TouchableOpacity
-                key={log.id}
-                style={[styles.diaryCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}
+              <PressableScale
                 onPress={() => handleCardClick(log)}
-                activeOpacity={0.7}
+                scaleTo={0.97}
+                style={[styles.photoCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}
+                accessibilityLabel={`${log.homeTeam} 대 ${log.awayTeam} ${log.homeScore} 대 ${log.awayScore}, ${badge.text}, ${log.date}`}
               >
-                {/* Top Row: Rating text stars & Outcome Badge */}
-                <View style={[styles.cardHeaderRow, { borderBottomColor: activeColors.dividerColor }]}>
-                  <Text style={[styles.ratingTextLabel, { color: activeColor }]}>
-                    ⭐ 직관경험: {'★'.repeat(log.rating)}{'☆'.repeat(5 - log.rating)}
-                  </Text>
-                  <View style={[
-                    styles.outcomeBadge,
-                    outcome === '승' ? { backgroundColor: '#10B981' } : outcome === '패' ? { backgroundColor: '#EE3224' } : { backgroundColor: '#64748B' }
-                  ]}>
-                    <Text style={styles.outcomeBadgeText}>
-                      {outcome === '승' ? '승리' : outcome === '패' ? '패배' : '무승부'}
+                <View style={[styles.photoCardImage, { backgroundColor: activeColors.bgTag }]}>
+                  {cardPhotos[0] ? (
+                    <Image source={{ uri: cardPhotos[0] }} style={styles.photoCardImg} />
+                  ) : (
+                    <View style={styles.photoCardEmpty}>
+                      <Ionicons name="image-outline" size={26} color={activeColors.textMuted} />
+                      <Text style={[styles.photoCardEmptyText, { color: activeColors.textMuted }]}>사진 없는 직관</Text>
+                    </View>
+                  )}
+                  <View style={[styles.photoCardBadge, { backgroundColor: badge.bg }]}>
+                    <Text style={[styles.photoCardBadgeText, { color: badge.ink }]}>{badge.text}</Text>
+                  </View>
+                  {cardPhotos.length > 1 && (
+                    <View style={styles.photoCardCount}>
+                      <Ionicons name="images-outline" size={12} color="#FFFFFF" />
+                      <Text style={styles.photoCardCountText}>{cardPhotos.length}</Text>
+                    </View>
+                  )}
+                </View>
+                <View style={styles.photoCardBody}>
+                  <View style={styles.photoCardRow}>
+                    <Text style={[styles.photoCardTitle, { color: isDark ? '#F2F4F7' : '#0B1F45' }]} numberOfLines={1}>{log.homeTeam} vs {log.awayTeam}</Text>
+                    <Text style={[styles.photoCardScore, { color: isDark ? '#F2F4F7' : '#0B1F45' }]}>{log.homeScore} : {log.awayScore}</Text>
+                  </View>
+                  <View style={styles.photoCardRow}>
+                    <Text style={[styles.photoCardMeta, { color: activeColors.textMuted }]} numberOfLines={1}>{log.date.replace(/-/g, '.')} · {log.stadium}</Text>
+                    <Text style={styles.photoCardStars} accessibilityLabel={`평점 ${log.rating}점`}>
+                      {'★'.repeat(log.rating || 0)}<Text style={{ color: activeColors.borderColor }}>{'★'.repeat(5 - (log.rating || 0))}</Text>
                     </Text>
                   </View>
                 </View>
-
-                {/* Scoreboard display */}
-                <View style={styles.scoreboardArea}>
-                  <View style={styles.listTeamLeft}>
-                    <TeamBadge teamName={log.homeTeam} size={20} />
-                    <Text style={[styles.listTeamName, { color: activeColors.textBody }]} numberOfLines={1}>
-                      {log.homeTeam}
-                    </Text>
-                  </View>
-                  
-                  <View style={[styles.listScoreBox, { backgroundColor: isDark ? activeColors.brandRed : '#001C48' }]}>
-                    <Text style={styles.listScoreText}>
-                      {log.homeScore}:{log.awayScore}
-                    </Text>
-                  </View>
-
-                  <View style={styles.listTeamRight}>
-                    <Text style={[styles.listTeamName, { color: activeColors.textBody, textAlign: 'right' }]} numberOfLines={1}>
-                      {log.awayTeam}
-                    </Text>
-                    <TeamBadge teamName={log.awayTeam} size={20} />
-                  </View>
-                </View>
-
-                {/* Dashed Separator Line */}
-                <View style={[styles.dashedDivider, { borderBottomColor: activeColors.borderColor }]} />
-
-                {/* Card Footer details */}
-                <View style={styles.cardFooterRow}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                    <Ionicons name="calendar-outline" size={13} color={activeColors.textMuted} />
-                    <Text style={[styles.metaText, { color: activeColors.textMuted }]}>
-                      {log.date}
-                    </Text>
-                  </View>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                    <Ionicons name="location-outline" size={13} color={activeColors.textMuted} />
-                    <Text style={[styles.metaText, { color: activeColors.textMuted }]}>
-                      {log.stadium}
-                    </Text>
-                  </View>
-                </View>
-              </TouchableOpacity>
+              </PressableScale>
             );
-          })
+          })()}</FadeInUp>)
         )}
       </ScrollView>
 
@@ -995,6 +977,21 @@ const redesign = {
   detailPhotoCard: { borderRadius: 18, overflow: 'hidden' },
   detailOutcomeBadge: { borderRadius: 6 },
   writeBtn: { borderRadius: 14, minHeight: 52 },
+  photoCard: { borderWidth: 1, borderRadius: 18, overflow: 'hidden', marginBottom: 12 },
+  photoCardImage: { height: 180, alignItems: 'center', justifyContent: 'center' },
+  photoCardImg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' },
+  photoCardEmpty: { alignItems: 'center', gap: 6 },
+  photoCardEmptyText: { fontSize: 12, fontWeight: '700' },
+  photoCardBadge: { position: 'absolute', top: 12, left: 12, borderRadius: 6, paddingHorizontal: 9, paddingVertical: 4 },
+  photoCardBadgeText: { fontSize: 12, fontWeight: '900' },
+  photoCardCount: { position: 'absolute', top: 12, right: 12, flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4, backgroundColor: 'rgba(0,0,0,0.55)' },
+  photoCardCountText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
+  photoCardBody: { paddingHorizontal: 16, paddingVertical: 14, gap: 6 },
+  photoCardRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  photoCardTitle: { flex: 1, fontSize: 15, fontWeight: '800' },
+  photoCardScore: { fontSize: 18, fontWeight: '900' },
+  photoCardMeta: { flex: 1, fontSize: 12, fontWeight: '600' },
+  photoCardStars: { fontSize: 13, color: Accent.orange, letterSpacing: 1 },
 };
 
 const baseStyles = {

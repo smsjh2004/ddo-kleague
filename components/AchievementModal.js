@@ -1,15 +1,20 @@
-import React, { useState, useEffect } from 'react';
-import { Modal, View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { Colors } from '../constants/Colors';
+import React, { useState, useEffect, useRef } from 'react';
+import { Modal, View, Text, StyleSheet, Animated } from 'react-native';
 import { registerAchievementListener } from '../utils/achievementAlert';
+import { Accent, Radius } from '../constants/theme';
+import { haptic, useReduceMotion } from '../utils/motion';
+import PressableScale from './ui/PressableScale';
 
 // Celebratory unlock popup, mounted once near the app root (separate from
 // AppAlertHost's plain confirmation dialog). Queues multiple simultaneous
-// unlocks and shows them one at a time.
-export default function AchievementModal({ theme = 'light' }) {
-  const isDark = theme === 'dark';
-  const activeColors = Colors[theme];
+// unlocks and shows them one at a time. The badge springs in with a ring
+// pulse and a success haptic; reduce-motion shows it still.
+export default function AchievementModal() {
   const [queue, setQueue] = useState([]);
+  const reduce = useReduceMotion();
+  const badge = useRef(new Animated.Value(0)).current;
+  const ring = useRef(new Animated.Value(0)).current;
+  const text = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     registerAchievementListener((achievements) => {
@@ -18,32 +23,63 @@ export default function AchievementModal({ theme = 'light' }) {
     return () => registerAchievementListener(null);
   }, []);
 
-  if (queue.length === 0) return null;
   const current = queue[0];
+
+  useEffect(() => {
+    if (!current) return undefined;
+    haptic.success();
+    if (reduce) {
+      badge.setValue(1); text.setValue(1); ring.setValue(1);
+      return undefined;
+    }
+    badge.setValue(0); text.setValue(0); ring.setValue(0);
+    const pulse = Animated.loop(Animated.timing(ring, { toValue: 1, duration: 1600, useNativeDriver: true }));
+    const entrance = Animated.sequence([
+      Animated.spring(badge, { toValue: 1, damping: 9, stiffness: 180, useNativeDriver: true }),
+      Animated.timing(text, { toValue: 1, duration: 320, useNativeDriver: true }),
+    ]);
+    entrance.start();
+    pulse.start();
+    return () => { entrance.stop(); pulse.stop(); };
+  }, [current, reduce]);
+
+  if (!current) return null;
   const dismiss = () => setQueue((prev) => prev.slice(1));
 
   return (
     <Modal transparent visible animationType="fade" onRequestClose={dismiss}>
-      <View style={[styles.overlay, { backgroundColor: isDark ? 'rgba(0, 0, 0, 0.6)' : 'rgba(255, 255, 255, 0.75)' }]}>
-        <View style={[styles.card, { backgroundColor: activeColors.bgCard }]}>
-          <TouchableOpacity
-            style={styles.closeBtn}
-            onPress={dismiss}
-            activeOpacity={0.6}
-          >
-            <Text style={[styles.closeText, { color: activeColors.textMuted }]}>✕</Text>
-          </TouchableOpacity>
-
-          <Text style={styles.eyebrow}>🎉 업적 달성!</Text>
-
-          <View style={[styles.iconCircle, { backgroundColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.06)' }]}>
-            <Text style={styles.iconEmoji}>{current.emoji}</Text>
+      <View style={styles.overlay}>
+        <View style={styles.card} accessibilityViewIsModal>
+          <View style={styles.badgeArea}>
+            {!reduce && (
+              <Animated.View
+                style={[styles.ring, {
+                  opacity: ring.interpolate({ inputRange: [0, 1], outputRange: [0.8, 0] }),
+                  transform: [{ scale: ring.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1.7] }) }],
+                }]}
+              />
+            )}
+            <Animated.View
+              style={[styles.badge, {
+                transform: [
+                  { scale: badge },
+                  { rotate: badge.interpolate({ inputRange: [0, 1], outputRange: ['-30deg', '0deg'] }) },
+                ],
+              }]}
+            >
+              <Text style={styles.emoji}>{current.emoji}</Text>
+            </Animated.View>
           </View>
 
-          <Text style={[styles.label, { color: isDark ? '#ffffff' : activeColors.brandNavy }]}>{current.label}</Text>
-          {current.description ? (
-            <Text style={[styles.description, { color: activeColors.textMuted }]}>{current.description}</Text>
-          ) : null}
+          <Animated.View style={{ alignItems: 'center', opacity: text, transform: [{ translateY: text.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }] }}>
+            <Text style={styles.eyebrow}>새 업적 달성</Text>
+            <Text style={styles.label}>{current.label}</Text>
+            {current.description ? <Text style={styles.description}>{current.description}</Text> : null}
+          </Animated.View>
+
+          <PressableScale onPress={dismiss} style={styles.button}>
+            <Text style={styles.buttonText}>{queue.length > 1 ? `다음 (${queue.length - 1}개 더)` : '확인'}</Text>
+          </PressableScale>
         </View>
       </View>
     </Modal>
@@ -51,66 +87,15 @@ export default function AchievementModal({ theme = 'light' }) {
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 32,
-  },
-  card: {
-    width: '100%',
-    maxWidth: 240,
-    borderRadius: 20,
-    paddingTop: 28,
-    paddingBottom: 22,
-    paddingHorizontal: 20,
-    alignItems: 'center',
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.25,
-    shadowRadius: 20,
-    elevation: 10,
-  },
-  closeBtn: {
-    position: 'absolute',
-    top: 10,
-    right: 10,
-    width: 28,
-    height: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  closeText: {
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  eyebrow: {
-    color: '#FBC02D',
-    fontSize: 11.5,
-    fontWeight: '800',
-    marginBottom: 12,
-  },
-  iconCircle: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 14,
-  },
-  iconEmoji: {
-    fontSize: 32,
-  },
-  label: {
-    fontSize: 17,
-    fontWeight: '900',
-    textAlign: 'center',
-  },
-  description: {
-    fontSize: 11.5,
-    fontWeight: '600',
-    textAlign: 'center',
-    marginTop: 6,
-    lineHeight: 16,
-  },
+  overlay: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28, backgroundColor: 'rgba(0, 18, 46, 0.6)' },
+  card: { width: '100%', maxWidth: 320, borderRadius: Radius.xl, paddingTop: 34, paddingBottom: 20, paddingHorizontal: 22, alignItems: 'center', backgroundColor: '#0B1F45' },
+  badgeArea: { width: 140, height: 140, alignItems: 'center', justifyContent: 'center', marginBottom: 18 },
+  ring: { position: 'absolute', width: 140, height: 140, borderRadius: 70, borderWidth: 3, borderColor: Accent.orange },
+  badge: { width: 120, height: 120, borderRadius: 60, backgroundColor: Accent.orange, alignItems: 'center', justifyContent: 'center' },
+  emoji: { fontSize: 52 },
+  eyebrow: { color: '#F5B301', fontSize: 13, fontWeight: '800', marginBottom: 6 },
+  label: { color: '#FFFFFF', fontSize: 24, fontWeight: '900', textAlign: 'center' },
+  description: { color: '#C7D2E5', fontSize: 13, fontWeight: '600', textAlign: 'center', marginTop: 8, lineHeight: 19 },
+  button: { marginTop: 24, alignSelf: 'stretch', height: 52, borderRadius: Radius.md, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  buttonText: { color: '#0B1F45', fontSize: 15, fontWeight: '900' },
 });
