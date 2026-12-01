@@ -5,6 +5,7 @@ import {
   View,
   TouchableOpacity,
   ScrollView,
+  FlatList,
   SafeAreaView,
   Modal,
   Image,
@@ -207,8 +208,14 @@ export default function DiaryListScreen({
 
       <AdBanner hidden={isAdFree} />
 
-      <ScrollView contentContainerStyle={styles.scrollContainer}>
-        {filteredLogs.length === 0 ? (
+      {/* Virtualized: a season of diaries should not all be laid out at once. */}
+      <FlatList
+        data={filteredLogs}
+        keyExtractor={(log) => log.id}
+        contentContainerStyle={styles.scrollContainer}
+        initialNumToRender={5}
+        windowSize={7}
+        ListEmptyComponent={(
           <View style={styles.emptyContainer}>
             <Text style={[styles.emptyText, { color: activeColors.textMuted }]}>
               기록된 직관일지가 없습니다. {'\n'}첫 번째 일지를 남겨보세요!
@@ -220,8 +227,8 @@ export default function DiaryListScreen({
               <Text style={styles.writeBtnText}>첫 직관 등록하기</Text>
             </TouchableOpacity>
           </View>
-        ) : (
-          filteredLogs.map((log, logIndex) => <FadeInUp key={log.id} index={logIndex}>{(() => {
+        )}
+        renderItem={({ item: log, index: logIndex }) => <FadeInUp index={logIndex}>{(() => {
             const outcome = calculateOutcome(log, myTeam);
 
             if (viewMode === 'simplified') {
@@ -434,9 +441,8 @@ export default function DiaryListScreen({
                 </View>
               </PressableScale>
             );
-          })()}</FadeInUp>)
-        )}
-      </ScrollView>
+          })()}</FadeInUp>}
+      />
 
       {/* 1. Filter Settings modal sheet */}
       <Modal

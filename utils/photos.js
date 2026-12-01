@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import * as FileSystem from 'expo-file-system';
 import * as ImageManipulator from 'expo-image-manipulator';
 import { supabase } from './supabaseClient';
+import { storage } from './storage';
 import { PHOTO_BUCKET, fileName, isLocalUri, makeRef, signDeep } from './photoRefs';
 
 const MAX_WIDTH = 1600;
@@ -78,8 +79,36 @@ export async function removeFolder(folder) {
   for (const entry of (data || []).filter((item) => !item.id)) await removeFolder(`${folder}/${entry.name}`);
 }
 
+// A new signed URL is a new image to the image cache, so the same photo would
+// download again on every launch. Reuse a URL until a day before it expires.
+const URL_CACHE_KEY = 'kleague_signed_urls';
+const REUSE_MS = (SIGNED_SECONDS - 24 * 60 * 60) * 1000;
+let urlCache = null;
+
+async function loadUrlCache() {
+  if (!urlCache) {
+    const stored = await storage.getItem(URL_CACHE_KEY, {});
+    urlCache = stored && typeof stored === 'object' ? stored : {};
+  }
+  return urlCache;
+}
+
 export const signPhotos = (data) => signDeep(data, async (paths) => {
-  const { data: signed, error } = await supabase.storage.from(PHOTO_BUCKET).createSignedUrls(paths, SIGNED_SECONDS);
-  if (error) throw error;
-  return Object.fromEntries(signed.filter((row) => row.signedUrl).map((row) => [row.path, row.signedUrl]));
+  const cache = await loadUrlCache();
+  const now = Date.now();
+  const fresh = paths.filter((path) => !(cache[path] && now - cache[path].at < REUSE_MS));
+  if (fresh.length > 0) {
+    const { data: signed, error } = await supabase.storage.from(PHOTO_BUCKET).createSignedUrls(fresh, SIGNED_SECONDS);
+    if (error) throw error;
+    signed.filter((row) => row.signedUrl).forEach((row) => { cache[row.path] = { url: row.signedUrl, at: now }; });
+    // Drop expired entries so the cache does not grow forever.
+    Object.keys(cache).forEach((path) => { if (now - cache[path].at >= REUSE_MS) delete cache[path]; });
+    void storage.setItem(URL_CACHE_KEY, cache);
+  }
+  return Object.fromEntries(paths.filter((path) => cache[path]).map((path) => [path, cache[path].url]));
 });
+
+export const clearSignedUrls = () => {
+  urlCache = {};
+  return storage.removeItem(URL_CACHE_KEY);
+};

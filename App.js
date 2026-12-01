@@ -31,7 +31,7 @@ import { USE_DUMMY_DATA, DUMMY_TEAM, PREVIEW_SCREEN } from './constants/devFlags
 import { buildDummyData } from './utils/dummyData';
 import { createEditLog, upsertById, removeWhere } from './utils/localEdits';
 import { createOutbox, applyOps } from './utils/outbox';
-import { keepLocalCopy, hasLocalPhoto } from './utils/photos';
+import { keepLocalCopy, hasLocalPhoto, clearSignedUrls } from './utils/photos';
 import { showAlert } from './utils/appAlert';
 import useAuthSession from './hooks/useAuthSession';
 import useBack from './hooks/useBack';
@@ -469,7 +469,8 @@ export default function App() {
   };
 
   // Entitlements belong to the account that earned them, not to the device.
-  const clearEntitlements = () => Promise.all([setIsPremium(false), setAdFreeUntil(0)]);
+  // Signed photo URLs work without a login, so they leave with the account too.
+  const clearEntitlements = () => Promise.all([setIsPremium(false), setAdFreeUntil(0), clearSignedUrls()]);
 
   const handleLogout = async () => {
     setShowTutorial(false);
