@@ -98,6 +98,8 @@ export default function App() {
   const isDark = theme === 'dark';
   const activeTabColor = isDark ? activeColors.brandRed : activeColors.brandNavy;
   const isAdFree = isPremium || adFreeUntil > Date.now();
+  // Android paints the status bar itself; match the screen so its icons stay visible.
+  const statusBg = activeColors.bgApp;
 
   // Kakao's profile photo shows up under different keys depending on how
   // Supabase normalizes it - check the common ones.
@@ -533,7 +535,7 @@ export default function App() {
   if (!session) {
     return (
       <>
-        <StatusBar barStyle={theme === 'dark' ? 'light-content' : 'dark-content'} />
+        <StatusBar barStyle={theme === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={statusBg} />
         <LoginScreen theme={theme} />
         <AppAlertHost theme={theme} />
       </>
@@ -544,7 +546,7 @@ export default function App() {
   if (!hasProfile) {
     return (
       <>
-        <StatusBar barStyle={theme === 'dark' ? 'light-content' : 'dark-content'} />
+        <StatusBar barStyle={theme === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={statusBg} />
         <OnboardingScreen
           theme={theme}
           onComplete={handleOnboardingComplete}
@@ -560,7 +562,7 @@ export default function App() {
   if (showTutorial) {
     return (
       <>
-        <StatusBar barStyle={theme === 'dark' ? 'light-content' : 'dark-content'} />
+        <StatusBar barStyle={theme === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={statusBg} />
         <TutorialScreen theme={theme} onFinish={() => setShowTutorial(false)} />
         <AppAlertHost theme={theme} />
       </>
@@ -581,7 +583,7 @@ export default function App() {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: activeColors.bgBody }]}>
-      <StatusBar barStyle={theme === 'dark' ? 'light-content' : 'dark-content'} />
+      <StatusBar barStyle={theme === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={statusBg} />
       
       {/* Dynamic Header (hidden on My Page so its own navy card sits at the very top) */}
       {activeTab !== 'mypage' && (
@@ -590,7 +592,7 @@ export default function App() {
             {getTabTitle()}
           </Text>
           <View style={styles.headerRight}>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel={theme === 'dark' ? '라이트 모드로 전환' : '다크 모드로 전환'} onPress={toggleTheme} style={styles.themeToggle}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={theme === 'dark' ? '라이트 모드로 전환' : '다크 모드로 전환'} hitSlop={4} onPress={toggleTheme} style={styles.themeToggle}>
               <Ionicons
                 name={theme === 'dark' ? 'sunny' : 'moon'}
                 size={18}

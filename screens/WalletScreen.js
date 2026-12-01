@@ -321,11 +321,11 @@ export default function WalletScreen({
             <View style={styles.walletHeader}>
               <Text style={[styles.walletTitle, { color: theme === 'dark' ? '#F2F4F7' : activeColors.brandNavy }]}>{currentYear}년 {currentMonth}월</Text>
               <View style={[styles.monthPill, { borderColor: activeColors.borderColor, backgroundColor: activeColors.bgCard }]}>
-                <TouchableOpacity onPress={handlePrevMonth} disabled={isAtMinMonth} style={styles.monthPillBtn} accessibilityLabel="이전 달">
+                <TouchableOpacity hitSlop={10} onPress={handlePrevMonth} disabled={isAtMinMonth} style={styles.monthPillBtn} accessibilityLabel="이전 달">
                   <Ionicons name="chevron-back" size={14} color={isAtMinMonth ? activeColors.borderColor : activeColors.textBody} />
                 </TouchableOpacity>
                 <View style={[styles.monthPillDivider, { backgroundColor: activeColors.borderColor }]} />
-                <TouchableOpacity onPress={handleNextMonth} style={styles.monthPillBtn} accessibilityLabel="다음 달">
+                <TouchableOpacity hitSlop={10} onPress={handleNextMonth} style={styles.monthPillBtn} accessibilityLabel="다음 달">
                   <Ionicons name="chevron-forward" size={14} color={activeColors.textBody} />
                 </TouchableOpacity>
               </View>
@@ -540,11 +540,11 @@ export default function WalletScreen({
             <View style={styles.walletHeader}>
               <Text style={[styles.walletTitle, { color: theme === 'dark' ? '#F2F4F7' : activeColors.brandNavy }]}>{currentYear}년 {currentMonth}월</Text>
               <View style={[styles.monthPill, { borderColor: activeColors.borderColor, backgroundColor: activeColors.bgCard }]}>
-                <TouchableOpacity onPress={handlePrevMonth} disabled={isAtMinMonth} style={styles.monthPillBtn} accessibilityLabel="이전 달">
+                <TouchableOpacity hitSlop={10} onPress={handlePrevMonth} disabled={isAtMinMonth} style={styles.monthPillBtn} accessibilityLabel="이전 달">
                   <Ionicons name="chevron-back" size={14} color={isAtMinMonth ? activeColors.borderColor : activeColors.textBody} />
                 </TouchableOpacity>
                 <View style={[styles.monthPillDivider, { backgroundColor: activeColors.borderColor }]} />
-                <TouchableOpacity onPress={handleNextMonth} style={styles.monthPillBtn} accessibilityLabel="다음 달">
+                <TouchableOpacity hitSlop={10} onPress={handleNextMonth} style={styles.monthPillBtn} accessibilityLabel="다음 달">
                   <Ionicons name="chevron-forward" size={14} color={activeColors.textBody} />
                 </TouchableOpacity>
               </View>

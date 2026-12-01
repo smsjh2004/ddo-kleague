@@ -180,7 +180,7 @@ export default function DiaryListScreen({
     <SafeAreaView style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
       {/* List Header Filter bar */}
       <View style={[styles.filterBar, { backgroundColor: activeColors.bgApp, borderBottomColor: activeColors.borderColor }]}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="필터"
+        <TouchableOpacity accessibilityRole="button" hitSlop={6} accessibilityLabel="필터"
           style={styles.iconOnlyBtn}
           onPress={openFilterModal}
           activeOpacity={0.7}

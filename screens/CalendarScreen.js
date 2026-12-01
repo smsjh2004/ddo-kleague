@@ -371,13 +371,13 @@ export default function CalendarScreen({
             <Text style={[styles.yearSmall, { color: activeColors.textMuted }]}>{year}</Text>
           </View>
           <View style={styles.monthActions}>
-            <TouchableOpacity onPress={goToday} style={[styles.todayBtn, { borderColor: activeColors.borderColor, backgroundColor: activeColors.bgCard }]} accessibilityLabel="오늘로 이동">
+            <TouchableOpacity hitSlop={6} onPress={goToday} style={[styles.todayBtn, { borderColor: activeColors.borderColor, backgroundColor: activeColors.bgCard }]} accessibilityLabel="오늘로 이동">
               <Text style={[styles.todayBtnText, { color: activeColors.textBody }]}>오늘</Text>
             </TouchableOpacity>
-            <TouchableOpacity onPress={handlePrevMonth} style={[styles.navBtn, { backgroundColor: activeColors.bgTag }]} accessibilityLabel="이전 달">
+            <TouchableOpacity hitSlop={6} onPress={handlePrevMonth} style={[styles.navBtn, { backgroundColor: activeColors.bgTag }]} accessibilityLabel="이전 달">
               <Ionicons name="chevron-back" size={18} color={activeColors.textBody} />
             </TouchableOpacity>
-            <TouchableOpacity onPress={handleNextMonth} style={[styles.navBtn, { backgroundColor: activeColors.bgTag }]} accessibilityLabel="다음 달">
+            <TouchableOpacity hitSlop={6} onPress={handleNextMonth} style={[styles.navBtn, { backgroundColor: activeColors.bgTag }]} accessibilityLabel="다음 달">
               <Ionicons name="chevron-forward" size={18} color={activeColors.textBody} />
             </TouchableOpacity>
           </View>
@@ -389,7 +389,7 @@ export default function CalendarScreen({
             return (
               <TouchableOpacity
                 key={chip.key}
-                onPress={() => selectChip(chip.key)}
+                hitSlop={{ top: 7, bottom: 7 }} onPress={() => selectChip(chip.key)}
                 style={[styles.chip, selected
                   ? { backgroundColor: segmentActiveColor, borderColor: segmentActiveColor }
                   : { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}
