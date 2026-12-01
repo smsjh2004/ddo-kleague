@@ -62,21 +62,11 @@ export default function CalendarScreen({
   const primaryBg = isDark ? '#F2F4F7' : activeColors.brandNavy;
   const primaryInk = isDark ? '#0E1116' : '#FFFFFF';
   const status = statusColors(isDark);
-  const CHIPS = [
-    { key: 'myteam', label: '내 팀' },
-    { key: 'all', label: '전체' },
-    ...DIVISION_OPTIONS.filter((d) => d.key !== 'all').map((d) => ({ key: d.key, label: d.label })),
-  ];
-  const isChipSelected = (key) => (key === 'myteam'
-    ? viewMode === 'myteam'
-    : viewMode === 'all' && divisionFilter === (key === 'all' ? 'all' : key));
-  const selectChip = (key) => {
-    setSelectedDay(null);
-    if (key === 'myteam') { setViewMode('myteam'); return; }
-    setViewMode('all');
-    setDivisionFilter(key === 'all' ? 'all' : key);
-    setTeamFilter('');
-  };
+  const divisionLabel = DIVISION_OPTIONS.find((d) => d.key === divisionFilter)?.label;
+  const filterActive = divisionFilter !== 'all' || !!teamFilter;
+  const filterSummary = filterActive
+    ? [divisionFilter !== 'all' && divisionLabel, teamFilter].filter(Boolean).join(' · ')
+    : '모든 리그·팀';
   const goToday = () => {
     const now = new Date();
     setCurrentDate(new Date(now.getFullYear(), now.getMonth(), 1));
@@ -240,14 +230,9 @@ export default function CalendarScreen({
   const renderCalendarCells = () => {
     const cells = [];
 
-    // 1. Prev month trailing cells
-    for (let i = firstDayIndex - 1; i >= 0; i--) {
-      const dayNum = prevLastDate - i;
-      cells.push(
-        <View key={`prev-${dayNum}`} style={styles.dayCellContainer}>
-          <Text style={[styles.dayText, styles.mutedText]}>{dayNum}</Text>
-        </View>
-      );
+    // 1. Blank cells before the 1st
+    for (let i = 0; i < firstDayIndex; i++) {
+      cells.push(<View key={`pad-start-${i}`} style={styles.dayCellContainer} />);
     }
 
     // 2. Current month cells
@@ -289,19 +274,19 @@ export default function CalendarScreen({
       cells.push(
         <TouchableOpacity
           key={`curr-${i}`}
-          style={[styles.dayCellContainer, isSelected && { backgroundColor: activeColors.bgTag, borderColor: segmentActiveColor, borderWidth: 2 }]}
+          style={[styles.dayCellContainer, isSelected && { backgroundColor: activeColors.bgTag }]}
           onPress={() => handleCellClick(i, true)}
           activeOpacity={0.7}
           accessibilityLabel={`${month + 1}월 ${i}일${favMatch ? `, ${opponent} ${badgeType === 'H' ? '홈' : '원정'} 경기` : ''}${dayHasLog ? ', 직관 기록 있음' : ''}`}
           accessibilityState={{ selected: isSelected }}
         >
-          <View style={[styles.dayCircle, isToday && { borderWidth: 1.5, borderColor: inkColor }, dayHasLog && { borderWidth: 2, borderColor: Gold, borderRadius: 999, overflow: 'hidden', backgroundColor: isDark ? 'rgba(245, 179, 1, 0.14)' : '#FFF8E1' }]}>
-            <Text style={[styles.dayText, { color: dayColor, fontWeight: isToday || favMatch ? '900' : '600' }]}>{i}</Text>
+          <View style={[styles.dayCircle, dayHasLog && { backgroundColor: Gold, borderRadius: 999 }, isToday && !dayHasLog && { backgroundColor: primaryBg, borderRadius: 999 }]}>
+            <Text style={[styles.dayText, { color: dayHasLog ? '#1D1600' : isToday ? primaryInk : dayColor, fontWeight: isToday || favMatch || dayHasLog ? '900' : '600' }]}>{i}</Text>
           </View>
           {viewMode === 'myteam' && favMatch ? (
             <>
-              <TeamBadge teamName={opponent} size={14} />
-              <Text style={[styles.haText, { color: activeColors.textMuted }]}>{badgeType === 'H' ? '홈' : '원정'}</Text>
+              <TeamBadge teamName={opponent} size={20} />
+              <Text style={[styles.haText, { color: badgeType === 'H' ? inkColor : activeColors.textMuted }]}>{badgeType === 'H' ? '홈' : '원정'}</Text>
             </>
           ) : showAllModeDot ? (
             <View style={[styles.dotIndicator, { backgroundColor: showFavDot ? activeColors.brandRed : activeColors.textMuted }]} />
@@ -310,15 +295,9 @@ export default function CalendarScreen({
       );
     }
 
-    // 3. Next month leading cells (pad to grid size 42)
-    const totalCellsAdded = cells.length;
-    const remainingCells = 42 - totalCellsAdded;
-    for (let i = 1; i <= remainingCells; i++) {
-      cells.push(
-        <View key={`next-${i}`} style={styles.dayCellContainer}>
-          <Text style={[styles.dayText, styles.mutedText]}>{i}</Text>
-        </View>
-      );
+    // 3. Blank cells to finish the last week
+    while (cells.length % 7 !== 0) {
+      cells.push(<View key={`pad-end-${cells.length}`} style={styles.dayCellContainer} />);
     }
 
     return cells;
@@ -381,36 +360,48 @@ export default function CalendarScreen({
           </View>
         </View>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
-          {CHIPS.map((chip) => {
-            const selected = isChipSelected(chip.key);
-            return (
-              <TouchableOpacity
-                key={chip.key}
-                hitSlop={{ top: 7, bottom: 7 }} onPress={() => selectChip(chip.key)}
-                style={[styles.chip, selected
-                  ? { backgroundColor: segmentActiveColor, borderColor: segmentActiveColor }
-                  : { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}
-                accessibilityRole="tab"
-                accessibilityState={{ selected }}
-              >
-                <Text style={[styles.chipText, { color: selected ? '#ffffff' : activeColors.textBody }]}>{chip.label}</Text>
-              </TouchableOpacity>
-            );
-          })}
-          {viewMode === 'all' && (
+        {/* Scope is one choice (my team or everything); league and team only
+            narrow "everything", so they live behind a single filter button. */}
+        <View style={styles.filterBar}>
+          <View style={[styles.segment, { borderColor: activeColors.borderColor, backgroundColor: activeColors.bgCard }]} accessibilityRole="tablist">
+            {[['myteam', '내 팀'], ['all', '전체']].map(([key, label], index) => {
+              const selected = viewMode === key;
+              return (
+                <TouchableOpacity
+                  key={key}
+                  onPress={() => { setSelectedDay(null); setViewMode(key); }}
+                  style={[styles.segmentBtn, index > 0 && { borderLeftWidth: 1, borderLeftColor: activeColors.borderColor }, selected && { backgroundColor: primaryBg }]}
+                  activeOpacity={0.8}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected }}
+                >
+                  {selected && <Ionicons name="checkmark" size={15} color={primaryInk} />}
+                  <Text style={[styles.segmentText, { color: selected ? primaryInk : activeColors.textBody }]}>{label}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+          {viewMode === 'all' ? (
             <TouchableOpacity
               onPress={() => setFilterSheetVisible(true)}
-              style={[styles.chip, styles.chipWithIcon, teamFilter
-                ? { backgroundColor: segmentActiveColor, borderColor: segmentActiveColor }
+              style={[styles.filterBtn, filterActive
+                ? { backgroundColor: activeColors.bgTag, borderColor: inkColor }
                 : { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}
-              accessibilityLabel="팀 선택"
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel={`리그와 팀 필터, ${filterSummary}`}
             >
-              <Ionicons name="options-outline" size={14} color={teamFilter ? '#ffffff' : activeColors.textBody} />
-              <Text style={[styles.chipText, { color: teamFilter ? '#ffffff' : activeColors.textBody }]}>{teamFilter || '팀 선택'}</Text>
+              <Ionicons name="options-outline" size={16} color={filterActive ? inkColor : activeColors.textMuted} />
+              <Text style={[styles.filterBtnText, { color: filterActive ? inkColor : activeColors.textBody }]} numberOfLines={1}>{filterSummary}</Text>
+              <Ionicons name="chevron-down" size={14} color={activeColors.textMuted} />
             </TouchableOpacity>
-          )}
-        </ScrollView>
+          ) : cleanMyTeam ? (
+            <View style={styles.myTeamTag}>
+              <TeamBadge teamName={cleanMyTeam} size={20} />
+              <Text style={[styles.filterBtnText, { color: activeColors.textBody }]} numberOfLines={1}>{cleanMyTeam}</Text>
+            </View>
+          ) : null}
+        </View>
 
         {/* 마이팀 미등록 안내 배너 */}
         {!myTeam && (
@@ -446,9 +437,20 @@ export default function CalendarScreen({
         </View>
 
         <View style={styles.legendRow}>
-          <Text style={[styles.legendText, { color: activeColors.textMuted }]}><Text style={{ color: inkColor }}>●</Text> 내 팀 경기</Text>
-          <Text style={[styles.legendText, { color: activeColors.textMuted }]}><Text style={{ color: Gold }}>◉</Text> 직관 기록</Text>
-          <Text style={[styles.legendText, { color: activeColors.textMuted }]}><Text style={{ color: inkColor }}>○</Text> 오늘</Text>
+          <View style={styles.legendItem}>
+            <View style={[styles.legendMark, { backgroundColor: Gold }]} />
+            <Text style={[styles.legendText, { color: activeColors.textMuted }]}>직관 기록</Text>
+          </View>
+          <View style={styles.legendItem}>
+            <View style={[styles.legendMark, { backgroundColor: primaryBg }]} />
+            <Text style={[styles.legendText, { color: activeColors.textMuted }]}>오늘</Text>
+          </View>
+          {viewMode === 'all' && (
+            <View style={styles.legendItem}>
+              <View style={[styles.legendDot, { backgroundColor: activeColors.brandRed }]} />
+              <Text style={[styles.legendText, { color: activeColors.textMuted }]}>{teamFilter ? '선택한 팀' : '내 팀'} 경기</Text>
+            </View>
+          )}
         </View>
 
         {/* Selected Matches List Section */}
@@ -762,6 +764,13 @@ const redesign = {
   todayBtn: { height: 36, paddingHorizontal: 12, borderRadius: Radius.pill, borderWidth: 1, justifyContent: 'center' },
   todayBtnText: { fontSize: 13, fontWeight: '700' },
   navBtn: { width: 36, height: 36, borderRadius: 18, borderWidth: 0, alignItems: 'center', justifyContent: 'center' },
+  filterBar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4, paddingBottom: 12 },
+  segment: { flexDirection: 'row', height: 40, borderWidth: 1, borderRadius: Radius.pill, overflow: 'hidden' },
+  segmentBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, minWidth: 76, paddingHorizontal: 14 },
+  segmentText: { fontSize: 14, fontWeight: '800' },
+  filterBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 14, borderRadius: Radius.pill, borderWidth: 1 },
+  filterBtnText: { flexShrink: 1, fontSize: 13, fontWeight: '700' },
+  myTeamTag: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 6, paddingHorizontal: 6 },
   chipRow: { gap: 6, paddingHorizontal: 4, paddingBottom: 12 },
   chip: { height: 34, paddingHorizontal: 14, borderRadius: Radius.pill, borderWidth: 1, justifyContent: 'center' },
   chipWithIcon: { flexDirection: 'row', alignItems: 'center', gap: 4 },
@@ -770,13 +779,16 @@ const redesign = {
   calendarCard: { borderWidth: 1, borderRadius: Radius.calendar, paddingHorizontal: 8, paddingTop: 12, paddingBottom: 8, shadowOpacity: 0, elevation: 0 },
   weekdaysRow: { borderBottomWidth: 0, paddingBottom: 6, marginBottom: 0 },
   weekdayText: { fontSize: 11, fontWeight: '700' },
-  dayCellContainer: { height: 68, borderRadius: 12, justifyContent: 'flex-start', alignItems: 'center', paddingTop: 5, gap: 2, marginVertical: 1, borderWidth: 2, borderColor: 'transparent' },
-  dayCircle: { width: 26, height: 26, borderRadius: 13 },
+  dayCellContainer: { height: 64, borderRadius: 12, justifyContent: 'flex-start', alignItems: 'center', paddingTop: 6, gap: 3, marginVertical: 1 },
+  dayCircle: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   dayText: { fontSize: 13 },
-  haText: { fontSize: 9, fontWeight: '800' },
+  haText: { fontSize: 10, fontWeight: '800', marginTop: -1 },
   dotIndicator: { position: 'relative', bottom: 0, marginTop: 4 },
-  legendRow: { flexDirection: 'row', gap: 14, paddingHorizontal: 8, paddingTop: 10 },
-  legendText: { fontSize: 11, fontWeight: '600' },
+  legendRow: { flexDirection: 'row', gap: 16, paddingHorizontal: 8, paddingTop: 12 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  legendMark: { width: 12, height: 12, borderRadius: 6 },
+  legendDot: { width: 6, height: 6, borderRadius: 3 },
+  legendText: { fontSize: 12, fontWeight: '600' },
   listSection: { marginTop: 18 },
   listHeaderRow: { paddingHorizontal: 4 },
   listHeaderTitle: { fontSize: 16, fontWeight: '900' },
