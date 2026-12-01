@@ -16,7 +16,7 @@ const REFEREE_ZONES = [
     min: 21,
     max: 45,
     area: '답답 구역',
-    emoji: '😮💨',
+    emoji: '😮‍💨',
     texts: [
       'VAR은 뒀다 뭐함? (답답해 미침)',
       '판정 하나하나가 다 미스터리',
