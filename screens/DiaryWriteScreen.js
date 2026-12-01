@@ -181,11 +181,11 @@ export default function DiaryWriteScreen({
     etc: '기타 지출',
   };
   const EXPENSE_CATEGORY_META = [
-    { key: 'ticket', label: '티켓', emoji: '🎫', memoPlaceholder: '예: E석 예매' },
-    { key: 'food', label: '식음료', emoji: '🍔', memoPlaceholder: '예: 닭강정, 맥주' },
-    { key: 'transport', label: '교통/주차', emoji: '🚌', memoPlaceholder: '예: KTX 왕복' },
-    { key: 'goods', label: '굿즈', emoji: '🛍️', memoPlaceholder: '예: 유니폼 마킹' },
-    { key: 'etc', label: '기타', emoji: '💰', memoPlaceholder: '예: 팬미팅 참가비' },
+    { key: 'ticket', label: '티켓', icon: 'ticket-outline', memoPlaceholder: '예: E석 예매' },
+    { key: 'food', label: '식음료', icon: 'fast-food-outline', memoPlaceholder: '예: 닭강정, 맥주' },
+    { key: 'transport', label: '교통/주차', icon: 'bus-outline', memoPlaceholder: '예: KTX 왕복' },
+    { key: 'goods', label: '굿즈', icon: 'shirt-outline', memoPlaceholder: '예: 유니폼 마킹' },
+    { key: 'etc', label: '기타', icon: 'wallet-outline', memoPlaceholder: '예: 팬미팅 참가비' },
   ];
 
   const addExpenseEntry = (category) => {
@@ -215,6 +215,7 @@ export default function DiaryWriteScreen({
 
   const activeColors = Colors[theme];
   const ink = theme === 'dark' ? '#F2F4F7' : activeColors.brandNavy;
+  const onInk = theme === 'dark' ? '#0E1116' : '#FFFFFF';
   const inkFill = theme === 'dark' ? 'rgba(242, 244, 247, 0.12)' : 'rgba(0, 28, 72, 0.06)';
   const isDark = theme === 'dark';
 
@@ -1139,7 +1140,8 @@ export default function DiaryWriteScreen({
                     style={[
                       styles.spendingChip,
                       { backgroundColor: activeColors.bgTag, borderColor: activeColors.borderColor },
-                      isActive && { backgroundColor: activeColors.brandNavy, borderColor: 'transparent' }
+                      isActive && { backgroundColor: ink, borderColor: 'transparent' },
+                      { flexDirection: 'row', alignItems: 'center', gap: 6 },
                     ]}
                     onPress={() => {
                       if (isActive) {
@@ -1150,8 +1152,9 @@ export default function DiaryWriteScreen({
                     }}
                     activeOpacity={0.8}
                   >
-                    <Text style={[styles.spendingChipText, { color: isActive ? '#ffffff' : activeColors.textBody }]}>
-                      {cat.emoji} {cat.label}
+                    <Ionicons name={cat.icon} size={15} color={isActive ? onInk : activeColors.textMuted} />
+                    <Text style={[styles.spendingChipText, { color: isActive ? onInk : activeColors.textBody }]}>
+                      {cat.label}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -1164,7 +1167,7 @@ export default function DiaryWriteScreen({
                 const entries = expenseEntries.filter((e) => e.category === cat.key);
                 return (
                   <View key={cat.key} style={{ marginBottom: 4 }}>
-                    <Text style={[styles.rowLabelText, { color: activeColors.brandNavy }]}>{cat.emoji} {cat.label} 지출</Text>
+                    <Text style={[styles.rowLabelText, { color: ink }]}>{cat.label}</Text>
                     {entries.map((entry, idx) => (
                       <View key={entry.id} style={[styles.integratedExpenseRow, { borderColor: activeColors.borderColor, backgroundColor: activeColors.bgCard }]}>
                         <View style={styles.integratedExpenseRowLine}>
@@ -1201,9 +1204,9 @@ export default function DiaryWriteScreen({
                       onPress={() => addExpenseEntry(cat.key)}
                       style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', marginTop: 2, marginBottom: 12 }}
                     >
-                      <Ionicons name="add-circle-outline" size={16} color={activeColors.brandRed} />
-                      <Text style={{ fontSize: 12, fontWeight: '700', color: activeColors.brandRed }}>
-                        {cat.label} 지출 추가
+                      <Ionicons name="add-circle-outline" size={16} color={ink} />
+                      <Text style={{ fontSize: 12, fontWeight: '700', color: ink }}>
+                        {cat.label} 하나 더
                       </Text>
                     </TouchableOpacity>
                   </View>
@@ -1213,7 +1216,7 @@ export default function DiaryWriteScreen({
               {expenseEntries.length === 0 && (
                 <View style={[styles.noExpensesNotice, { borderColor: activeColors.borderColor }]}>
                   <Text style={[styles.noExpensesNoticeText, { color: activeColors.textMuted }]}>
-                    선택된 소비 지출 카테고리가 없습니다. {'\n'}상단에서 지출 항목 카드를 탭하여 추가해 보세요!
+                    항목을 고르면 금액을 입력할 수 있어요.
                   </Text>
                 </View>
               )}
