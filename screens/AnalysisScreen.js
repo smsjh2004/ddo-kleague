@@ -544,9 +544,40 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
 
   // Top three of the teams/stadiums/companions seen at least twice; the rest
   // open in the existing full-list sheet.
+  const renderRankRow = (item, idx, leading, divider) => {
+    const isRanked = item.total >= MIN_GAMES;
+    return (
+      <View key={item.name} style={[styles.rankRow, divider && { borderTopWidth: 1, borderTopColor: activeColors.dividerColor }]}>
+        <Text style={[styles.rankNo, { color: isRanked && idx === 0 ? ink : activeColors.textMuted }]}>{isRanked ? idx + 1 : ''}</Text>
+        {leading(item)}
+        <View style={styles.rankMain}>
+          <Text style={[styles.rankName, { color: activeColors.textBody }]} numberOfLines={1}>{item.name}</Text>
+          <Text style={[styles.rankRecord, { color: activeColors.textMuted }]}>{item.total}전 {item.wins}승 {item.draws}무 {item.losses}패</Text>
+        </View>
+        <View style={styles.rankRight}>
+          <Text style={[styles.rankRate, { color: isRanked ? ink : activeColors.textMuted }]}>{Math.round(item.winRate)}%</Text>
+          <View style={[styles.rankBar, { backgroundColor: activeColors.bgTag }]}>
+            <View style={{ width: `${item.winRate}%`, height: 4, borderRadius: 2, backgroundColor: isRanked ? ink : activeColors.textMuted }} />
+          </View>
+        </View>
+      </View>
+    );
+  };
+  const leadTeam = (item) => <TeamBadge teamName={item.name} size={28} />;
+  const leadStadium = () => (
+    <View style={[styles.rankIcon, { backgroundColor: activeColors.bgTag }]}>
+      <Ionicons name="location-outline" size={16} color={ink} />
+    </View>
+  );
+  const leadMate = (item) => (
+    <View style={[styles.rankIcon, { backgroundColor: activeColors.bgTag }]}>
+      <Text style={[styles.mateAvatarText, { color: ink }]}>{item.name.charAt(0)}</Text>
+    </View>
+  );
+  const renderSheetRows = (list, leading) => list.map((item, idx) => renderRankRow(item, idx, leading, idx > 0));
+
   const renderRanking = ({ key, title, list, leading, empty, onMore }) => {
     const top = ranked(list).slice(0, 3);
-    const few = list.length - ranked(list).length;
     return (
       <View key={key} style={[styles.statsCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
         <Text style={[styles.cardTitle, { color: ink }]}>{title}</Text>
@@ -554,27 +585,9 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
           <Text style={[styles.emptyText, { color: activeColors.textMuted }]}>{empty}</Text>
         ) : (
           <View style={styles.rankList}>
-            {top.map((item, idx) => (
-              <View key={item.name} style={[styles.rankRow, idx > 0 && { borderTopWidth: 1, borderTopColor: activeColors.dividerColor }]}>
-                <Text style={[styles.rankNo, { color: idx === 0 ? ink : activeColors.textMuted }]}>{idx + 1}</Text>
-                {leading(item)}
-                <View style={styles.rankMain}>
-                  <Text style={[styles.rankName, { color: activeColors.textBody }]} numberOfLines={1}>{item.name}</Text>
-                  <Text style={[styles.rankRecord, { color: activeColors.textMuted }]}>{item.total}전 {item.wins}승 {item.draws}무 {item.losses}패</Text>
-                </View>
-                <View style={styles.rankRight}>
-                  <Text style={[styles.rankRate, { color: ink }]}>{Math.round(item.winRate)}%</Text>
-                  <View style={[styles.rankBar, { backgroundColor: activeColors.bgTag }]}>
-                    <View style={{ width: `${item.winRate}%`, height: 4, borderRadius: 2, backgroundColor: ink }} />
-                  </View>
-                </View>
-              </View>
-            ))}
+            {top.map((item, idx) => renderRankRow(item, idx, leading, idx > 0))}
             {top.length === 0 && (
               <Text style={[styles.emptyText, { color: activeColors.textMuted }]}>아직 두 번 이상 본 기록이 없어요.</Text>
-            )}
-            {few > 0 && (
-              <Text style={[styles.rankNote, { color: activeColors.textMuted }]}>1경기만 본 {few}개는 순위에서 빠져요.</Text>
             )}
             {list.length > top.length && (
               <TouchableOpacity style={[styles.moreBtn, { borderTopColor: activeColors.dividerColor }]} onPress={onMore} accessibilityRole="button">
@@ -591,7 +604,7 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
     key: 'opponent',
     title: '상대 구단별 전적',
     list: leaderboard,
-    leading: (item) => <TeamBadge teamName={item.name} size={28} />,
+    leading: leadTeam,
     empty: '전적 정보가 없어요.',
     onMore: () => setOpponentModalVisible(true),
   });
@@ -600,11 +613,7 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
     key: 'stadium',
     title: '경기장별 승률',
     list: stadiumStatsList,
-    leading: () => (
-      <View style={[styles.rankIcon, { backgroundColor: activeColors.bgTag }]}>
-        <Ionicons name="location-outline" size={16} color={ink} />
-      </View>
-    ),
+    leading: leadStadium,
     empty: '경기장 기록이 없어요.',
     onMore: () => setStadiumModalVisible(true),
   });
@@ -613,11 +622,7 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
     key: 'companion',
     title: '직관 메이트',
     list: companionStatsList,
-    leading: (item) => (
-      <View style={[styles.rankIcon, { backgroundColor: activeColors.bgTag }]}>
-        <Text style={[styles.mateAvatarText, { color: ink }]}>{item.name.charAt(0)}</Text>
-      </View>
-    ),
+    leading: leadMate,
     empty: '메이트 기록이 없어요.',
     onMore: () => setCompanionModalVisible(true),
   });
@@ -757,7 +762,7 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
         <View style={styles.modalOverlay}>
           <View style={[styles.configModalContent, { backgroundColor: activeColors.bgCard }]}>
             <View style={[styles.modalHeader, { borderBottomColor: activeColors.borderColor }]}>
-              <Text style={[styles.modalTitle, { color: isDark ? '#ffffff' : activeColors.brandNavy }]}>
+              <Text style={[styles.modalTitle, { color: ink }]}>
                 통계 구성
               </Text>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel="닫기" onPress={() => setConfigVisible(false)} style={{ padding: 4 }}>
@@ -814,8 +819,8 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
             </View>
             {/* Header */}
             <View style={[styles.modalHeader, { borderBottomColor: activeColors.borderColor }]}>
-              <Text style={[styles.modalTitle, { color: isDark ? '#ffffff' : activeColors.brandNavy }]}>
-                상대 구단별 전적 (전체)
+              <Text style={[styles.modalTitle, { color: ink }]}>
+                상대 구단별 전적
               </Text>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel="닫기"
                 onPress={() => setOpponentModalVisible(false)}
@@ -826,46 +831,8 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
             </View>
 
             {/* List */}
-            <ScrollView contentContainerStyle={{ padding: 16 }}>
-              {leaderboard.map((item, idx) => (
-                <View key={item.name} style={[styles.leaderboardRow, { borderBottomColor: activeColors.borderColor, paddingVertical: 12 }]}>
-                  {/* Rank & Emblem */}
-                  <View style={styles.leaderboardLeft}>
-                    <Text style={[styles.rankText, { color: activeColors.textMuted }]}>
-                      {idx + 1}
-                    </Text>
-                    <TeamBadge teamName={item.name} size={20} />
-                  </View>
-
-                  {/* Team Name & Progress Bar */}
-                  <View style={styles.leaderboardCenter}>
-                    <Text style={[styles.leaderboardTeamName, { color: activeColors.textBody }]}>
-                      {item.name}
-                    </Text>
-                    <View style={[styles.progressBarTrack, { backgroundColor: isDark ? '#2E2E35' : '#E0E0E0' }]}>
-                      <View
-                        style={[
-                          styles.progressBarFill,
-                          {
-                            width: `${item.winRate}%`,
-                            backgroundColor: isDark ? activeColors.brandRed : '#001C48',
-                          },
-                        ]}
-                      />
-                    </View>
-                  </View>
-
-                  {/* Stats details */}
-                  <View style={styles.leaderboardRight}>
-                    <Text style={[styles.leaderboardWinRateText, { color: isDark ? activeColors.brandRed : activeColors.brandNavy }]}>
-                      {item.winRate.toFixed(0)}%
-                    </Text>
-                    <Text style={[styles.leaderboardStatsDetail, { color: activeColors.textMuted }]}>
-                      {item.total}전 {item.wins}승 {item.draws}무 {item.losses}패
-                    </Text>
-                  </View>
-                </View>
-              ))}
+            <ScrollView contentContainerStyle={styles.sheetList}>
+              {renderSheetRows(leaderboard, leadTeam)}
             </ScrollView>
           </Animated.View>
         </View>
@@ -886,8 +853,8 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
             </View>
             {/* Header */}
             <View style={[styles.modalHeader, { borderBottomColor: activeColors.borderColor }]}>
-              <Text style={[styles.modalTitle, { color: isDark ? '#ffffff' : activeColors.brandNavy }]}>
-                직관 메이트 상성 (전체)
+              <Text style={[styles.modalTitle, { color: ink }]}>
+                직관 메이트
               </Text>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel="닫기"
                 onPress={() => setCompanionModalVisible(false)}
@@ -898,18 +865,8 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
             </View>
 
             {/* List */}
-            <ScrollView contentContainerStyle={{ padding: 16 }}>
-              {companionStatsList.map((item) => (
-                <View key={item.name} style={[styles.leaderboardRow, { borderBottomColor: activeColors.borderColor, paddingVertical: 12 }]}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
-                    <Text style={{ fontSize: 13, fontWeight: '800', color: activeColors.textBody }}>{item.name}</Text>
-                    <Text style={{ fontSize: 11, color: activeColors.textMuted }}>{item.total}전 {item.wins}승 {item.draws}무 {item.losses}패</Text>
-                  </View>
-                  <Text style={{ fontSize: 13, fontWeight: '800', color: isDark ? activeColors.brandRed : activeColors.brandNavy }}>
-                    승률 {item.winRate.toFixed(0)}%
-                  </Text>
-                </View>
-              ))}
+            <ScrollView contentContainerStyle={styles.sheetList}>
+              {renderSheetRows(companionStatsList, leadMate)}
             </ScrollView>
           </Animated.View>
         </View>
@@ -930,8 +887,8 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
             </View>
             {/* Header */}
             <View style={[styles.modalHeader, { borderBottomColor: activeColors.borderColor }]}>
-              <Text style={[styles.modalTitle, { color: isDark ? '#ffffff' : activeColors.brandNavy }]}>
-                경기장별 승률 (전체)
+              <Text style={[styles.modalTitle, { color: ink }]}>
+                경기장별 승률
               </Text>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel="닫기"
                 onPress={() => setStadiumModalVisible(false)}
@@ -942,43 +899,8 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
             </View>
 
             {/* List */}
-            <ScrollView contentContainerStyle={{ padding: 16 }}>
-              {stadiumStatsList.map((item, idx) => (
-                <View key={item.name} style={[styles.leaderboardRow, { borderBottomColor: activeColors.borderColor, paddingVertical: 12 }]}>
-                  <View style={styles.leaderboardLeft}>
-                    <Text style={[styles.rankText, { color: activeColors.textMuted }]}>
-                      {idx + 1}
-                    </Text>
-                    <Ionicons name="location" size={18} color={isDark ? activeColors.brandRed : activeColors.brandNavy} />
-                  </View>
-
-                  <View style={styles.leaderboardCenter}>
-                    <Text style={[styles.leaderboardTeamName, { color: activeColors.textBody }]} numberOfLines={1}>
-                      {item.name}
-                    </Text>
-                    <View style={[styles.progressBarTrack, { backgroundColor: isDark ? '#2E2E35' : '#E0E0E0' }]}>
-                      <View
-                        style={[
-                          styles.progressBarFill,
-                          {
-                            width: `${item.winRate}%`,
-                            backgroundColor: isDark ? activeColors.brandRed : '#001C48',
-                          },
-                        ]}
-                      />
-                    </View>
-                  </View>
-
-                  <View style={styles.leaderboardRight}>
-                    <Text style={[styles.leaderboardWinRateText, { color: isDark ? activeColors.brandRed : activeColors.brandNavy }]}>
-                      {item.winRate.toFixed(0)}%
-                    </Text>
-                    <Text style={[styles.leaderboardStatsDetail, { color: activeColors.textMuted }]}>
-                      {item.total}전 {item.wins}승 {item.draws}무 {item.losses}패
-                    </Text>
-                  </View>
-                </View>
-              ))}
+            <ScrollView contentContainerStyle={styles.sheetList}>
+              {renderSheetRows(stadiumStatsList, leadStadium)}
             </ScrollView>
           </Animated.View>
         </View>
@@ -1039,7 +961,7 @@ const redesign = {
   rankRight: { width: 64, alignItems: 'flex-end', gap: 6 },
   rankRate: { fontSize: 17, fontWeight: '900', fontVariant: ['tabular-nums'] },
   rankBar: { width: 64, height: 4, borderRadius: 2, overflow: 'hidden' },
-  rankNote: { fontSize: 12, fontWeight: '600', paddingTop: 4, paddingBottom: 4 },
+  sheetList: { paddingHorizontal: 20, paddingBottom: 32 },
   configChip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, marginLeft: 'auto' },
   weatherRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
   weatherCell: { flex: 1, alignItems: 'center', borderRadius: 14, paddingVertical: 12, gap: 4 },
