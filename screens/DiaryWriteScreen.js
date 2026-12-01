@@ -21,6 +21,7 @@ import TeamBadge from '../components/TeamBadge';
 import { getRefereeStatus } from '../utils/refereeStatus';
 import { getTodayString, buildMonthGrid } from '../utils/date';
 import useSwipeDismissModal from '../hooks/useSwipeDismissModal';
+import useBack from '../hooks/useBack';
 import { showAlert } from '../utils/appAlert';
 import GoodsModal from './GoodsModal';
 import { Ionicons } from '@expo/vector-icons';
@@ -307,6 +308,17 @@ export default function DiaryWriteScreen({
     }
     return true;
   };
+
+  useBack(true, () => {
+    if (step > 1) {
+      setStep(step - 1);
+      return;
+    }
+    showAlert('작성을 그만둘까요?', '지금까지 입력한 내용은 저장되지 않아요.', [
+      { text: '계속 쓰기', style: 'cancel' },
+      { text: '나가기', style: 'destructive', onPress: onCancel },
+    ]);
+  });
 
   const handleNext = () => {
     if (validateStep(step)) {

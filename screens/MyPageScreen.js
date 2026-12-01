@@ -10,6 +10,7 @@ import {
   Animated,
 } from 'react-native';
 import { Colors } from '../constants/Colors';
+import useBack from '../hooks/useBack';
 import { storage } from '../utils/storage';
 import { getBingoGrid, getStampedStadiumKeys } from '../constants/stadiumBingo';
 import { getAchievementTitle, getAchievements } from '../utils/achievements';
@@ -122,6 +123,12 @@ export default function MyPageScreen({
     [logs, myTeam]
   );
   const teamShortLabel = getTeamShortLabel(myTeam);
+
+  useBack(settingsVisible || profileEditVisible || !!activeSubScreen, () => {
+    if (settingsVisible) setSettingsVisible(false);
+    else if (profileEditVisible) setProfileEditVisible(false);
+    else setActiveSubScreen(null);
+  });
 
   if (settingsVisible) {
     return (

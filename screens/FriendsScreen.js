@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { Colors } from '../constants/Colors';
+import useBack from '../hooks/useBack';
 import { sectionLabelBase } from '../constants/sharedStyles';
 import { showAlert } from '../utils/appAlert';
 import { calculateOutcome } from '../utils/achievements';
@@ -254,6 +255,12 @@ export default function FriendsScreen({
       showAlert('공유하기 실패', '잠시 후 다시 시도해주세요.');
     }
   };
+
+  useBack(!viewingFriend && !viewingFeedLog, onBack);
+  useBack(!!viewingFriend || !!viewingFeedLog, () => {
+    if (viewingFeedLog) setViewingFeedLog(null);
+    else setViewingFriend(null);
+  });
 
   if (viewingFriend) {
     return (

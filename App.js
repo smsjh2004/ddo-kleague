@@ -34,6 +34,7 @@ import { createOutbox, applyOps } from './utils/outbox';
 import { keepLocalCopy, hasLocalPhoto } from './utils/photos';
 import { showAlert } from './utils/appAlert';
 import useAuthSession from './hooks/useAuthSession';
+import useBack from './hooks/useBack';
 import { getAchievements } from './utils/achievements';
 import { showAchievementUnlock } from './utils/achievementAlert';
 import { initAds } from './utils/ads';
@@ -267,6 +268,8 @@ export default function App() {
   useEffect(() => {
     if (readyUserId && cacheReady.current) void storage.setItem(`kleague_expenses:${readyUserId}`, expenses);
   }, [expenses]);
+
+  useBack(readyUserId && !isWriting && activeTab !== 'schedule', () => setActiveTab('schedule'));
 
   // No queue in dummy mode or when signed out, so nothing is sent.
   const send = (...ops) => outbox.current?.push(...ops);

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Text, View, Image, TouchableOpacity, ScrollView, SafeAreaView, ActivityIndicator, StyleSheet } from 'react-native';
 import { Colors } from '../constants/Colors';
+import useBack from '../hooks/useBack';
 import { sectionLabelBase } from '../constants/sharedStyles';
 import { listFriendDiaryLogs } from '../utils/api';
 import { getAchievementTitle, getAchievements, calculateOutcome } from '../utils/achievements';
@@ -63,6 +64,8 @@ export default function FriendProfileScreen({ theme = 'light', friend, onBack, m
   const togetherWins = togetherLogs.filter((log) => calculateOutcome(log, myTeam) === '승').length;
   const togetherDraws = togetherLogs.filter((log) => calculateOutcome(log, myTeam) === '무').length;
   const togetherLosses = togetherTotal - togetherWins - togetherDraws;
+
+  useBack(!!viewingLog, () => setViewingLog(null));
 
   if (viewingLog) {
     return (

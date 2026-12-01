@@ -9,6 +9,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import { Colors } from '../constants/Colors';
+import useBack from '../hooks/useBack';
 import { TEAM_COLORS } from '../constants/TeamData';
 import { sectionLabelBase } from '../constants/sharedStyles';
 import { showAlert } from '../utils/appAlert';
@@ -397,6 +398,8 @@ export default function SettingsScreen({
       ),
     },
   };
+
+  useBack(!!detailKey, () => setDetailKey(null));
 
   if (detailKey) {
     const detail = DETAIL_CONTENT[detailKey];
