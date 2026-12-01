@@ -23,6 +23,7 @@ import {
   listGoodsLogLinks,
   sendWrite,
   removeAllPhotos,
+  supabase,
   listFriends,
 } from './utils/api';
 import { withTimeout } from './utils/async';
@@ -172,10 +173,14 @@ export default function App() {
       send: (op) => sendWrite(readyUserId, op),
     });
     outbox.current = queue;
-    // Retry when the app comes back, and every 30s while something is waiting.
-    const retry = setInterval(() => void queue.flush(), 30000);
+    // Retry when the app comes back, and every 30s: send what is waiting, and
+    // read from the server if that has not worked yet (an offline start).
+    let loaded = false;
+    let reading = false;
+    let started = false;
+    const retry = setInterval(() => void sync(), 30000);
     const appState = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void queue.flush();
+      if (state === 'active') void sync();
     });
     async function backfill(rows, photosOf, toOp) {
       const found = await Promise.all(rows.map((row) => hasLocalPhoto(photosOf(row))));
@@ -185,20 +190,40 @@ export default function App() {
       if (!cancelled && ops.length > 0) await queue.push(...ops);
     }
     async function hydrate() {
-      const [cachedLogs, cachedExpenses] = await withTimeout(Promise.all([
-        storage.getItem(`kleague_logs:${readyUserId}`, []),
-        storage.getItem(`kleague_expenses:${readyUserId}`, []),
-      ]), 5000).catch(() => [[], []]);
+      const [cachedLogs, cachedExpenses, cachedGoods, cachedLinks] = await withTimeout(Promise.all(
+        ['logs', 'expenses', 'goods', 'links'].map((name) => storage.getItem(`kleague_${name}:${readyUserId}`, [])),
+      ), 5000).catch(() => [[], [], [], []]);
       await withTimeout(queue.ready, 5000).catch(() => {});
       if (cancelled) return;
       cacheReady.current = true;
       const show = (name, rows) => edits.replay(name, applyOps(name, rows, queue.pending()));
       setLogs(show('logs', Array.isArray(cachedLogs) ? cachedLogs : []));
       setExpenses(show('expenses', Array.isArray(cachedExpenses) ? cachedExpenses : []));
-      setGoods(show('goods', []));
-      setGoodsLogLinksState(show('links', []));
+      setGoods(show('goods', Array.isArray(cachedGoods) ? cachedGoods : []));
+      setGoodsLogLinksState(show('links', Array.isArray(cachedLinks) ? cachedLinks : []));
+      started = true;
+      await sync();
+    }
+    // Without a valid token the server answers with empty lists, which would
+    // wipe the caches. Read only while signed in for real.
+    async function signedIn() {
+      const result = await withTimeout(supabase.auth.getSession(), 5000).catch(() => null);
+      return result?.data?.session?.user.id === readyUserId;
+    }
+    async function sync() {
+      if (!started) return;
       // Send what is waiting before reading, so the reads already include it.
       await withTimeout(queue.flush()).catch(() => {});
+      if (loaded || reading || cancelled) return;
+      reading = true;
+      try {
+        if (await signedIn()) loaded = await readAll();
+      } finally {
+        reading = false;
+      }
+    }
+    async function readAll() {
+      let complete = true;
       const reads = [
         ['logs', listDiaryLogs, setLogs],
         ['expenses', listExpenses, setExpenses],
@@ -209,6 +234,7 @@ export default function App() {
       await Promise.all(reads.map(async ([name, read, apply, shape = (rows) => rows]) => {
         const before = queue.pending();
         const value = await withTimeout(read(readyUserId)).catch(() => null);
+        if (value === null) complete = false;
         // Whatever is still unsent stays on top of what the server returned.
         if (!cancelled && value !== null) {
           apply(applyOps(name, edits.replay(name, applyOps(name, shape(value), before)), queue.pending()));
@@ -221,6 +247,7 @@ export default function App() {
           }
         }
       }));
+      return complete;
     }
     void hydrate();
     return () => {
@@ -243,6 +270,14 @@ export default function App() {
 
   // No queue in dummy mode or when signed out, so nothing is sent.
   const send = (...ops) => outbox.current?.push(...ops);
+
+  useEffect(() => {
+    if (readyUserId && cacheReady.current) void storage.setItem(`kleague_goods:${readyUserId}`, goods);
+  }, [goods]);
+
+  useEffect(() => {
+    if (readyUserId && cacheReady.current) void storage.setItem(`kleague_links:${readyUserId}`, goodsLogLinks);
+  }, [goodsLogLinks]);
 
   const editList = (name, setList, change) => {
     editLog.current.add(name, change);
@@ -460,7 +495,7 @@ export default function App() {
       // including the pre-account shared cache.
       cacheReady.current = false;
       await queue?.stop();
-      await Promise.all(['kleague_logs', 'kleague_expenses', 'kleague_outbox']
+      await Promise.all(['kleague_logs', 'kleague_expenses', 'kleague_goods', 'kleague_links', 'kleague_outbox']
         .flatMap((key) => (userId ? [key, `${key}:${userId}`] : [key]))
         .map((key) => storage.removeItem(key)));
     } catch {

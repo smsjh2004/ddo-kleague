@@ -67,3 +67,22 @@ test('real SDK invalid refresh token returns to signed-out state instead of an e
   controller.stop();
   await supabase.auth.dispose();
 });
+
+test('real SDK with an expired token and no network opens from the cached profile', async () => {
+  const storage = memoryStorage(makeSession(-60));
+  const supabase = client(storage, async () => { throw new TypeError('Network request failed'); });
+  const controller = createSessionController({
+    auth: supabase.auth,
+    loadProfile: async () => { throw new Error('Must not query offline'); },
+    cache: { load: async () => ({ userId: user.id, profile: { id: user.id } }), save: async () => {}, clear: async () => {} },
+    timeoutMs: 500,
+    cachedTimeoutMs: 200,
+  });
+  await controller.start();
+  assert.equal(controller.getState().status, 'ready');
+  assert.equal(controller.getState().session.offline, true);
+  // The saved login must survive so it can be refreshed later.
+  assert.equal(JSON.parse(await storage.getItem(key)).refresh_token, 'saved-refresh');
+  controller.stop();
+  await supabase.auth.dispose();
+});

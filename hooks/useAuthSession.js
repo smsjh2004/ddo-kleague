@@ -4,6 +4,14 @@ import { supabase, getProfileForSession } from '../utils/api';
 import { consumeAuthCallbackUrl, signOut } from '../utils/auth';
 import { createSessionController } from '../utils/sessionLifecycle';
 import { bindNativeAutoRefresh } from '../utils/oauthFlow';
+import { storage } from '../utils/storage';
+
+const PROFILE_KEY = 'kleague_profile_cache';
+const profileCache = {
+  load: () => storage.getItem(PROFILE_KEY, null),
+  save: (value) => storage.setItem(PROFILE_KEY, value),
+  clear: () => storage.removeItem(PROFILE_KEY),
+};
 
 const initialState = { status: 'restoring', session: null, profile: null, error: null };
 
@@ -21,6 +29,7 @@ export default function useAuthSession() {
     const controller = createSessionController({
       auth: supabase?.auth,
       loadProfile: getProfileForSession,
+      cache: profileCache,
       readInitialUrl: () => Platform.OS === 'web' || version > 0 ? Promise.resolve(null) : Linking.getInitialURL(),
       consumeCallback: consumeAuthCallbackUrl,
       onChange: (next) => {

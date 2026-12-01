@@ -182,3 +182,79 @@ scenario('a completed profile save from another account cannot replace the curre
   assert.equal(controller.getState().profile.id, 'user-a');
   controller.stop();
 });
+
+function memoryCache(value = null) {
+  const box = { value };
+  box.cache = { load: async () => box.value, save: async (next) => { box.value = next; }, clear: async () => { box.value = null; } };
+  return box;
+}
+const cached = { userId: 'user-a', profile: { id: 'user-a', nickname: 'cached' } };
+const unreachable = () => Object.assign(new Error('Network request failed'), { name: 'AuthRetryableFetchError' });
+
+scenario('offline with an expired token opens from the cached profile', async () => {
+  const box = memoryCache(cached);
+  const { controller } = setup({ cache: box.cache, auth: { getSession: async () => ({ data: { session: null }, error: unreachable() }) } });
+  await controller.start();
+  assert.equal(controller.getState().status, 'ready');
+  assert.equal(controller.getState().session.user.id, 'user-a');
+  assert.equal(controller.getState().session.offline, true);
+  assert.equal(controller.getState().profile.nickname, 'cached');
+  controller.stop();
+});
+
+scenario('a stalled session lookup falls back to the cache after the short wait', async () => {
+  const box = memoryCache(cached);
+  const { controller } = setup({ cache: box.cache, cachedTimeoutMs: 10, auth: { getSession: () => new Promise(() => {}) } });
+  await controller.start();
+  assert.equal(controller.getState().status, 'ready');
+  assert.equal(controller.getState().session.offline, true);
+  controller.stop();
+});
+
+scenario('a profile that cannot be fetched is shown from the cache', async () => {
+  const box = memoryCache(cached);
+  const { controller } = setup({ cache: box.cache, loadProfile: async () => { throw new Error('offline'); } });
+  await controller.start();
+  await tick();
+  assert.equal(controller.getState().status, 'ready');
+  assert.equal(controller.getState().profile.nickname, 'cached');
+  assert.equal(box.value, cached);
+  controller.stop();
+});
+
+scenario('reconnecting swaps in the real session and refreshes the profile', async () => {
+  const box = memoryCache(cached);
+  const { controller, emit } = setup({
+    cache: box.cache,
+    loadProfile: async (id) => ({ id, nickname: 'fresh' }),
+    auth: { getSession: async () => ({ data: { session: null }, error: unreachable() }) },
+  });
+  await controller.start();
+  emit('TOKEN_REFRESHED', session('user-a', 'new-token'));
+  await until(() => controller.getState().profile.nickname === 'fresh');
+  assert.equal(controller.getState().session.access_token, 'new-token');
+  assert.equal(box.value.profile.nickname, 'fresh');
+  controller.stop();
+});
+
+scenario('a rejected session signs out and forgets the cached profile', async () => {
+  const box = memoryCache(cached);
+  const { controller, emit } = setup({ cache: box.cache, auth: { getSession: async () => ({ data: { session: null }, error: unreachable() }) } });
+  await controller.start();
+  emit('SIGNED_OUT', null);
+  await until(() => controller.getState().status === 'signedOut');
+  assert.equal(box.value, null);
+  controller.stop();
+});
+
+scenario('another account never opens with a cached profile', async () => {
+  const box = memoryCache(cached);
+  const { controller } = setup({
+    cache: box.cache,
+    auth: { getSession: async () => ({ data: { session: session('user-b') }, error: null }) },
+    loadProfile: async () => { throw new Error('offline'); },
+  });
+  await controller.start();
+  assert.equal(controller.getState().status, 'error');
+  controller.stop();
+});
