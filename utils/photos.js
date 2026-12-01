@@ -50,15 +50,17 @@ export async function uploadPhoto(folder, uri) {
   const info = await FileSystem.getInfoAsync(uri).catch(() => ({ exists: false }));
   if (uri.startsWith('file:') && !info.exists) return null;
 
-  let image = await ImageManipulator.manipulateAsync(uri, [], { compress: 0.7, format: ImageManipulator.SaveFormat.JPEG });
+  const jpeg = { compress: 0.7, format: ImageManipulator.SaveFormat.JPEG, base64: true };
+  let image = await ImageManipulator.manipulateAsync(uri, [], jpeg);
   if (image.width > MAX_WIDTH) {
-    image = await ImageManipulator.manipulateAsync(image.uri, [{ resize: { width: MAX_WIDTH } }], { compress: 0.7, format: ImageManipulator.SaveFormat.JPEG });
+    image = await ImageManipulator.manipulateAsync(image.uri, [{ resize: { width: MAX_WIDTH } }], jpeg);
   }
 
   const path = `${folder}/${fileName(uri)}`;
-  const body = new FormData();
-  body.append('', { uri: image.uri, name: fileName(uri), type: 'image/jpeg' });
-  const { error } = await supabase.storage.from(PHOTO_BUCKET).upload(path, body, { upsert: true });
+  // Raw bytes: storage-js calls FormData.has(), which React Native lacks.
+  const bytes = Uint8Array.from(atob(image.base64), (c) => c.charCodeAt(0));
+  const { error } = await supabase.storage.from(PHOTO_BUCKET)
+    .upload(path, bytes.buffer, { upsert: true, contentType: 'image/jpeg' });
   if (error) throw asWriteError(error);
   return makeRef(path);
 }
