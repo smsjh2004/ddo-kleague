@@ -203,7 +203,7 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
       return { name, ...stats, winRate: wr };
     });
 
-    leaderboard.sort((a, b) => (b.total >= 2) - (a.total >= 2) || b.winRate - a.winRate || b.total - a.total);
+    leaderboard.sort((a, b) => b.winRate - a.winRate || b.total - a.total);
 
     // 5. Stadium win-rate leaderboard
     const stadiumMap = {};
@@ -223,7 +223,7 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
       const stats = stadiumMap[name];
       const wr = stats.total > 0 ? (stats.wins / stats.total) * 100 : 0;
       return { name, ...stats, winRate: wr };
-    }).sort((a, b) => (b.total >= 2) - (a.total >= 2) || b.winRate - a.winRate || b.total - a.total);
+    }).sort((a, b) => b.winRate - a.winRate || b.total - a.total);
 
     // 6. Companion analysis
     const companionMap = {};
@@ -243,7 +243,7 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
       const stats = companionMap[name];
       const wr = stats.total > 0 ? (stats.wins / stats.total) * 100 : 0;
       return { name, ...stats, winRate: wr };
-    }).sort((a, b) => (b.total >= 2) - (a.total >= 2) || b.winRate - a.winRate || b.total - a.total);
+    }).sort((a, b) => b.winRate - a.winRate || b.total - a.total);
 
     const candidates = companionStatsList.filter(c => c.total >= 1);
     let defeatTotem = null;
@@ -280,7 +280,7 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
     const weatherCandidates = weatherStatsList.filter(w => w.total >= 1);
     let bestWeather = null;
     if (weatherCandidates.length > 0) {
-      bestWeather = [...weatherCandidates].sort((a, b) => (b.total >= 2) - (a.total >= 2) || b.winRate - a.winRate || b.total - a.total)[0];
+      bestWeather = [...weatherCandidates].sort((a, b) => b.winRate - a.winRate || b.total - a.total)[0];
     }
 
     return {
@@ -317,10 +317,9 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
     눈: { icon: 'snow-outline', phrase: '눈 오는 날' },
   };
   const weatherLabel = (name) => name.replace(/[^\uAC00-\uD7A3a-zA-Z0-9 ]/g, '').trim() || name;
-  // One game says little about a team or a stadium; rank only from two.
-  const MIN_GAMES = 2;
-  const ranked = (list) => list.filter((item) => item.total >= MIN_GAMES);
-  const bestOf = (list) => ranked(list)[0] || null;
+  const bestOf = (list) => list[0] || null;
+  // Lowest win rate; with a tie, the one seen more often.
+  const worstOf = (list) => (list.length > 1 ? [...list].sort((a, b) => a.winRate - b.winRate || b.total - a.total)[0] : null);
   const alpha = (hex, a) => {
     const n = parseInt(hex.slice(1), 16);
     return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
@@ -545,19 +544,18 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
   // Top three of the teams/stadiums/companions seen at least twice; the rest
   // open in the existing full-list sheet.
   const renderRankRow = (item, idx, leading, divider) => {
-    const isRanked = item.total >= MIN_GAMES;
     return (
       <View key={item.name} style={[styles.rankRow, divider && { borderTopWidth: 1, borderTopColor: activeColors.dividerColor }]}>
-        <Text style={[styles.rankNo, { color: isRanked && idx === 0 ? ink : activeColors.textMuted }]}>{isRanked ? idx + 1 : ''}</Text>
+        <Text style={[styles.rankNo, { color: idx === 0 ? ink : activeColors.textMuted }]}>{idx + 1}</Text>
         {leading(item)}
         <View style={styles.rankMain}>
           <Text style={[styles.rankName, { color: activeColors.textBody }]} numberOfLines={1}>{item.name}</Text>
           <Text style={[styles.rankRecord, { color: activeColors.textMuted }]}>{item.total}전 {item.wins}승 {item.draws}무 {item.losses}패</Text>
         </View>
         <View style={styles.rankRight}>
-          <Text style={[styles.rankRate, { color: isRanked ? ink : activeColors.textMuted }]}>{Math.round(item.winRate)}%</Text>
+          <Text style={[styles.rankRate, { color: ink }]}>{Math.round(item.winRate)}%</Text>
           <View style={[styles.rankBar, { backgroundColor: activeColors.bgTag }]}>
-            <View style={{ width: `${item.winRate}%`, height: 4, borderRadius: 2, backgroundColor: isRanked ? ink : activeColors.textMuted }} />
+            <View style={{ width: `${item.winRate}%`, height: 4, borderRadius: 2, backgroundColor: ink }} />
           </View>
         </View>
       </View>
@@ -576,8 +574,31 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
   );
   const renderSheetRows = (list, leading) => list.map((item, idx) => renderRankRow(item, idx, leading, idx > 0));
 
-  const renderRanking = ({ key, title, list, leading, empty, onMore }) => {
-    const top = ranked(list).slice(0, 3);
+  // Best and worst side by side; the worst only when it is a different entry.
+  const renderHighlights = (list, [bestLabel, worstLabel]) => {
+    const best = bestOf(list);
+    const worst = worstOf(list);
+    if (!best) return null;
+    return (
+      <View style={styles.mateHighlights}>
+        <View style={[styles.mateTile, { backgroundColor: isDark ? '#222833' : activeColors.brandNavy }]}>
+          <Text style={[styles.mateTileLabel, { color: '#C7D2E5' }]}>{bestLabel}</Text>
+          <Text style={[styles.mateTileName, { color: '#FFFFFF' }]} numberOfLines={1}>{best.name}</Text>
+          <Text style={[styles.mateTileValue, { color: '#FFFFFF' }]}>{Math.round(best.winRate)}%</Text>
+        </View>
+        {worst && worst.name !== best.name && (
+          <View style={[styles.mateTile, { backgroundColor: isDark ? 'rgba(240, 68, 56, 0.16)' : '#FEF3F2' }]}>
+            <Text style={[styles.mateTileLabel, { color: isDark ? '#FDA29B' : '#B42318' }]}>{worstLabel}</Text>
+            <Text style={[styles.mateTileName, { color: isDark ? '#FDA29B' : '#B42318' }]} numberOfLines={1}>{worst.name}</Text>
+            <Text style={[styles.mateTileValue, { color: isDark ? '#FDA29B' : '#B42318' }]}>{Math.round(worst.winRate)}%</Text>
+          </View>
+        )}
+      </View>
+    );
+  };
+
+  const renderRanking = ({ key, title, list, leading, empty, onMore, highlights }) => {
+    const top = list.slice(0, 5);
     return (
       <View key={key} style={[styles.statsCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
         <Text style={[styles.cardTitle, { color: ink }]}>{title}</Text>
@@ -585,10 +606,8 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
           <Text style={[styles.emptyText, { color: activeColors.textMuted }]}>{empty}</Text>
         ) : (
           <View style={styles.rankList}>
+            {highlights && renderHighlights(list, highlights)}
             {top.map((item, idx) => renderRankRow(item, idx, leading, idx > 0))}
-            {top.length === 0 && (
-              <Text style={[styles.emptyText, { color: activeColors.textMuted }]}>아직 두 번 이상 본 기록이 없어요.</Text>
-            )}
             {list.length > top.length && (
               <TouchableOpacity style={[styles.moreBtn, { borderTopColor: activeColors.dividerColor }]} onPress={onMore} accessibilityRole="button">
                 <Text style={[styles.moreBtnText, { color: ink }]}>전체 {list.length}개 보기</Text>
@@ -612,6 +631,7 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
   const renderStadiumCard = () => renderRanking({
     key: 'stadium',
     title: '경기장별 승률',
+    highlights: ['승률 좋은 구장', '승률 낮은 구장'],
     list: stadiumStatsList,
     leading: leadStadium,
     empty: '경기장 기록이 없어요.',
@@ -621,6 +641,7 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
   const renderCompanionCard = () => renderRanking({
     key: 'companion',
     title: '직관 메이트',
+    highlights: ['승리 메이트', '패배 메이트'],
     list: companionStatsList,
     leading: leadMate,
     empty: '메이트 기록이 없어요.',
@@ -951,7 +972,8 @@ const redesign = {
   glanceLabel: { width: 104, fontSize: 13, fontWeight: '600' },
   glanceName: { flex: 1, fontSize: 14, fontWeight: '800' },
   glanceRate: { fontSize: 15, fontWeight: '900', fontVariant: ['tabular-nums'] },
-  rankList: { marginTop: 8 },
+  rankList: { marginTop: 8, gap: 0 },
+  rankTiles: { marginBottom: 8 },
   rankRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   rankNo: { width: 14, fontSize: 14, fontWeight: '900', textAlign: 'center' },
   rankIcon: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
@@ -966,7 +988,7 @@ const redesign = {
   weatherRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
   weatherCell: { flex: 1, alignItems: 'center', borderRadius: 14, paddingVertical: 12, gap: 4 },
   refMessage: { fontSize: 14, fontWeight: '700', marginTop: 2 },
-  mateHighlights: { flexDirection: 'row', gap: 8 },
+  mateHighlights: { flexDirection: 'row', gap: 8, marginTop: 6, marginBottom: 8 },
   mateTile: { flex: 1, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14, gap: 2 },
   mateTileLabel: { fontSize: 11, fontWeight: '700' },
   mateTileName: { fontSize: 15, fontWeight: '800' },
