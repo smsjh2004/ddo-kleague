@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
+  AppState,
   StyleSheet,
   Text,
   View,
@@ -16,24 +17,18 @@ import {
   saveProfileForSession,
   deleteProfileRemote,
   deleteAccountRemote,
-  upsertDiaryLog,
   listDiaryLogs,
-  deleteDiaryLogRemote,
-  upsertExpense,
   listExpenses,
-  deleteExpenseRemote,
   listGoods,
   listGoodsLogLinks,
-  upsertGoodsItem,
-  deleteGoodsItem,
-  setGoodsLogLinks,
-  setLogGoodsLinks,
+  sendWrite,
   listFriends,
 } from './utils/api';
 import { withTimeout } from './utils/async';
 import { USE_DUMMY_DATA, DUMMY_TEAM, PREVIEW_SCREEN } from './constants/devFlags';
 import { buildDummyData } from './utils/dummyData';
 import { createEditLog, upsertById, removeWhere } from './utils/localEdits';
+import { createOutbox, applyOps } from './utils/outbox';
 import { showAlert } from './utils/appAlert';
 import useAuthSession from './hooks/useAuthSession';
 import { getAchievements } from './utils/achievements';
@@ -90,6 +85,8 @@ export default function App() {
   // Edits made while the server reads are still in flight, replayed over them.
   const editLog = useRef(createEditLog());
   const cacheReady = useRef(false);
+  // Writes waiting for the server, kept on the device until confirmed.
+  const outbox = useRef(null);
 
   const systemScheme = useColorScheme();
   const theme = themeMode === 'system' ? (systemScheme || 'light') : themeMode;
@@ -158,6 +155,7 @@ export default function App() {
     setEditingLog(null);
     setFocusedLogId(null);
     setWriteAutofill(null);
+    outbox.current = null;
     if (!readyUserId) return;
     // Dev-only sample data; cacheReady stays false so the real cache is never touched.
     if (USE_DUMMY_DATA) {
@@ -166,15 +164,32 @@ export default function App() {
       setExpenses(dummy.expenses);
       return () => { cancelled = true; };
     }
+    const queue = createOutbox({
+      load: () => storage.getItem(`kleague_outbox:${readyUserId}`, []),
+      save: (ops) => storage.setItem(`kleague_outbox:${readyUserId}`, ops),
+      send: (op) => sendWrite(readyUserId, op),
+    });
+    outbox.current = queue;
+    // Retry when the app comes back, and every 30s while something is waiting.
+    const retry = setInterval(() => void queue.flush(), 30000);
+    const appState = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void queue.flush();
+    });
     async function hydrate() {
       const [cachedLogs, cachedExpenses] = await withTimeout(Promise.all([
         storage.getItem(`kleague_logs:${readyUserId}`, []),
         storage.getItem(`kleague_expenses:${readyUserId}`, []),
       ]), 5000).catch(() => [[], []]);
+      await withTimeout(queue.ready, 5000).catch(() => {});
       if (cancelled) return;
       cacheReady.current = true;
-      setLogs(edits.replay('logs', Array.isArray(cachedLogs) ? cachedLogs : []));
-      setExpenses(edits.replay('expenses', Array.isArray(cachedExpenses) ? cachedExpenses : []));
+      const show = (name, rows) => edits.replay(name, applyOps(name, rows, queue.pending()));
+      setLogs(show('logs', Array.isArray(cachedLogs) ? cachedLogs : []));
+      setExpenses(show('expenses', Array.isArray(cachedExpenses) ? cachedExpenses : []));
+      setGoods(show('goods', []));
+      setGoodsLogLinksState(show('links', []));
+      // Send what is waiting before reading, so the reads already include it.
+      await withTimeout(queue.flush()).catch(() => {});
       const reads = [
         ['logs', listDiaryLogs, setLogs],
         ['expenses', listExpenses, setExpenses],
@@ -183,12 +198,21 @@ export default function App() {
         ['friends', listFriends, setFriends, (rows) => rows.map((r) => r.requester_id === readyUserId ? r.addressee : r.requester).filter(Boolean)],
       ];
       await Promise.all(reads.map(async ([name, read, apply, shape = (rows) => rows]) => {
+        const before = queue.pending();
         const value = await withTimeout(read(readyUserId)).catch(() => null);
-        if (!cancelled && value !== null) apply(edits.replay(name, shape(value)));
+        // Whatever is still unsent stays on top of what the server returned.
+        if (!cancelled && value !== null) {
+          apply(applyOps(name, edits.replay(name, applyOps(name, shape(value), before)), queue.pending()));
+        }
       }));
     }
     void hydrate();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+      clearInterval(retry);
+      appState.remove();
+      void queue.stop();
+    };
   }, [readyUserId]);
 
   // Per-account cache. Skipped until that account's cache has been read, so the
@@ -200,6 +224,9 @@ export default function App() {
   useEffect(() => {
     if (readyUserId && cacheReady.current) void storage.setItem(`kleague_expenses:${readyUserId}`, expenses);
   }, [expenses]);
+
+  // No queue in dummy mode or when signed out, so nothing is sent.
+  const send = (...ops) => outbox.current?.push(...ops);
 
   const editList = (name, setList, change) => {
     editLog.current.add(name, change);
@@ -290,13 +317,12 @@ export default function App() {
     setIsWriting(false);
     setEditingLog(null);
 
-    if (session) {
-      const userId = session.user.id;
-      upsertDiaryLog(userId, newLog);
-      integratedExpenses.forEach((exp) => upsertExpense(userId, exp));
-      removedExpenseIds.forEach((id) => deleteExpenseRemote(userId, id));
-      setLogGoodsLinks(newLog.id, selectedGoodsIds);
-    }
+    send(
+      { type: 'upsertLog', id: newLog.id, item: newLog },
+      ...integratedExpenses.map((exp) => ({ type: 'upsertExpense', id: exp.id, item: exp })),
+      ...removedExpenseIds.map((id) => ({ type: 'deleteExpense', id })),
+      { type: 'logLinks', id: newLog.id, goodsIds: selectedGoodsIds },
+    );
 
     showAchievementUnlock(newlyUnlocked);
   };
@@ -305,27 +331,18 @@ export default function App() {
     editList('logs', setLogs, removeWhere((l) => l.id === logId));
     // Also clean up any expenses associated with this log
     editList('expenses', setExpenses, removeWhere((e) => e.matchId === logId));
-
-    if (session) {
-      // Deleting the diary_logs row cascades to its expenses server-side (see supabase/schema.sql)
-      deleteDiaryLogRemote(session.user.id, logId);
-    }
+    // Deleting the diary_logs row cascades to its expenses server-side (see supabase/schema.sql)
+    send({ type: 'deleteLog', id: logId });
   };
 
   const handleSaveExpense = async (savedExpense) => {
     editList('expenses', setExpenses, upsertById(savedExpense));
-
-    if (session) {
-      upsertExpense(session.user.id, savedExpense);
-    }
+    send({ type: 'upsertExpense', id: savedExpense.id, item: savedExpense });
   };
 
   const handleDeleteExpense = async (expenseId) => {
     editList('expenses', setExpenses, removeWhere((e) => e.id === expenseId));
-
-    if (session) {
-      deleteExpenseRemote(session.user.id, expenseId);
-    }
+    send({ type: 'deleteExpense', id: expenseId });
   };
 
   const handleSaveSettings = async (selections) => {
@@ -353,21 +370,16 @@ export default function App() {
       ]);
     }
 
-    if (session) {
-      await upsertGoodsItem(session.user.id, goodsItem);
-      if (linkedLogIds !== undefined) {
-        await setGoodsLogLinks(goodsItem.id, linkedLogIds);
-      }
-    }
+    await send(
+      { type: 'upsertGoods', id: goodsItem.id, item: goodsItem },
+      ...(linkedLogIds !== undefined ? [{ type: 'goodsLinks', id: goodsItem.id, logIds: linkedLogIds }] : []),
+    );
   };
 
   const handleDeleteGoodsItem = async (goodsId) => {
     editList('goods', setGoods, removeWhere((g) => g.id === goodsId));
     editList('links', setGoodsLogLinksState, removeWhere((l) => l.goods_id === goodsId));
-
-    if (session) {
-      await deleteGoodsItem(goodsId);
-    }
+    await send({ type: 'deleteGoods', id: goodsId });
   };
 
   const setThemeMode = async (mode) => {
@@ -420,12 +432,15 @@ export default function App() {
       }
       setShowTutorial(false);
       const userId = session?.user.id;
+      // Taken before reset(), which drops the ref.
+      const queue = outbox.current;
       await auth.reset();
       await clearEntitlements();
       // A deleted account leaves no diary or expense copies on this device,
       // including the pre-account shared cache.
       cacheReady.current = false;
-      await Promise.all(['kleague_logs', 'kleague_expenses']
+      await queue?.stop();
+      await Promise.all(['kleague_logs', 'kleague_expenses', 'kleague_outbox']
         .flatMap((key) => (userId ? [key, `${key}:${userId}`] : [key]))
         .map((key) => storage.removeItem(key)));
     } catch {

@@ -75,28 +75,76 @@ export async function upsertProfile(deviceId, { nickname, myTeam, avatarUrl }) {
   );
 }
 
-export async function upsertDiaryLog(deviceId, log) {
-  return safeCall('직관일지 저장', () =>
-    supabase.from('diary_logs').upsert({
-      id: log.id,
-      user_id: deviceId,
-      home_team: log.homeTeam,
-      away_team: log.awayTeam,
-      home_score: log.homeScore,
-      away_score: log.awayScore,
-      match_date: log.date,
-      stadium: log.stadium,
-      rating: log.rating,
-      photo_url: log.photo || null,
-      photo_urls: log.photos && log.photos.length > 0 ? log.photos : null,
-      review: log.review || '',
-      companion: log.companion || '혼관',
-      companion_friend_ids: log.companionFriendIds && log.companionFriendIds.length > 0 ? log.companionFriendIds : null,
-      weather: log.weather || '☀️맑음',
-      referee_score: log.refereeScore,
-      updated_at: new Date().toISOString(),
-    })
-  );
+// Diary, expense and goods writes. These throw on failure so the outbox
+// (utils/outbox.js) can keep the change and send it again.
+const logRow = (userId, log) => ({
+  id: log.id,
+  user_id: userId,
+  home_team: log.homeTeam,
+  away_team: log.awayTeam,
+  home_score: log.homeScore,
+  away_score: log.awayScore,
+  match_date: log.date,
+  stadium: log.stadium,
+  rating: log.rating,
+  photo_url: log.photo || null,
+  photo_urls: log.photos && log.photos.length > 0 ? log.photos : null,
+  review: log.review || '',
+  companion: log.companion || '혼관',
+  companion_friend_ids: log.companionFriendIds && log.companionFriendIds.length > 0 ? log.companionFriendIds : null,
+  weather: log.weather || '☀️맑음',
+  referee_score: log.refereeScore,
+  updated_at: new Date().toISOString(),
+});
+
+const expenseRow = (userId, expense) => ({
+  id: expense.id,
+  user_id: userId,
+  match_id: expense.matchId || null,
+  match_title: expense.matchTitle || '',
+  expense_date: expense.date,
+  category: expense.category,
+  amount: expense.amount,
+  memo: expense.memo || '',
+  goods_id: expense.goodsId || null,
+});
+
+const goodsRow = (userId, goods) => ({
+  id: goods.id,
+  user_id: userId,
+  name: goods.name,
+  category: goods.category || null,
+  photo_url: goods.photoUrl || null,
+});
+
+async function must(query) {
+  const { error } = await query;
+  if (error) throw error;
+}
+
+async function replaceLinks(column, id, rows) {
+  await must(supabase.from('goods_logs').delete().eq(column, id));
+  if (rows.length > 0) await must(supabase.from('goods_logs').insert(rows));
+}
+
+export async function sendWrite(userId, op) {
+  if (!supabase) throw new Error('Supabase가 설정되지 않았습니다.');
+  // Signed out, a delete would "succeed" on zero rows and be lost.
+  const { data } = await supabase.auth.getSession();
+  if (data?.session?.user.id !== userId) throw new Error('로그인 세션이 없습니다.');
+  switch (op.type) {
+    case 'upsertLog': return must(supabase.from('diary_logs').upsert(logRow(userId, op.item)));
+    case 'deleteLog': return must(supabase.from('diary_logs').delete().eq('id', op.id).eq('user_id', userId));
+    case 'upsertExpense': return must(supabase.from('expenses').upsert(expenseRow(userId, op.item)));
+    case 'deleteExpense': return must(supabase.from('expenses').delete().eq('id', op.id).eq('user_id', userId));
+    case 'upsertGoods': return must(supabase.from('goods').upsert(goodsRow(userId, op.item)));
+    case 'deleteGoods': return must(supabase.from('goods').delete().eq('id', op.id));
+    case 'logLinks':
+      return replaceLinks('diary_log_id', op.id, op.goodsIds.map((goodsId) => ({ goods_id: goodsId, diary_log_id: op.id })));
+    case 'goodsLinks':
+      return replaceLinks('goods_id', op.id, op.logIds.map((logId) => ({ goods_id: op.id, diary_log_id: logId })));
+    default: throw new Error(`알 수 없는 저장 작업: ${op.type}`);
+  }
 }
 
 // Raw rows come back snake_case - re-shape into the camelCase log objects
@@ -126,28 +174,6 @@ export async function listDiaryLogs(userId) {
   }));
 }
 
-export async function deleteDiaryLogRemote(deviceId, logId) {
-  return safeCall('직관일지 삭제', () =>
-    supabase.from('diary_logs').delete().eq('id', logId).eq('user_id', deviceId)
-  );
-}
-
-export async function upsertExpense(deviceId, expense) {
-  return safeCall('지출 저장', () =>
-    supabase.from('expenses').upsert({
-      id: expense.id,
-      user_id: deviceId,
-      match_id: expense.matchId || null,
-      match_title: expense.matchTitle || '',
-      expense_date: expense.date,
-      category: expense.category,
-      amount: expense.amount,
-      memo: expense.memo || '',
-      goods_id: expense.goodsId || null,
-    })
-  );
-}
-
 export async function listExpenses(userId) {
   const rows = await safeCall('지출 목록 조회', () =>
     supabase.from('expenses').select('*').eq('user_id', userId).order('expense_date', { ascending: false })
@@ -165,33 +191,9 @@ export async function listExpenses(userId) {
   }));
 }
 
-export async function deleteExpenseRemote(deviceId, expenseId) {
-  return safeCall('지출 삭제', () =>
-    supabase.from('expenses').delete().eq('id', expenseId).eq('user_id', deviceId)
-  );
-}
-
 export async function listGoods(userId) {
   return safeCall('굿즈 목록 조회', () =>
     supabase.from('goods').select('*').eq('user_id', userId).order('created_at', { ascending: false })
-  );
-}
-
-export async function upsertGoodsItem(userId, goods) {
-  return safeCall('굿즈 저장', () =>
-    supabase.from('goods').upsert({
-      id: goods.id,
-      user_id: userId,
-      name: goods.name,
-      category: goods.category || null,
-      photo_url: goods.photoUrl || null,
-    })
-  );
-}
-
-export async function deleteGoodsItem(goodsId) {
-  return safeCall('굿즈 삭제', () =>
-    supabase.from('goods').delete().eq('id', goodsId)
   );
 }
 
@@ -199,16 +201,6 @@ export async function listGoodsLogLinks(userId) {
   return safeCall('굿즈 착용 경기 조회', () =>
     supabase.from('goods_logs').select('goods_id, diary_log_id, goods!inner(user_id)').eq('goods.user_id', userId)
   );
-}
-
-export async function setGoodsLogLinks(goodsId, logIds) {
-  return safeCall('굿즈 착용 경기 저장', async () => {
-    const del = await supabase.from('goods_logs').delete().eq('goods_id', goodsId);
-    if (del.error) return del;
-    if (logIds.length === 0) return { data: [], error: null };
-    const rows = logIds.map((logId) => ({ goods_id: goodsId, diary_log_id: logId }));
-    return supabase.from('goods_logs').insert(rows);
-  });
 }
 
 // 8-char friend code, skipping lookalike characters (0/O, 1/I/L) since users
@@ -346,19 +338,5 @@ export async function removeFriend(userId, otherId) {
     const d1 = await supabase.from('friendships').delete().eq('requester_id', userId).eq('addressee_id', otherId);
     if (d1.error) return d1;
     return supabase.from('friendships').delete().eq('requester_id', otherId).eq('addressee_id', userId);
-  });
-}
-
-// Inverse of setGoodsLogLinks - keyed by diary_log_id instead of goods_id.
-// Used from the diary write flow, where the user picks which goods items
-// they wore for one specific match rather than which matches one goods item
-// was worn to.
-export async function setLogGoodsLinks(logId, goodsIds) {
-  return safeCall('직관일지 굿즈 연결 저장', async () => {
-    const del = await supabase.from('goods_logs').delete().eq('diary_log_id', logId);
-    if (del.error) return del;
-    if (goodsIds.length === 0) return { data: [], error: null };
-    const rows = goodsIds.map((goodsId) => ({ goods_id: goodsId, diary_log_id: logId }));
-    return supabase.from('goods_logs').insert(rows);
   });
 }
