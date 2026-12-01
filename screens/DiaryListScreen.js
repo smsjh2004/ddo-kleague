@@ -687,7 +687,7 @@ export default function DiaryListScreen({
                   >
                     <Ionicons name="arrow-back" size={22} color={activeColors.textBody} />
                   </TouchableOpacity>
-                  <Text style={[styles.detailHeaderTitle, { color: isDark ? activeColors.brandRed : activeColors.brandNavy }]}>직관일지 상세</Text>
+                  <Text style={[styles.detailHeaderTitle, { color: activeColors.textBody }]}>직관 일지</Text>
                   <TouchableOpacity accessibilityRole="button" accessibilityLabel="더보기"
                     onPress={() => setMenuVisible(!menuVisible)}
                     style={styles.detailHeaderBtn}
@@ -722,8 +722,8 @@ export default function DiaryListScreen({
                       }}
                       activeOpacity={0.7}
                     >
-                      <Ionicons name="trash-outline" size={16} color="#EE3224" style={{ marginRight: 8 }} />
-                      <Text style={[styles.menuItemText, { color: '#EE3224' }]}>삭제</Text>
+                      <Ionicons name="trash-outline" size={16} color={activeColors.brandRed} style={{ marginRight: 8 }} />
+                      <Text style={[styles.menuItemText, { color: activeColors.brandRed }]}>삭제</Text>
                     </TouchableOpacity>
                   </View>
                 )}
@@ -766,178 +766,107 @@ export default function DiaryListScreen({
                     );
                   })()}
 
-                  {/* Match Summary Card */}
-                  <View style={[styles.detailCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
-                    <View style={styles.detailSummaryHeader}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flex: 1 }}>
-                        <Ionicons name="calendar-outline" size={13} color={activeColors.textMuted} />
-                        <Text style={[styles.detailSummaryMetaText, { color: activeColors.textMuted }]}>
-                          {selectedLog.date}
-                        </Text>
-                        <Text style={{ color: activeColors.textMuted, fontSize: 11 }}>|</Text>
-                        <Ionicons name="location" size={13} color="#EE3224" />
-                        <Text style={[styles.detailSummaryMetaText, { color: activeColors.textMuted }]} numberOfLines={1}>
-                          {selectedLog.stadium}
-                        </Text>
-                      </View>
-                      
-                      {/* Outcome Badge */}
-                      {(() => {
-                        const outcome = calculateOutcome(selectedLog, myTeam);
-                        const isWin = outcome === '승';
-                        const isLose = outcome === '패';
-                        return (
-                          <View style={[
-                            styles.detailOutcomeBadge,
-                            isWin ? { backgroundColor: '#10B981' } : isLose ? { backgroundColor: '#EE3224' } : { backgroundColor: '#64748B' }
-                          ]}>
-                            <Text style={styles.detailOutcomeBadgeText}>
-                              {isWin ? '승리 (WIN)' : isLose ? '패배 (LOSE)' : '무승부 (DRAW)'}
-                            </Text>
-                          </View>
-                        );
-                      })()}
-                    </View>
-
-                    <View style={styles.detailScoreboardRow}>
-                      <View style={styles.detailTeamCol}>
-                        <TeamBadge teamName={selectedLog.homeTeam} size={28} />
-                        <Text style={[styles.detailTeamName, { color: activeColors.textBody }]}>{selectedLog.homeTeam}</Text>
-                      </View>
-                      <Text style={[styles.detailScoreText, { color: activeColors.brandNavy }]}>
-                        {selectedLog.homeScore} : {selectedLog.awayScore}
-                      </Text>
-                      <View style={styles.detailTeamCol}>
-                        <TeamBadge teamName={selectedLog.awayTeam} size={28} />
-                        <Text style={[styles.detailTeamName, { color: activeColors.textBody }]}>{selectedLog.awayTeam}</Text>
-                      </View>
-                    </View>
-
-                    {/* Weather & Companion Details */}
-                    <View style={{
-                      flexDirection: 'row',
-                      justifyContent: 'space-between',
-                      marginTop: 12,
-                      paddingTop: 12,
-                      borderTopWidth: 1,
-                      borderTopColor: activeColors.borderColor,
-                    }}>
-                      <Text style={{ fontSize: 12, color: activeColors.textMuted, fontWeight: '700' }}>
-                        ⛅ 날씨: <Text style={{ color: activeColors.textBody }}>{selectedLog.weather || '☀️맑음'}</Text>
-                      </Text>
-                      <Text style={{ fontSize: 12, color: activeColors.textMuted, fontWeight: '700' }}>
-                        👥 동행인: <Text style={{ color: activeColors.textBody }}>{selectedLog.companion || '혼관'}</Text>
-                      </Text>
-                    </View>
-                  </View>
-
-                  {/* Rating Card */}
-                  <View style={[styles.detailCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
-                    <Text style={[styles.detailCardLabel, { color: activeColors.textMuted }]}>나의 평점</Text>
-                    <View style={styles.detailStarsRow}>
-                      {Array.from({ length: 5 }).map((_, i) => (
-                        <Ionicons
-                          key={i}
-                          name={i < selectedLog.rating ? 'star' : 'star-outline'}
-                          size={24}
-                          color={activeColor}
-                          style={{ marginRight: 6 }}
-                        />
-                      ))}
-                    </View>
-                  </View>
-
-                  {/* Referee Evaluation Card */}
-                  {selectedLog.refereeScore !== undefined && (
-                    <View style={[styles.detailCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
-                      <Text style={[styles.detailCardLabel, { color: activeColors.textMuted }]}>
-                        📢 심판 평가 ({selectedLog.refereeScore}점)
-                      </Text>
-                      {(() => {
-                        const { emoji, text: desc } = getRefereeStatus(selectedLog.refereeScore);
-                        return (
-                          <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8, gap: 8 }}>
-                            <Text style={{ fontSize: 24 }}>{emoji}</Text>
-                            <Text style={{ fontSize: 13, fontWeight: '800', color: activeColors.textBody, flex: 1 }}>
-                              {desc}
-                            </Text>
-                          </View>
-                        );
-                      })()}
-                    </View>
-                  )}
-
-                  {/* Spending Card */}
+                  {/* The match, then what the user wrote, then the facts: the review is
+                      the record itself, so it reads first and in body type. */}
                   {(() => {
-                    const logExpenses = expenses.filter((e) => e.matchId === selectedLog.id);
-                    const totalSpent = logExpenses.reduce((acc, curr) => acc + curr.amount, 0);
-                    if (logExpenses.length === 0) return null;
-                    return (
-                      <View style={[styles.detailCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
-                        <View style={styles.detailSpendingHeader}>
-                          <Text style={[styles.detailCardLabel, { color: activeColors.brandNavy, marginBottom: 0 }]}>
-                            💵 이날의 소비 지출
-                          </Text>
-                          <Text style={[styles.detailSpendingTotalText, { color: activeColors.brandNavy }]}>
-                            {formatWon(totalSpent)}
-                          </Text>
-                        </View>
-                        <View style={[styles.detailSpendingDivider, { backgroundColor: activeColors.dividerColor }]} />
-                        {logExpenses.map((e) => {
-                          const emoji = e.category === 'ticket' ? '🎫' : e.category === 'food' ? '🍔' : e.category === 'transport' ? '🚌' : e.category === 'goods' ? '🛍️' : '💰';
-                          const label = e.category === 'ticket' ? '티켓' : e.category === 'food' ? '식음료' : e.category === 'transport' ? '교통' : e.category === 'goods' ? '굿즈' : '기타';
-                          return (
-                            <View key={e.id} style={styles.detailSpendingRow}>
-                              <Text style={[styles.detailSpendingRowLabel, { color: activeColors.textBody }]}>
-                                {emoji} {label} | {e.memo || label}
-                              </Text>
-                              <Text style={[styles.detailSpendingRowAmount, { color: activeColors.brandNavy }]}>
-                                {formatWon(e.amount)}
-                              </Text>
-                            </View>
-                          );
-                        })}
-                      </View>
-                    );
-                  })()}
-
-                  {/* Worn Goods Card */}
-                  {(() => {
+                    const ink = isDark ? '#F2F4F7' : activeColors.brandNavy;
+                    const outcome = calculateOutcome(selectedLog, myTeam);
+                    const result = outcome === '승'
+                      ? { label: '승리', bg: ink, fg: isDark ? '#0E1116' : '#FFFFFF' }
+                      : outcome === '패'
+                        ? { label: '패배', bg: isDark ? 'rgba(240, 68, 56, 0.18)' : '#FEF3F2', fg: isDark ? '#FDA29B' : '#B42318' }
+                        : { label: '무승부', bg: activeColors.bgTag, fg: activeColors.textBody };
+                    const date = new Date(selectedLog.date);
+                    const dateLabel = Number.isNaN(date.getTime())
+                      ? selectedLog.date
+                      : `${selectedLog.date.replace(/-/g, '.')} ${['일', '월', '화', '수', '목', '금', '토'][date.getDay()]}요일`;
+                    // Stored values carry a leading emoji (e.g. "☀️맑음"); show the words.
+                    const plain = (value) => (value || '').replace(/^[^\p{L}\p{N}]+/u, '');
+                    const referee = selectedLog.refereeScore !== undefined && selectedLog.refereeScore !== null
+                      ? getRefereeStatus(selectedLog.refereeScore)
+                      : null;
                     const wornGoods = goodsLogLinks
                       .filter((l) => l.diary_log_id === selectedLog.id)
                       .map((l) => goods.find((g) => g.id === l.goods_id))
                       .filter(Boolean);
-                    if (wornGoods.length === 0) return null;
+                    const logExpenses = expenses.filter((e) => e.matchId === selectedLog.id);
+                    const totalSpent = logExpenses.reduce((acc, curr) => acc + curr.amount, 0);
+                    const categoryLabel = { ticket: '티켓', food: '식음료', transport: '교통', goods: '굿즈' };
+                    const facts = [
+                      ['별점', (
+                        <View style={styles.dStars} accessibilityLabel={`별점 ${selectedLog.rating}점`}>
+                          {Array.from({ length: 5 }).map((_, i) => (
+                            <Ionicons key={i} name="star" size={16} color={i < selectedLog.rating ? Accent.orange : activeColors.borderColor} />
+                          ))}
+                        </View>
+                      )],
+                      ['날씨', plain(selectedLog.weather) || '맑음'],
+                      ['함께 간 사람', selectedLog.companion || '혼관'],
+                      referee && ['심판 판정', `${selectedLog.refereeScore}점 · ${plain(referee.text)}`],
+                      wornGoods.length > 0 && ['착용한 굿즈', wornGoods.map((g) => g.name).join(', ')],
+                    ].filter(Boolean);
                     return (
-                      <View style={[styles.detailCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
-                        <Text style={[styles.detailCardLabel, { color: activeColors.brandNavy }]}>👕 착용한 굿즈</Text>
-                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-                          {wornGoods.map((item) => (
-                            <View key={item.id} style={styles.detailGoodsChip}>
-                              {item.photo_url ? (
-                                <Image source={{ uri: item.photo_url }} style={styles.detailGoodsChipImage} />
-                              ) : (
-                                <View style={[styles.detailGoodsChipImage, styles.detailGoodsChipPlaceholder, { backgroundColor: activeColors.bgTag }]}>
-                                  <Ionicons name="shirt-outline" size={14} color={activeColors.textMuted} />
-                                </View>
-                              )}
-                              <Text style={{ fontSize: 12, fontWeight: '700', color: activeColors.textBody, maxWidth: 90 }} numberOfLines={1}>
-                                {item.name}
-                              </Text>
+                      <>
+                        <View style={styles.dMatch}>
+                          <Text style={[styles.dMeta, { color: activeColors.textMuted }]} numberOfLines={1}>
+                            {dateLabel}{selectedLog.stadium ? ` · ${selectedLog.stadium}` : ''}
+                          </Text>
+                          <View style={styles.dScoreRow}>
+                            <View style={styles.dTeam}>
+                              <TeamBadge teamName={selectedLog.homeTeam} size={44} />
+                              <Text style={[styles.dTeamName, { color: activeColors.textBody }]} numberOfLines={2}>{selectedLog.homeTeam}</Text>
+                            </View>
+                            <View style={styles.dScoreCol}>
+                              <Text style={[styles.dScore, { color: ink }]}>{selectedLog.homeScore} : {selectedLog.awayScore}</Text>
+                              <View style={[styles.dResult, { backgroundColor: result.bg }]}>
+                                <Text style={[styles.dResultText, { color: result.fg }]}>{result.label}</Text>
+                              </View>
+                            </View>
+                            <View style={styles.dTeam}>
+                              <TeamBadge teamName={selectedLog.awayTeam} size={44} />
+                              <Text style={[styles.dTeamName, { color: activeColors.textBody }]} numberOfLines={2}>{selectedLog.awayTeam}</Text>
+                            </View>
+                          </View>
+                        </View>
+
+                        <View style={[styles.dReview, { borderTopColor: activeColors.borderColor }]}>
+                          {selectedLog.review ? (
+                            <Text style={[styles.dReviewText, { color: activeColors.textBody }]}>{selectedLog.review}</Text>
+                          ) : (
+                            <Text style={[styles.dReviewEmpty, { color: activeColors.textMuted }]}>남긴 소감이 없어요.</Text>
+                          )}
+                        </View>
+
+                        <View style={[styles.dGroup, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
+                          {facts.map(([label, value], i) => (
+                            <View key={label} style={[styles.dRow, i > 0 && { borderTopWidth: 1, borderTopColor: activeColors.dividerColor }]}>
+                              <Text style={[styles.dRowLabel, { color: activeColors.textMuted }]}>{label}</Text>
+                              {typeof value === 'string'
+                                ? <Text style={[styles.dRowValue, { color: activeColors.textBody }]} numberOfLines={2}>{value}</Text>
+                                : value}
                             </View>
                           ))}
                         </View>
-                      </View>
+
+                        {logExpenses.length > 0 && (
+                          <View style={[styles.dGroup, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
+                            <View style={styles.dRow}>
+                              <Text style={[styles.dGroupTitle, { color: activeColors.textBody }]}>이날 쓴 돈</Text>
+                              <Text style={[styles.dTotal, { color: ink }]}>{formatWon(totalSpent)}</Text>
+                            </View>
+                            {logExpenses.map((e) => (
+                              <View key={e.id} style={[styles.dRow, { borderTopWidth: 1, borderTopColor: activeColors.dividerColor }]}>
+                                <Text style={[styles.dRowLabel, { color: activeColors.textMuted }]} numberOfLines={1}>
+                                  {categoryLabel[e.category] || '기타'}{e.memo ? ` · ${e.memo}` : ''}
+                                </Text>
+                                <Text style={[styles.dRowValue, styles.dAmount, { color: activeColors.textBody }]}>{formatWon(e.amount)}</Text>
+                              </View>
+                            ))}
+                          </View>
+                        )}
+                      </>
                     );
                   })()}
-
-                  {/* Thoughts Card */}
-                  <View style={[styles.detailCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
-                    <Text style={[styles.detailCardLabel, { color: activeColors.brandNavy }]}>📝 직관 상세 소감</Text>
-                    <Text style={[styles.detailThoughtsText, { color: activeColors.textBody }]}>
-                      {selectedLog.review || '기록된 소감이 없습니다.'}
-                    </Text>
-                  </View>
                 </ScrollView>
               </View>
             )}
@@ -978,6 +907,26 @@ const redesign = {
   filterApplyBtn: { borderRadius: 14, minHeight: 52 },
   filterResetBtn: { borderRadius: 14, minHeight: 52 },
   detailCard: { borderWidth: 1, borderRadius: 18, shadowOpacity: 0, elevation: 0 },
+  dMatch: { paddingTop: 8, paddingBottom: 20, gap: 16 },
+  dMeta: { fontSize: 13, fontWeight: '600', textAlign: 'center' },
+  dScoreRow: { flexDirection: 'row', alignItems: 'flex-start' },
+  dTeam: { flex: 1, alignItems: 'center', gap: 8 },
+  dTeamName: { fontSize: 14, fontWeight: '800', textAlign: 'center' },
+  dScoreCol: { alignItems: 'center', gap: 8, paddingHorizontal: 8 },
+  dScore: { fontSize: 40, fontWeight: '900', letterSpacing: -1, fontVariant: ['tabular-nums'], lineHeight: 46 },
+  dResult: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 },
+  dResultText: { fontSize: 13, fontWeight: '800' },
+  dReview: { borderTopWidth: 1, paddingTop: 20, paddingBottom: 24, paddingHorizontal: 4 },
+  dReviewText: { fontSize: 16, lineHeight: 26, fontWeight: '500' },
+  dReviewEmpty: { fontSize: 14, fontWeight: '600' },
+  dGroup: { borderWidth: 1, borderRadius: 18, paddingHorizontal: 16, marginBottom: 12 },
+  dRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16, minHeight: 52, paddingVertical: 12 },
+  dRowLabel: { fontSize: 14, fontWeight: '600', flexShrink: 1 },
+  dRowValue: { fontSize: 14, fontWeight: '700', flexShrink: 1, textAlign: 'right' },
+  dStars: { flexDirection: 'row', gap: 2 },
+  dGroupTitle: { fontSize: 15, fontWeight: '800' },
+  dTotal: { fontSize: 17, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  dAmount: { fontVariant: ['tabular-nums'] },
   detailPhotoCard: { borderRadius: 18, overflow: 'hidden' },
   detailOutcomeBadge: { borderRadius: 6 },
   writeBtn: { borderRadius: 14, minHeight: 52 },
