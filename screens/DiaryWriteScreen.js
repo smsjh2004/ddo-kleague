@@ -200,7 +200,6 @@ export default function DiaryWriteScreen({
   const removeExpenseEntry = (id) => {
     setExpenseEntries((prev) => prev.filter((e) => e.id !== id));
   };
-  const activeExpenseCategories = [...new Set(expenseEntries.map((e) => e.category))];
 
   // Team picker states
   const [pickerVisible, setPickerVisible] = useState(false);
@@ -428,7 +427,8 @@ export default function DiaryWriteScreen({
       refereeScore,
     };
 
-    const integratedExpenses = expenseEntries.map((e, i) => ({
+    // A row left without an amount is not a 0원 expense; drop it.
+    const integratedExpenses = expenseEntries.filter((e) => parseInt(e.amount, 10) > 0).map((e, i) => ({
       id: 'exp-' + Date.now() + '-' + i,
       matchId: newLog.id,
       matchTitle: `${homeTeam} VS ${awayTeam}`,
@@ -1128,98 +1128,78 @@ export default function DiaryWriteScreen({
 
             {!expenseTrackingEnabled ? null : (
               <>
-            {/* Category selection row - tapping toggles the whole category on/off,
-                adding/removing its first entry. Each active category can then get
-                more entries via its own "+ 추가" button below. */}
-            <View style={styles.spendingChipsRow}>
-              {EXPENSE_CATEGORY_META.map((cat) => {
-                const isActive = activeExpenseCategories.includes(cat.key);
-                return (
-                  <TouchableOpacity
-                    key={cat.key}
-                    style={[
-                      styles.spendingChip,
-                      { backgroundColor: activeColors.bgTag, borderColor: activeColors.borderColor },
-                      isActive && { backgroundColor: ink, borderColor: 'transparent' },
-                      { flexDirection: 'row', alignItems: 'center', gap: 6 },
-                    ]}
-                    onPress={() => {
-                      if (isActive) {
-                        setExpenseEntries((prev) => prev.filter((e) => e.category !== cat.key));
-                      } else {
-                        addExpenseEntry(cat.key);
-                      }
-                    }}
-                    activeOpacity={0.8}
-                  >
-                    <Ionicons name={cat.icon} size={15} color={isActive ? onInk : activeColors.textMuted} />
-                    <Text style={[styles.spendingChipText, { color: isActive ? onInk : activeColors.textBody }]}>
-                      {cat.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-
-            {/* Conditional input rows - one per expense entry, grouped by category */}
-            <View style={styles.integratedExpensesContainer}>
-              {EXPENSE_CATEGORY_META.filter((cat) => activeExpenseCategories.includes(cat.key)).map((cat) => {
-                const entries = expenseEntries.filter((e) => e.category === cat.key);
-                return (
-                  <View key={cat.key} style={{ marginBottom: 4 }}>
-                    <Text style={[styles.rowLabelText, { color: ink }]}>{cat.label}</Text>
-                    {entries.map((entry, idx) => (
-                      <View key={entry.id} style={[styles.integratedExpenseRow, { borderColor: activeColors.borderColor, backgroundColor: activeColors.bgCard }]}>
-                        <View style={styles.integratedExpenseRowLine}>
-                          <TextInput
-                            style={[styles.integratedInput, { flex: 0.8, minWidth: 0, backgroundColor: activeColors.bgInput, borderColor: activeColors.borderColor, color: activeColors.textBody }]}
-                            keyboardType="numeric"
-                            placeholder={`${cat.label} 금액 *`}
-                            placeholderTextColor={activeColors.textMuted}
-                            value={entry.amount}
-                            onChangeText={(t) => updateExpenseEntry(entry.id, 'amount', t)}
-                          />
-                          <TextInput
-                            style={[styles.integratedInput, { flex: 1, minWidth: 0, backgroundColor: activeColors.bgInput, borderColor: activeColors.borderColor, color: activeColors.textBody }]}
-                            placeholder={cat.memoPlaceholder}
-                            placeholderTextColor={activeColors.textMuted}
-                            value={entry.memo}
-                            onChangeText={(t) => updateExpenseEntry(entry.id, 'memo', t)}
-                          />
-                          {entries.length > 1 ? (
-                            <TouchableOpacity accessibilityRole="button" accessibilityLabel="삭제"
-                              onPress={() => removeExpenseEntry(entry.id)}
-                              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                              style={styles.integratedExpenseDeleteBtn}
-                            >
-                              <Ionicons name="close-circle" size={20} color={activeColors.textMuted} />
-                            </TouchableOpacity>
-                          ) : (
-                            <View style={styles.integratedExpenseDeleteBtn} />
-                          )}
-                        </View>
+            {/* One ledger: every expense is a row, any category can be added
+                again from the chips under it, and the total sits at the bottom. */}
+            {expenseEntries.length > 0 && (
+              <View style={[styles.ledger, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
+                {expenseEntries.map((entry, idx) => {
+                  const cat = EXPENSE_CATEGORY_META.find((c) => c.key === entry.category) || EXPENSE_CATEGORY_META[4];
+                  return (
+                    <View key={entry.id} style={[styles.ledgerRow, idx > 0 && { borderTopWidth: 1, borderTopColor: activeColors.dividerColor }]}>
+                      <View style={[styles.ledgerIcon, { backgroundColor: activeColors.bgTag }]}>
+                        <Ionicons name={cat.icon} size={18} color={ink} />
                       </View>
-                    ))}
-                    <TouchableOpacity
-                      onPress={() => addExpenseEntry(cat.key)}
-                      style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', marginTop: 2, marginBottom: 12 }}
-                    >
-                      <Ionicons name="add-circle-outline" size={16} color={ink} />
-                      <Text style={{ fontSize: 12, fontWeight: '700', color: ink }}>
-                        {cat.label} 하나 더
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-                );
-              })}
-
-              {expenseEntries.length === 0 && (
-                <View style={[styles.noExpensesNotice, { borderColor: activeColors.borderColor }]}>
-                  <Text style={[styles.noExpensesNoticeText, { color: activeColors.textMuted }]}>
-                    항목을 고르면 금액을 입력할 수 있어요.
+                      <View style={styles.ledgerMain}>
+                        <Text style={[styles.ledgerCat, { color: activeColors.textMuted }]}>{cat.label}</Text>
+                        <TextInput
+                          style={[styles.ledgerMemo, { color: activeColors.textBody }]}
+                          placeholder={cat.memoPlaceholder.replace('예: ', '')}
+                          placeholderTextColor={activeColors.textMuted}
+                          value={entry.memo}
+                          onChangeText={(t) => updateExpenseEntry(entry.id, 'memo', t)}
+                          accessibilityLabel={`${cat.label} 메모`}
+                        />
+                      </View>
+                      <View style={[styles.ledgerAmountBox, { borderColor: activeColors.borderColor, backgroundColor: activeColors.bgInput }]}>
+                        <TextInput
+                          style={[styles.ledgerAmount, { color: activeColors.textBody }]}
+                          keyboardType="number-pad"
+                          placeholder="0"
+                          placeholderTextColor={activeColors.textMuted}
+                          value={entry.amount}
+                          onChangeText={(t) => updateExpenseEntry(entry.id, 'amount', t.replace(/[^0-9]/g, ''))}
+                          maxLength={8}
+                          accessibilityLabel={`${cat.label} 금액`}
+                        />
+                        <Text style={[styles.ledgerWon, { color: activeColors.textMuted }]}>원</Text>
+                      </View>
+                      <TouchableOpacity
+                        onPress={() => removeExpenseEntry(entry.id)}
+                        style={styles.ledgerDelete}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${cat.label} 지출 삭제`}
+                      >
+                        <Ionicons name="close" size={18} color={activeColors.textMuted} />
+                      </TouchableOpacity>
+                    </View>
+                  );
+                })}
+                <View style={[styles.ledgerTotal, { borderTopColor: activeColors.borderColor }]}>
+                  <Text style={[styles.ledgerTotalLabel, { color: activeColors.textBody }]}>합계</Text>
+                  <Text style={[styles.ledgerTotalValue, { color: ink }]}>
+                    {expenseEntries.reduce((sum, e) => sum + (parseInt(e.amount, 10) || 0), 0).toLocaleString('ko-KR')}원
                   </Text>
                 </View>
-              )}
+              </View>
+            )}
+
+            <Text style={[styles.ledgerAddLabel, { color: activeColors.textMuted }]}>
+              {expenseEntries.length > 0 ? '항목 추가' : '항목을 눌러 추가하세요'}
+            </Text>
+            <View style={styles.spendingChipsRow}>
+              {EXPENSE_CATEGORY_META.map((cat) => (
+                <TouchableOpacity
+                  key={cat.key}
+                  style={[styles.spendingChip, styles.ledgerChip, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}
+                  onPress={() => addExpenseEntry(cat.key)}
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${cat.label} 지출 추가`}
+                >
+                  <Ionicons name="add" size={16} color={ink} />
+                  <Text style={[styles.spendingChipText, { color: activeColors.textBody }]}>{cat.label}</Text>
+                </TouchableOpacity>
+              ))}
             </View>
               </>
             )}
@@ -1434,6 +1414,21 @@ const redesign = {
   scrollContainer: { padding: 16 },
   stepTitleText: { fontSize: 22, fontWeight: '900', letterSpacing: -0.3, marginBottom: 8 },
   stepSegRow: { flexDirection: 'row', gap: 8 },
+  ledger: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 12, marginTop: 12 },
+  ledgerRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 },
+  ledgerIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  ledgerMain: { flex: 1, minWidth: 0 },
+  ledgerCat: { fontSize: 12, fontWeight: '700' },
+  ledgerMemo: { fontSize: 15, fontWeight: '600', paddingVertical: 2, paddingHorizontal: 0, minHeight: 32 },
+  ledgerAmountBox: { flexDirection: 'row', alignItems: 'center', width: 112, height: 44, borderWidth: 1, borderRadius: 10, paddingHorizontal: 10 },
+  ledgerAmount: { flex: 1, minWidth: 0, fontSize: 15, fontWeight: '800', textAlign: 'right', paddingVertical: 0, fontVariant: ['tabular-nums'] },
+  ledgerWon: { fontSize: 13, fontWeight: '700', marginLeft: 3 },
+  ledgerDelete: { width: 40, height: 48, alignItems: 'center', justifyContent: 'center', marginRight: -8 },
+  ledgerTotal: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1, paddingVertical: 14 },
+  ledgerTotalLabel: { fontSize: 15, fontWeight: '800' },
+  ledgerTotalValue: { fontSize: 17, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  ledgerAddLabel: { fontSize: 13, fontWeight: '700', marginTop: 16, marginBottom: 8 },
+  ledgerChip: { flexDirection: 'row', alignItems: 'center', gap: 4, borderStyle: 'dashed' },
   sliderTouch: { height: 48, justifyContent: 'center', paddingHorizontal: 12 },
   sliderTrackArea: { justifyContent: 'center' },
   sliderTrack: { height: 6, borderRadius: 3, width: '100%' },
