@@ -1,9 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   StyleSheet,
   Text,
   View,
   TouchableOpacity,
+  PanResponder,
+  Pressable,
   ScrollView,
   SafeAreaView,
   TextInput,
@@ -25,12 +27,14 @@ import useBack from '../hooks/useBack';
 import { showAlert } from '../utils/appAlert';
 import GoodsModal from './GoodsModal';
 import { Ionicons } from '@expo/vector-icons';
-import GrowBar from '../components/ui/GrowBar';
 import PressableScale from '../components/ui/PressableScale';
 import { Accent } from '../constants/theme';
 import { restyle } from '../utils/restyle';
 
 const { width } = Dimensions.get('window');
+
+// Stored weather values keep their emoji prefix for older records; the UI shows an icon.
+const WEATHER_ICONS = { '☀️맑음': 'sunny-outline', '☁️흐림': 'cloud-outline', '🌧️비': 'rainy-outline', '❄️눈': 'snow-outline' };
 
 export default function DiaryWriteScreen({
   theme = 'light',
@@ -83,7 +87,19 @@ export default function DiaryWriteScreen({
   const [selectedGoodsIds, setSelectedGoodsIds] = useState([]);
   const [goodsPickerVisible, setGoodsPickerVisible] = useState(false);
   const [refereeScore, setRefereeScore] = useState(50);
-  const [sliderWidth, setSliderWidth] = useState(250);
+  const sliderWidthRef = useRef(250);
+  const scoreAt = (x) => Math.round(Math.max(0, Math.min(1, (x - 12) / sliderWidthRef.current)) * 100);
+  const sliderResponder = useRef(PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    // Give a vertical swipe back to the ScrollView.
+    onPanResponderTerminationRequest: (_, g) => Math.abs(g.dy) > Math.abs(g.dx),
+    onPanResponderRelease: (e, g) => {
+      if (Math.abs(g.dx) < 6 && Math.abs(g.dy) < 6) setRefereeScore(scoreAt(e.nativeEvent.locationX));
+    },
+    onPanResponderMove: (e, g) => {
+      if (Math.abs(g.dx) > Math.abs(g.dy)) setRefereeScore(scoreAt(e.nativeEvent.locationX));
+    },
+  })).current;
   const [datePickerVisible, setDatePickerVisible] = useState(false);
   const [pickerCalendarDate, setPickerCalendarDate] = useState(new Date());
 
@@ -198,6 +214,8 @@ export default function DiaryWriteScreen({
     useSwipeDismissModal(() => setDatePickerVisible(false));
 
   const activeColors = Colors[theme];
+  const ink = theme === 'dark' ? '#F2F4F7' : activeColors.brandNavy;
+  const inkFill = theme === 'dark' ? 'rgba(242, 244, 247, 0.12)' : 'rgba(0, 28, 72, 0.06)';
   const isDark = theme === 'dark';
 
   // Apply autofill data when redirected from Calendar Screen
@@ -287,20 +305,11 @@ export default function DiaryWriteScreen({
         showAlert('알림', '점수는 올바른 숫자 형태로 기입해주세요.');
         return false;
       }
-    } else if (currentStep === 2) {
-      // Step 2: Referee Evaluation (no validation needed)
-      return true;
-    } else if (currentStep === 3) {
-      // Step 3: Basic info (date must be filled)
       if (!date.trim()) {
-        showAlert('알림', '직관 관전 날짜를 입력해주세요.');
+        showAlert('알림', '직관 날짜를 선택해주세요.');
         return false;
       }
-    } else if (currentStep === 4) {
-      // Step 4: Spending (optional)
-      return true;
-    } else if (currentStep === 5) {
-      // Step 5: Stars Rating Selector
+    } else if (currentStep === 2) {
       if (rating === 0) {
         showAlert('알림', '이번 경기 직관 경험에 대한 평점 별점을 선택해주세요.');
         return false;
@@ -385,7 +394,7 @@ export default function DiaryWriteScreen({
   };
 
   const handleRegister = () => {
-    if (!validateStep(5)) return;
+    if (!validateStep(1) || !validateStep(2)) return;
 
     const slotFriendIds = companionSlots.filter((s) => s.mode === 'friend' && s.friendId).map((s) => s.friendId);
     const slotNames = companionSlots.map((s) => {
@@ -449,31 +458,30 @@ export default function DiaryWriteScreen({
     setPickerVisible(false);
   };
 
-  const renderStepper = () => {
-    return (
-      <View style={[styles.stepperContainer, { borderBottomColor: activeColors.dividerColor }]}>
-        <View style={styles.stepDotsRow}>
-          {[1, 2, 3, 4, 5].map((s) => {
-            const isActive = step >= s;
-            const isCurrent = step === s;
-            return (
-              <PressableScale
-                key={s}
-                onPress={() => goToStep(s)}
-                accessibilityLabel={`${s}단계로 이동`}
-                accessibilityState={{ selected: isCurrent }}
-                style={[styles.stepCircle, { backgroundColor: activeColors.bgTag }, isActive && { backgroundColor: activeColors.brandNavy }, isCurrent && { backgroundColor: Accent.orange }]}
-              >
-                <Text style={[styles.stepCircleText, isCurrent && { color: '#0B1F45' }, !isActive && { color: activeColors.textMuted }]}>{s}</Text>
-              </PressableScale>
-            );
-          })}
-          <Text style={[styles.stepCountText, { color: activeColors.textMuted }]}>{step} / 5</Text>
-        </View>
-        <GrowBar ratio={step / 5} color={activeColors.brandNavy} track={activeColors.bgTag} height={6} />
+  const STEPS = ['경기', '직관', '그날 기록'];
+  const renderStepper = () => (
+    <View style={[styles.stepperContainer, { borderBottomColor: activeColors.dividerColor }]}>
+      <View style={styles.stepSegRow} accessibilityRole="tablist">
+        {STEPS.map((label, index) => {
+          const s = index + 1;
+          const done = step >= s;
+          return (
+            <Pressable
+              key={label}
+              onPress={() => goToStep(s)}
+              style={styles.stepSeg}
+              accessibilityRole="tab"
+              accessibilityLabel={`${s}단계 ${label}`}
+              accessibilityState={{ selected: step === s }}
+            >
+              <View style={[styles.stepSegBar, { backgroundColor: done ? ink : activeColors.bgTag }]} />
+              <Text style={[styles.stepSegLabel, { color: step === s ? ink : activeColors.textMuted, fontWeight: step === s ? '900' : '700' }]}>{label}</Text>
+            </Pressable>
+          );
+        })}
       </View>
-    );
-  };
+    </View>
+  );
 
   const showK1 = pickerDivision === 'all' || pickerDivision === 'k1';
   const showK2 = pickerDivision === 'all' || pickerDivision === 'k2';
@@ -484,13 +492,10 @@ export default function DiaryWriteScreen({
 
       <ScrollView contentContainerStyle={styles.scrollContainer} keyboardShouldPersistTaps="handled">
         
-        {/* STEP 1: SCOREBOARD */}
+        {/* Three steps: the match, the experience, then optional details. */}
         {step === 1 && (
           <View style={styles.stepWrapper}>
-            <Text style={[styles.stepTitleText, { color: activeColors.brandNavy }]}>스코어보드 기록</Text>
-            <Text style={[styles.stepDescText, { color: activeColors.textMuted }]}>
-              홈팀과 원정팀 구단을 선택하고 경기 최종 점수를 기입해주세요.
-            </Text>
+            <Text style={[styles.stepTitleText, { color: ink }]}>어떤 경기였나요?</Text>
 
             {/* Scoreboard Widget UI */}
             <View style={[styles.scoreBoardCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
@@ -522,7 +527,7 @@ export default function DiaryWriteScreen({
                 />
               </View>
 
-              <Text style={styles.vsSeparator}>:</Text>
+              <Text style={[styles.vsSeparator, { color: ink }]}>:</Text>
 
               {/* Away Team Side */}
               <View style={styles.teamCol}>
@@ -552,19 +557,9 @@ export default function DiaryWriteScreen({
                 />
               </View>
             </View>
-          </View>
-        )}
-
-        {/* STEP 2: BASIC INFO & REFEREE */}
-        {step === 2 && (
-          <View style={styles.stepWrapper}>
-            <Text style={[styles.stepTitleText, { color: activeColors.brandNavy }]}>직관 기본 정보 및 심판 평가</Text>
-            <Text style={[styles.stepDescText, { color: activeColors.textMuted }]}>
-              경기 날짜, 경기장, 날씨 및 동행인과 심판 판정을 평가해주세요.
-            </Text>
 
             <View style={styles.inputGroup}>
-              <Text style={[styles.inputLabel, { color: activeColors.textBody }]}>직관 날짜 *</Text>
+              <Text style={[styles.inputLabel, { color: activeColors.textBody }]}>날짜</Text>
               <TouchableOpacity
                 style={[
                   styles.formInput,
@@ -586,19 +581,117 @@ export default function DiaryWriteScreen({
             </View>
 
             <View style={styles.inputGroup}>
-              <Text style={[styles.inputLabel, { color: activeColors.textBody }]}>경기 경기장</Text>
+              <Text style={[styles.inputLabel, { color: activeColors.textBody }]}>경기장</Text>
               <TextInput
                 style={[styles.formInput, { backgroundColor: activeColors.bgInput, borderColor: activeColors.borderColor, color: activeColors.textBody }]}
-                placeholder="경기장 명칭을 기입해주세요"
+                placeholder="홈팀을 고르면 자동으로 채워져요"
                 placeholderTextColor={activeColors.textMuted}
                 value={stadium}
                 onChangeText={setStadium}
               />
             </View>
 
+          </View>
+        )}
+
+        {step === 2 && (
+          <View style={styles.stepWrapper}>
+            <Text style={[styles.stepTitleText, { color: ink }]}>직관은 어땠나요?</Text>
+
+            {/* Stars Rating Selector */}
+            <View style={styles.starsSelectorArea}>
+              <Text style={[styles.inputLabel, { color: activeColors.textBody, marginBottom: 12 }]}>별점</Text>
+              <View style={styles.starsRow}>
+                {[1, 2, 3, 4, 5].map((starVal) => (
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={`별점 ${starVal}점`}
+                    key={starVal}
+                    onPress={() => setRating(starVal)}
+                    style={styles.starTouch}
+                  >
+                    <Ionicons
+                      name={rating >= starVal ? 'star' : 'star-outline'}
+                      size={36}
+                      color={Accent.orange}
+                    />
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+
+            {/* Photo upload container */}
+            <View style={styles.photoUploadArea}>
+              <Text style={[styles.inputLabel, { color: activeColors.textBody, marginBottom: 8 }]}>
+                사진 {photos.length}/{MAX_PHOTOS}
+              </Text>
+              {photos.length === 0 ? (
+                <TouchableOpacity
+                  style={[styles.photoPlaceholderBox, { backgroundColor: activeColors.bgInput, borderColor: activeColors.borderColor }]}
+                  onPress={addPhotoFromGallery}
+                >
+                  <Ionicons name="camera-outline" size={28} color={activeColors.textMuted} />
+                  <Text style={[styles.photoPlaceholderText, { color: activeColors.textMuted, marginTop: 4 }]}>사진 추가</Text>
+                </TouchableOpacity>
+              ) : (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photoThumbRow}>
+                  {photos.map((uri, index) => (
+                    <View key={`${uri}-${index}`} style={styles.photoThumbContainer}>
+                      <Image source={{ uri }} style={styles.photoThumb} />
+                      <TouchableOpacity
+                        style={styles.photoClearBtn}
+                        onPress={() => removePhoto(index)}
+                      >
+                        <Text style={styles.photoClearText}>×</Text>
+                      </TouchableOpacity>
+                    </View>
+                  ))}
+                  {photos.length < MAX_PHOTOS && (
+                    <TouchableOpacity accessibilityRole="button" accessibilityLabel="사진 추가"
+                      style={[styles.photoAddTile, { backgroundColor: activeColors.bgInput, borderColor: activeColors.borderColor }]}
+                      onPress={addPhotoFromGallery}
+                    >
+                      <Ionicons name="add" size={24} color={activeColors.textMuted} />
+                    </TouchableOpacity>
+                  )}
+                </ScrollView>
+              )}
+            </View>
+
+            <View style={styles.inputGroup}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Text style={[styles.inputLabel, { color: activeColors.textBody }]}>소감</Text>
+                <Text style={{ fontSize: 11, fontWeight: '700', color: activeColors.textMuted }}>
+                  {review.length}/{MAX_REVIEW_CHARS}
+                </Text>
+              </View>
+              <TextInput
+                style={[
+                  styles.formTextarea,
+                  {
+                    backgroundColor: activeColors.bgInput,
+                    borderColor: activeColors.borderColor,
+                    color: activeColors.textBody,
+                  },
+                ]}
+                placeholder="선수 활약, 경기장 분위기, 기억하고 싶은 순간"
+                placeholderTextColor={activeColors.textMuted}
+                multiline={true}
+                numberOfLines={5}
+                maxLength={MAX_REVIEW_CHARS}
+                value={review}
+                onChangeText={(text) => setReview(text.slice(0, MAX_REVIEW_CHARS))}
+                textAlignVertical="top"
+              />
+            </View>
+          </View>
+        )}
+
+        {step === 3 && (
+          <View style={styles.stepWrapper}>
+            <Text style={[styles.stepTitleText, { color: ink }]}>그날의 기록</Text>
+            <Text style={[styles.stepDescText, { color: activeColors.textMuted }]}>모두 선택이에요. 없으면 바로 저장하세요.</Text>
             {/* Weather Selection */}
             <View style={styles.inputGroup}>
-              <Text style={[styles.inputLabel, { color: activeColors.textBody, marginBottom: 8 }]}>오늘의 날씨 *</Text>
+              <Text style={[styles.inputLabel, { color: activeColors.textBody, marginBottom: 8 }]}>날씨</Text>
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 {['☀️맑음', '☁️흐림', '🌧️비', '❄️눈'].map((wOpt) => {
                   const isActive = weather === wOpt;
@@ -609,23 +702,28 @@ export default function DiaryWriteScreen({
                         styles.weatherBtn,
                         {
                           flex: 1,
-                          height: 40,
+                          flexDirection: 'row',
+                          gap: 4,
+                          height: 44,
                           borderRadius: 8,
                           alignItems: 'center',
                           justifyContent: 'center',
                           borderWidth: 1.5,
-                          borderColor: isActive ? activeColors.brandRed : activeColors.borderColor,
-                          backgroundColor: isActive ? 'rgba(238, 50, 36, 0.08)' : activeColors.bgTag,
+                          borderColor: isActive ? ink : activeColors.borderColor,
+                          backgroundColor: isActive ? inkFill : activeColors.bgTag,
                         }
                       ]}
                       onPress={() => setWeather(wOpt)}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: isActive }}
                     >
+                      <Ionicons name={WEATHER_ICONS[wOpt]} size={16} color={isActive ? ink : activeColors.textMuted} />
                       <Text style={{
                         fontSize: 13,
                         fontWeight: '700',
-                        color: isActive ? activeColors.brandRed : activeColors.textBody
+                        color: isActive ? ink : activeColors.textBody
                       }}>
-                        {wOpt}
+                        {wOpt.replace(/^[^\p{L}]+/u, '')}
                       </Text>
                     </TouchableOpacity>
                   );
@@ -635,7 +733,7 @@ export default function DiaryWriteScreen({
 
             {/* Companion Chips Selection */}
             <View style={styles.inputGroup}>
-              <Text style={[styles.inputLabel, { color: activeColors.textBody, marginBottom: 8 }]}>누구랑 갔나요? *</Text>
+              <Text style={[styles.inputLabel, { color: activeColors.textBody, marginBottom: 8 }]}>함께 간 사람</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 {['혼관', '친구', '가족', '연인', '기타'].map((cOpt) => {
                   const isActive = companionChip === cOpt;
@@ -649,8 +747,8 @@ export default function DiaryWriteScreen({
                         alignItems: 'center',
                         justifyContent: 'center',
                         borderWidth: 1.5,
-                        borderColor: isActive ? activeColors.brandRed : activeColors.borderColor,
-                        backgroundColor: isActive ? 'rgba(238, 50, 36, 0.08)' : activeColors.bgTag,
+                        borderColor: isActive ? ink : activeColors.borderColor,
+                        backgroundColor: isActive ? inkFill : activeColors.bgTag,
                       }}
                       onPress={() => {
                         setCompanionChip(cOpt);
@@ -666,7 +764,7 @@ export default function DiaryWriteScreen({
                       <Text style={{
                         fontSize: 13,
                         fontWeight: '700',
-                        color: isActive ? activeColors.brandRed : activeColors.textBody
+                        color: isActive ? ink : activeColors.textBody
                       }}>
                         {cOpt}
                       </Text>
@@ -817,15 +915,12 @@ export default function DiaryWriteScreen({
                 button opens the same add-goods form used in 마이페이지 so the
                 user isn't forced to leave the diary flow to register one. */}
             <View style={styles.inputGroup}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 }}>
-                  <Ionicons name="shirt-outline" size={15} color={activeColors.brandRed} />
-                  <Text style={[styles.inputLabel, { color: activeColors.textBody, marginBottom: 0 }]}>착용한 굿즈 (선택)</Text>
-                </View>
+                <Text style={[styles.inputLabel, { color: activeColors.textBody, marginBottom: 8 }]}>착용한 굿즈</Text>
                 <View style={{ borderWidth: 1.5, borderRadius: 10, padding: 12, backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }}>
 
                 {goods.length === 0 && (
                   <Text style={{ fontSize: 12, fontWeight: '600', color: activeColors.textMuted, marginBottom: 10 }}>
-                    등록된 굿즈가 없어요. 먼저 굿즈를 등록해보세요!
+                    아직 등록한 굿즈가 없어요.
                   </Text>
                 )}
 
@@ -862,13 +957,13 @@ export default function DiaryWriteScreen({
                     borderRadius: 10,
                     borderWidth: 1.5,
                     borderStyle: 'dashed',
-                    borderColor: activeColors.brandRed,
-                    backgroundColor: 'rgba(238, 50, 36, 0.05)',
+                    borderColor: activeColors.borderColor,
+                    backgroundColor: activeColors.bgTag,
                   }}
                   activeOpacity={0.7}
                 >
-                  <Ionicons name="add-circle-outline" size={16} color={activeColors.brandRed} />
-                  <Text style={{ fontSize: 13, fontWeight: '800', color: activeColors.brandRed }}>
+                  <Ionicons name="add" size={16} color={ink} />
+                  <Text style={{ fontSize: 13, fontWeight: '800', color: ink }}>
                     {goods.length > 0 ? '굿즈 보관함에서 선택' : '굿즈 등록하기'}
                   </Text>
                 </TouchableOpacity>
@@ -906,7 +1001,7 @@ export default function DiaryWriteScreen({
                             );
                           }}
                         >
-                          <View style={[styles.goodsGridImageWrap, { borderColor: isActive ? activeColors.brandRed : activeColors.borderColor }]}>
+                          <View style={[styles.goodsGridImageWrap, { borderColor: isActive ? ink : activeColors.borderColor }]}>
                             {item.photo_url ? (
                               <Image source={{ uri: item.photo_url }} style={styles.goodsGridImage} />
                             ) : (
@@ -952,9 +1047,9 @@ export default function DiaryWriteScreen({
             />
 
             {/* Referee Evaluation Slider */}
-            <View style={{ marginTop: 24, paddingVertical: 12 }}>
+            <View style={styles.inputGroup}>
               <Text style={[styles.inputLabel, { color: activeColors.textBody, marginBottom: 8 }]}>
-                📢 심판 판정은 어땠나요? ({refereeScore}점)
+                심판 판정 {refereeScore}점
               </Text>
               
               {/* Status comment bubble */}
@@ -974,7 +1069,7 @@ export default function DiaryWriteScreen({
                   }}>
                     <Text style={{ fontSize: 24 }}>{status.emoji}</Text>
                     <View style={{ flex: 1 }}>
-                      <Text style={{ fontSize: 11, fontWeight: '700', color: activeColors.brandRed }}>
+                      <Text style={{ fontSize: 12, fontWeight: '700', color: activeColors.textMuted }}>
                         {status.area}
                       </Text>
                       <Text style={{ fontSize: 13, fontWeight: '800', color: activeColors.textBody, marginTop: 2 }}>
@@ -985,64 +1080,24 @@ export default function DiaryWriteScreen({
                 );
               })()}
 
-              {/* Slider Track Container */}
+              {/* Slider: a tap sets the score, a horizontal drag adjusts it, and a
+                  vertical swipe is left to the page so scrolling never moves it. */}
               <View
-                style={{
-                  height: 40,
-                  justifyContent: 'center',
-                  width: '100%',
-                  position: 'relative',
-                }}
-                onLayout={(e) => setSliderWidth(e.nativeEvent.layout.width || 250)}
-                onStartShouldSetResponder={() => true}
-                onResponderGrant={(evt) => {
-                  const x = evt.nativeEvent.locationX;
-                  let pct = x / sliderWidth;
-                  if (pct < 0) pct = 0;
-                  if (pct > 1) pct = 1;
-                  setRefereeScore(Math.round(pct * 100));
-                }}
-                onResponderMove={(evt) => {
-                  const x = evt.nativeEvent.locationX;
-                  let pct = x / sliderWidth;
-                  if (pct < 0) pct = 0;
-                  if (pct > 1) pct = 1;
-                  setRefereeScore(Math.round(pct * 100));
-                }}
+                style={styles.sliderTouch}
+                onLayout={(e) => { sliderWidthRef.current = e.nativeEvent.layout.width - 24 || 250; }}
+                {...sliderResponder.panHandlers}
+                accessible
+                accessibilityRole="adjustable"
+                accessibilityLabel="심판 판정 점수"
+                accessibilityValue={{ min: 0, max: 100, now: refereeScore }}
+                accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+                onAccessibilityAction={(e) => setRefereeScore((v) => Math.max(0, Math.min(100, v + (e.nativeEvent.actionName === 'increment' ? 10 : -10))))}
               >
-                {/* Background track bar */}
-                <View style={{
-                  height: 8,
-                  borderRadius: 4,
-                  backgroundColor: activeColors.bgTag,
-                  width: '100%',
-                }} />
-                
-                {/* Active progress bar fill */}
-                <View style={{
-                  position: 'absolute',
-                  left: 0,
-                  height: 8,
-                  borderRadius: 4,
-                  backgroundColor: activeColors.brandNavy,
-                  width: `${refereeScore}%`,
-                }} />
-
-                {/* Thumb indicator */}
-                <View style={{
-                  position: 'absolute',
-                  left: `${refereeScore}%`,
-                  width: 24,
-                  height: 24,
-                  borderRadius: 12,
-                  backgroundColor: activeColors.brandRed,
-                  marginLeft: -12,
-                  elevation: 3,
-                  shadowColor: '#000000',
-                  shadowOffset: { width: 0, height: 2 },
-                  shadowOpacity: 0.2,
-                  shadowRadius: 2,
-                }} />
+                <View style={styles.sliderTrackArea}>
+                  <View style={[styles.sliderTrack, { backgroundColor: activeColors.bgTag }]} />
+                  <View style={[styles.sliderTrack, { position: 'absolute', left: 0, width: `${refereeScore}%`, backgroundColor: ink }]} />
+                  <View style={[styles.sliderThumb, { left: `${refereeScore}%`, backgroundColor: activeColors.bgCard, borderColor: ink }]} />
+                </View>
               </View>
 
               {/* Min Max Labels */}
@@ -1052,95 +1107,10 @@ export default function DiaryWriteScreen({
                 <Text style={{ fontSize: 10, color: activeColors.textMuted, fontWeight: '700' }}>100 (최고)</Text>
               </View>
             </View>
-          </View>
-        )}
-
-        {/* STEP 3: PHOTO & DIARY */}
-        {step === 3 && (
-          <View style={styles.stepWrapper}>
-            <Text style={[styles.stepTitleText, { color: activeColors.brandNavy }]}>직관 이미지 및 일지 작성</Text>
-            <Text style={[styles.stepDescText, { color: activeColors.textMuted }]}>
-              오늘의 직관 사진을 업로드하고 생생한 직관 일지를 기록해 보세요.
-            </Text>
-
-            {/* Photo upload container */}
-            <View style={styles.photoUploadArea}>
-              <Text style={[styles.inputLabel, { color: activeColors.textBody, marginBottom: 8 }]}>
-                직관 이미지 (선택, 최대 {MAX_PHOTOS}장) {photos.length}/{MAX_PHOTOS}
-              </Text>
-              {photos.length === 0 ? (
-                <TouchableOpacity
-                  style={[styles.photoPlaceholderBox, { backgroundColor: activeColors.bgInput, borderColor: activeColors.borderColor }]}
-                  onPress={addPhotoFromGallery}
-                >
-                  <Ionicons name="camera-outline" size={28} color={activeColors.textMuted} />
-                  <Text style={[styles.photoPlaceholderText, { color: activeColors.textMuted, marginTop: 4 }]}>갤러리에서 사진 가져오기</Text>
-                </TouchableOpacity>
-              ) : (
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photoThumbRow}>
-                  {photos.map((uri, index) => (
-                    <View key={`${uri}-${index}`} style={styles.photoThumbContainer}>
-                      <Image source={{ uri }} style={styles.photoThumb} />
-                      <TouchableOpacity
-                        style={styles.photoClearBtn}
-                        onPress={() => removePhoto(index)}
-                      >
-                        <Text style={styles.photoClearText}>×</Text>
-                      </TouchableOpacity>
-                    </View>
-                  ))}
-                  {photos.length < MAX_PHOTOS && (
-                    <TouchableOpacity accessibilityRole="button" accessibilityLabel="사진 추가"
-                      style={[styles.photoAddTile, { backgroundColor: activeColors.bgInput, borderColor: activeColors.borderColor }]}
-                      onPress={addPhotoFromGallery}
-                    >
-                      <Ionicons name="add" size={24} color={activeColors.textMuted} />
-                    </TouchableOpacity>
-                  )}
-                </ScrollView>
-              )}
-            </View>
-
-            <View style={styles.inputGroup}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Text style={[styles.inputLabel, { color: activeColors.textBody }]}>직관 일지 작성</Text>
-                <Text style={{ fontSize: 11, fontWeight: '700', color: activeColors.textMuted }}>
-                  {review.length}/{MAX_REVIEW_CHARS}
-                </Text>
-              </View>
-              <TextInput
-                style={[
-                  styles.formTextarea,
-                  {
-                    backgroundColor: activeColors.bgInput,
-                    borderColor: activeColors.borderColor,
-                    color: activeColors.textBody,
-                  },
-                ]}
-                placeholder="오늘의 직관 이야기를 남겨주세요 (선수 활약, 경기장 분위기 등)"
-                placeholderTextColor={activeColors.textMuted}
-                multiline={true}
-                numberOfLines={5}
-                maxLength={MAX_REVIEW_CHARS}
-                value={review}
-                onChangeText={(text) => setReview(text.slice(0, MAX_REVIEW_CHARS))}
-                textAlignVertical="top"
-              />
-            </View>
-          </View>
-        )}
-
-        {/* STEP 4: INTEGRATED SPENDING */}
-        {step === 4 && (
-          <View style={styles.stepWrapper}>
-            <Text style={[styles.stepTitleText, { color: activeColors.brandNavy }]}>직관 지출 기록 (선택)</Text>
-            <Text style={[styles.stepDescText, { color: activeColors.textMuted }]}>
-              오늘 직관을 위해 소비한 지출 내역이 있다면 가계부에 등록할 카테고리를 선택하고 금액을 기록해 보세요.
-            </Text>
 
             {/* Master ON/OFF switch for expense tracking */}
             <View style={[styles.expenseToggleRow, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
-              <Text style={[styles.rowLabelText, { color: activeColors.textBody, marginBottom: 0 }]}>지출 내역을 기록할까요?</Text>
+              <Text style={[styles.rowLabelText, { color: activeColors.textBody, marginBottom: 0 }]}>이날 쓴 돈도 기록하기</Text>
               <Switch
                 value={expenseTrackingEnabled}
                 onValueChange={(value) => {
@@ -1155,13 +1125,7 @@ export default function DiaryWriteScreen({
               />
             </View>
 
-            {!expenseTrackingEnabled ? (
-              <View style={[styles.noExpensesNotice, { borderColor: activeColors.borderColor }]}>
-                <Text style={[styles.noExpensesNoticeText, { color: activeColors.textMuted }]}>
-                  스위치를 켜면 티켓/식음료/교통/굿즈 지출을 기록할 수 있어요.
-                </Text>
-              </View>
-            ) : (
+            {!expenseTrackingEnabled ? null : (
               <>
             {/* Category selection row - tapping toggles the whole category on/off,
                 adding/removing its first entry. Each active category can then get
@@ -1259,36 +1223,6 @@ export default function DiaryWriteScreen({
           </View>
         )}
 
-        {/* STEP 5: RATING */}
-        {step === 5 && (
-          <View style={styles.stepWrapper}>
-            <Text style={[styles.stepTitleText, { color: activeColors.brandNavy }]}>직관 경기 평점</Text>
-            <Text style={[styles.stepDescText, { color: activeColors.textMuted }]}>
-              오늘 경기 직관 경험에 대한 평점 별점을 설정하고 일지를 등록하세요.
-            </Text>
-
-            {/* Stars Rating Selector */}
-            <View style={styles.starsSelectorArea}>
-              <Text style={[styles.inputLabel, { color: activeColors.textBody, marginBottom: 12 }]}>직관 평점 별점 설정 *</Text>
-              <View style={styles.starsRow}>
-                {[1, 2, 3, 4, 5].map((starVal) => (
-                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={`별점 ${starVal}점`}
-                    key={starVal}
-                    onPress={() => setRating(starVal)}
-                    style={styles.starTouch}
-                  >
-                    <Ionicons
-                      name={rating >= starVal ? 'star' : 'star-outline'}
-                      size={36}
-                      color="#FBC02D"
-                    />
-                  </TouchableOpacity>
-                ))}
-              </View>
-            </View>
-          </View>
-        )}
-
         {/* Dynamic Wizard Footer Navigation */}
         <View style={styles.footerRow}>
           {step > 1 ? (
@@ -1296,7 +1230,7 @@ export default function DiaryWriteScreen({
               style={[styles.navBtn, { backgroundColor: activeColors.bgTag, flex: 1 }]}
               onPress={handlePrev}
             >
-              <Text style={[styles.navBtnText, { color: activeColors.textBody }]}>이전단계</Text>
+              <Text style={[styles.navBtnText, { color: activeColors.textBody }]}>이전</Text>
             </TouchableOpacity>
           ) : (
             <TouchableOpacity
@@ -1307,22 +1241,27 @@ export default function DiaryWriteScreen({
             </TouchableOpacity>
           )}
 
-          {step < 5 ? (
+          {step < 3 ? (
             <TouchableOpacity
-              style={[styles.nextBtn, { backgroundColor: activeColors.brandNavy, flex: 1 }]}
+              style={[styles.nextBtn, { backgroundColor: activeColors.brandNavy, flex: 2 }]}
               onPress={handleNext}
             >
-              <Text style={styles.nextBtnText}>다음단계</Text>
+              <Text style={styles.nextBtnText}>다음</Text>
             </TouchableOpacity>
           ) : (
             <TouchableOpacity
-              style={[styles.submitBtn, { backgroundColor: activeColors.brandRed, flex: 2.5 }]}
+              style={[styles.submitBtn, { backgroundColor: activeColors.brandRed, flex: 2 }]}
               onPress={handleRegister}
             >
-              <Text style={styles.submitBtnText}>직관일지 등록</Text>
+              <Text style={styles.submitBtnText}>저장</Text>
             </TouchableOpacity>
           )}
         </View>
+        {step === 2 && (
+          <TouchableOpacity onPress={handleRegister} style={styles.skipSave} accessibilityRole="button">
+            <Text style={[styles.skipSaveText, { color: activeColors.textMuted }]}>세부 기록 없이 저장</Text>
+          </TouchableOpacity>
+        )}
 
       </ScrollView>
 
@@ -1372,7 +1311,7 @@ export default function DiaryWriteScreen({
             <ScrollView style={{ maxHeight: 300 }}>
               {showK1 && (
                 <View style={styles.pickerLeagueSection}>
-                  <Text style={[styles.pickerLeagueTitle, { color: activeColors.textMuted }]}>🏆 K리그 1</Text>
+                  <Text style={[styles.pickerLeagueTitle, { color: activeColors.textMuted }]}>K리그 1</Text>
                   <View style={styles.pickerGrid}>
                     {LEAGUE_TEAMS.K1.map((name) => (
                       <TouchableOpacity
@@ -1390,7 +1329,7 @@ export default function DiaryWriteScreen({
 
               {showK2 && (
                 <View style={styles.pickerLeagueSection}>
-                  <Text style={[styles.pickerLeagueTitle, { color: activeColors.textMuted }]}>⚽ K리그 2</Text>
+                  <Text style={[styles.pickerLeagueTitle, { color: activeColors.textMuted }]}>K리그 2</Text>
                   <View style={styles.pickerGrid}>
                     {LEAGUE_TEAMS.K2.map((name) => (
                       <TouchableOpacity
@@ -1490,7 +1429,17 @@ export default function DiaryWriteScreen({
 const redesign = {
   stepCircle: { borderWidth: 0 },
   scrollContainer: { padding: 16 },
-  stepTitleText: { fontSize: 20, fontWeight: '900' },
+  stepTitleText: { fontSize: 22, fontWeight: '900', letterSpacing: -0.3, marginBottom: 8 },
+  stepSegRow: { flexDirection: 'row', gap: 8 },
+  sliderTouch: { height: 48, justifyContent: 'center', paddingHorizontal: 12 },
+  sliderTrackArea: { justifyContent: 'center' },
+  sliderTrack: { height: 6, borderRadius: 3, width: '100%' },
+  sliderThumb: { position: 'absolute', width: 24, height: 24, borderRadius: 12, marginLeft: -12, borderWidth: 3, elevation: 2, shadowColor: '#000000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.15, shadowRadius: 3 },
+  stepSeg: { flex: 1, minHeight: 48, justifyContent: 'center', gap: 8 },
+  stepSegBar: { height: 4, borderRadius: 2 },
+  stepSegLabel: { fontSize: 13 },
+  skipSave: { alignSelf: 'center', minHeight: 48, justifyContent: 'center', paddingHorizontal: 16, marginTop: 4 },
+  skipSaveText: { fontSize: 14, fontWeight: '700', textDecorationLine: 'underline' },
   scoreBoardCard: { borderWidth: 1, borderRadius: 18, shadowOpacity: 0, elevation: 0 },
   teamSelectBtn: { borderRadius: 14 },
   scoreInput: { borderRadius: 14 },
