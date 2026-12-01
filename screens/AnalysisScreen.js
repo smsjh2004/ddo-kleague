@@ -394,7 +394,7 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
       {(() => {
         const mate = bestOf(companionStatsList);
         const place = bestOf(stadiumStatsList);
-        const weather = bestOf(weatherStatsList);
+        const weather = bestWeather;
         const rows = [
           mate && ['people-outline', '승리 메이트', mate.name, mate.winRate],
           weather && [(WEATHER[weatherLabel(weather.name)] || {}).icon || 'partly-sunny-outline', '승률 높은 날씨', weatherLabel(weather.name), weather.winRate],
