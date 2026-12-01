@@ -52,14 +52,6 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
   const [opponentModalVisible, setOpponentModalVisible] = useState(false);
   const [companionModalVisible, setCompanionModalVisible] = useState(false);
   const [stadiumModalVisible, setStadiumModalVisible] = useState(false);
-  const [expandedSections, setExpandedSections] = useState({
-    opponent: true,
-    stadium: true,
-    companion: true,
-    weather: true,
-    referee: true,
-  });
-  const toggleSection = (key) => setExpandedSections((prev) => ({ ...prev, [key]: !prev[key] }));
 
   // "통계 구성" - lets the user reorder the stat cards and hide the ones they don't care about
   const [cardOrder, setCardOrder] = useState(DEFAULT_CARD_ORDER);
@@ -211,7 +203,7 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
       return { name, ...stats, winRate: wr };
     });
 
-    leaderboard.sort((a, b) => b.winRate - a.winRate || b.total - a.total);
+    leaderboard.sort((a, b) => (b.total >= 2) - (a.total >= 2) || b.winRate - a.winRate || b.total - a.total);
 
     // 5. Stadium win-rate leaderboard
     const stadiumMap = {};
@@ -231,7 +223,7 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
       const stats = stadiumMap[name];
       const wr = stats.total > 0 ? (stats.wins / stats.total) * 100 : 0;
       return { name, ...stats, winRate: wr };
-    }).sort((a, b) => b.winRate - a.winRate || b.total - a.total);
+    }).sort((a, b) => (b.total >= 2) - (a.total >= 2) || b.winRate - a.winRate || b.total - a.total);
 
     // 6. Companion analysis
     const companionMap = {};
@@ -251,7 +243,7 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
       const stats = companionMap[name];
       const wr = stats.total > 0 ? (stats.wins / stats.total) * 100 : 0;
       return { name, ...stats, winRate: wr };
-    }).sort((a, b) => b.winRate - a.winRate || b.total - a.total);
+    }).sort((a, b) => (b.total >= 2) - (a.total >= 2) || b.winRate - a.winRate || b.total - a.total);
 
     const candidates = companionStatsList.filter(c => c.total >= 1);
     let defeatTotem = null;
@@ -288,7 +280,7 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
     const weatherCandidates = weatherStatsList.filter(w => w.total >= 1);
     let bestWeather = null;
     if (weatherCandidates.length > 0) {
-      bestWeather = [...weatherCandidates].sort((a, b) => b.winRate - a.winRate || b.total - a.total)[0];
+      bestWeather = [...weatherCandidates].sort((a, b) => (b.total >= 2) - (a.total >= 2) || b.winRate - a.winRate || b.total - a.total)[0];
     }
 
     return {
@@ -318,10 +310,6 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
   const baseColor = activeColors.bgTag;
 
   const ink = isDark ? '#F2F4F7' : activeColors.brandNavy;
-  const withJosa = (name) => {
-    const code = name.charCodeAt(name.length - 1) - 0xAC00;
-    return `${name}${code >= 0 && code <= 11171 && code % 28 !== 0 ? '과' : '와'}`;
-  };
   const WEATHER = {
     맑음: { icon: 'sunny-outline', phrase: '맑은 날' },
     흐림: { icon: 'cloud-outline', phrase: '흐린 날' },
@@ -329,12 +317,14 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
     눈: { icon: 'snow-outline', phrase: '눈 오는 날' },
   };
   const weatherLabel = (name) => name.replace(/[^\uAC00-\uD7A3a-zA-Z0-9 ]/g, '').trim() || name;
-  const renderInsight = (text) => (
-    <View style={[styles.insight, { backgroundColor: activeColors.bgBody }]}>
-      <Ionicons name="bulb-outline" size={16} color={ink} />
-      <Text style={[styles.insightText, { color: activeColors.textBody }]}>{text}</Text>
-    </View>
-  );
+  // One game says little about a team or a stadium; rank only from two.
+  const MIN_GAMES = 2;
+  const ranked = (list) => list.filter((item) => item.total >= MIN_GAMES);
+  const bestOf = (list) => ranked(list)[0] || null;
+  const alpha = (hex, a) => {
+    const n = parseInt(hex.slice(1), 16);
+    return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+  };
   const visitedStadiums = new Set(filteredLogs.map((l) => l.stadium).filter(Boolean)).size;
 
   const renderConfigControls = (key) => (
@@ -387,7 +377,7 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
           <View style={[styles.wdlBar, { backgroundColor: activeColors.bgTag }]}>
             {wins > 0 && <View style={{ flex: wins, backgroundColor: winColor }} />}
             {draws > 0 && <View style={{ flex: draws, backgroundColor: '#98A2B3' }} />}
-            {losses > 0 && <View style={{ flex: losses, backgroundColor: '#EE3224' }} />}
+            {losses > 0 && <View style={{ flex: losses, backgroundColor: activeColors.brandRed }} />}
           </View>
           <Text style={[styles.summarySub, { color: activeColors.textMuted }]}>{wins}승 · {draws}무 · {losses}패</Text>
         </View>
@@ -405,6 +395,29 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
           </View>
         ))}
       </View>
+      {(() => {
+        const mate = bestOf(companionStatsList);
+        const place = bestOf(stadiumStatsList);
+        const weather = bestOf(weatherStatsList);
+        const rows = [
+          mate && ['people-outline', '승리 메이트', mate.name, mate.winRate],
+          weather && [(WEATHER[weatherLabel(weather.name)] || {}).icon || 'partly-sunny-outline', '승률 높은 날씨', weatherLabel(weather.name), weather.winRate],
+          place && ['location-outline', '승률 높은 구장', place.name, place.winRate],
+        ].filter(Boolean);
+        if (rows.length === 0) return null;
+        return (
+          <View style={[styles.glance, { borderTopColor: activeColors.dividerColor }]}>
+            {rows.map(([icon, label, name, rate]) => (
+              <View key={label} style={styles.glanceRow}>
+                <Ionicons name={icon} size={16} color={activeColors.textMuted} />
+                <Text style={[styles.glanceLabel, { color: activeColors.textMuted }]}>{label}</Text>
+                <Text style={[styles.glanceName, { color: activeColors.textBody }]} numberOfLines={1}>{name}</Text>
+                <Text style={[styles.glanceRate, { color: ink }]}>{Math.round(rate)}%</Text>
+              </View>
+            ))}
+          </View>
+        );
+      })()}
     </View>
   );
 
@@ -452,7 +465,7 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
 
     return (
       <View key="monthly" style={[styles.statsCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
-        <Text style={[styles.cardTitle, { color: isDark ? '#ffffff' : activeColors.brandNavy }]}>월별 직관 횟수</Text>
+        <Text style={[styles.cardTitle, { color: ink, marginBottom: 24 }]}>월별 직관 횟수</Text>
 
         <View style={styles.chartWrapper}>
           {/* Y Axis Guide Ticks */}
@@ -529,264 +542,134 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
     );
   };
 
-  const renderOpponentCard = () => (
-    <View key="opponent" style={[styles.statsCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
-      <TouchableOpacity style={styles.sectionToggleHeader} onPress={() => toggleSection('opponent')} activeOpacity={0.7}>
-        <Text style={[styles.cardTitle, { color: isDark ? '#ffffff' : activeColors.brandNavy, marginBottom: 0 }]}>상대 구단별 전적</Text>
-        <Ionicons name={expandedSections.opponent ? 'chevron-up' : 'chevron-down'} size={18} color={activeColors.textMuted} />
-      </TouchableOpacity>
-      {expandedSections.opponent && (leaderboard.length === 0 ? (
-        <Text style={[styles.emptyText, { color: activeColors.textMuted }]}>전적 정보가 없습니다.</Text>
-      ) : (
-        <View style={styles.leaderboardList}>
-          {leaderboard.slice(0, 5).map((item, idx) => {
-            return (
-              <View key={item.name} style={[styles.leaderboardRow, { borderBottomColor: activeColors.borderColor }]}>
-                {/* Rank & Emblem */}
-                <View style={styles.leaderboardLeft}>
-                  <Text style={[styles.rankText, { color: activeColors.textMuted }]}>
-                    {idx + 1}
-                  </Text>
-                  <TeamBadge teamName={item.name} size={20} />
-                </View>
-
-                {/* Team Name & Progress Bar */}
-                <View style={styles.leaderboardCenter}>
-                  <Text style={[styles.leaderboardTeamName, { color: activeColors.textBody }]}>
-                    {item.name}
-                  </Text>
-                  <View style={[styles.progressBarTrack, { backgroundColor: isDark ? '#2E2E35' : '#E0E0E0' }]}>
-                    <View
-                      style={[
-                        styles.progressBarFill,
-                        {
-                          width: `${item.winRate}%`,
-                          backgroundColor: isDark ? activeColors.brandRed : '#001C48',
-                        },
-                      ]}
-                    />
-                  </View>
-                </View>
-
-                {/* Stats details */}
-                <View style={styles.leaderboardRight}>
-                  <Text style={[styles.leaderboardWinRateText, { color: isDark ? activeColors.brandRed : activeColors.brandNavy }]}>
-                    {item.winRate.toFixed(0)}%
-                  </Text>
-                  <Text style={[styles.leaderboardStatsDetail, { color: activeColors.textMuted }]}>
-                    {item.total}전 {item.wins}승 {item.draws}무 {item.losses}패
-                  </Text>
-                </View>
-              </View>
-            );
-          })}
-
-          {leaderboard.length > 5 && (
-            <TouchableOpacity
-              style={{
-                paddingVertical: 12,
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderTopWidth: 1,
-                borderTopColor: activeColors.borderColor,
-                marginTop: 8,
-              }}
-              onPress={() => setOpponentModalVisible(true)}
-            >
-              <Text style={{ fontSize: 13, fontWeight: '800', color: isDark ? activeColors.brandRed : activeColors.brandNavy }}>
-                전체 보기
-              </Text>
-            </TouchableOpacity>
-          )}
-        </View>
-      ))}
-    </View>
-  );
-
-  const renderStadiumCard = () => (
-    <View key="stadium" style={[styles.statsCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
-      <TouchableOpacity style={styles.sectionToggleHeader} onPress={() => toggleSection('stadium')} activeOpacity={0.7}>
-        <Text style={[styles.cardTitle, { color: isDark ? '#ffffff' : activeColors.brandNavy, marginBottom: 0 }]}>경기장별 승률</Text>
-        <Ionicons name={expandedSections.stadium ? 'chevron-up' : 'chevron-down'} size={18} color={activeColors.textMuted} />
-      </TouchableOpacity>
-      {expandedSections.stadium && (stadiumStatsList.length === 0 ? (
-        <Text style={[styles.emptyText, { color: activeColors.textMuted }]}>경기장 기록이 없습니다.</Text>
-      ) : (
-        <View style={styles.leaderboardList}>
-          {stadiumStatsList.slice(0, 5).map((item, idx) => (
-            <View key={item.name} style={[styles.leaderboardRow, { borderBottomColor: activeColors.borderColor }]}>
-              <View style={styles.leaderboardLeft}>
-                <Text style={[styles.rankText, { color: activeColors.textMuted }]}>
-                  {idx + 1}
-                </Text>
-                <Ionicons name="location" size={18} color={isDark ? activeColors.brandRed : activeColors.brandNavy} />
-              </View>
-
-              <View style={styles.leaderboardCenter}>
-                <Text style={[styles.leaderboardTeamName, { color: activeColors.textBody }]} numberOfLines={1}>
-                  {item.name}
-                </Text>
-                <View style={[styles.progressBarTrack, { backgroundColor: isDark ? '#2E2E35' : '#E0E0E0' }]}>
-                  <View
-                    style={[
-                      styles.progressBarFill,
-                      {
-                        width: `${item.winRate}%`,
-                        backgroundColor: isDark ? activeColors.brandRed : '#001C48',
-                      },
-                    ]}
-                  />
-                </View>
-              </View>
-
-              <View style={styles.leaderboardRight}>
-                <Text style={[styles.leaderboardWinRateText, { color: isDark ? activeColors.brandRed : activeColors.brandNavy }]}>
-                  {item.winRate.toFixed(0)}%
-                </Text>
-                <Text style={[styles.leaderboardStatsDetail, { color: activeColors.textMuted }]}>
-                  {item.total}전 {item.wins}승 {item.draws}무 {item.losses}패
-                </Text>
-              </View>
-            </View>
-          ))}
-
-          {stadiumStatsList.length > 5 && (
-            <TouchableOpacity
-              style={{
-                paddingVertical: 12,
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderTopWidth: 1,
-                borderTopColor: activeColors.borderColor,
-                marginTop: 8,
-              }}
-              onPress={() => setStadiumModalVisible(true)}
-            >
-              <Text style={{ fontSize: 13, fontWeight: '800', color: isDark ? activeColors.brandRed : activeColors.brandNavy }}>
-                전체 보기
-              </Text>
-            </TouchableOpacity>
-          )}
-        </View>
-      ))}
-    </View>
-  );
-
-  const renderCompanionCard = () => {
-    const best = companionStatsList[0];
-    const worst = companionStatsList.length > 1 ? defeatTotem : null;
+  // Top three of the teams/stadiums/companions seen at least twice; the rest
+  // open in the existing full-list sheet.
+  const renderRanking = ({ key, title, list, leading, empty, onMore }) => {
+    const top = ranked(list).slice(0, 3);
+    const few = list.length - ranked(list).length;
     return (
-      <View key="companion" style={[styles.statsCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
-        <TouchableOpacity style={styles.sectionToggleHeader} onPress={() => toggleSection('companion')} activeOpacity={0.7}>
-          <Text style={[styles.cardTitle, { color: ink, marginBottom: 0 }]}>직관 메이트</Text>
-          <Ionicons name={expandedSections.companion ? 'chevron-up' : 'chevron-down'} size={18} color={activeColors.textMuted} />
-        </TouchableOpacity>
-        {expandedSections.companion && (companionStatsList.length === 0 ? (
-          <Text style={[styles.emptyText, { color: activeColors.textMuted }]}>메이트 기록이 없어요.</Text>
+      <View key={key} style={[styles.statsCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
+        <Text style={[styles.cardTitle, { color: ink }]}>{title}</Text>
+        {list.length === 0 ? (
+          <Text style={[styles.emptyText, { color: activeColors.textMuted }]}>{empty}</Text>
         ) : (
-          <View style={styles.cardBody}>
-            <View style={styles.mateHighlights}>
-              <View style={[styles.mateTile, { backgroundColor: isDark ? '#222833' : activeColors.brandNavy }]}>
-                <Text style={[styles.mateTileLabel, { color: '#C7D2E5' }]}>승리 메이트</Text>
-                <Text style={[styles.mateTileName, { color: '#FFFFFF' }]} numberOfLines={1}>{best.name}</Text>
-                <Text style={[styles.mateTileValue, { color: '#FFFFFF' }]}>{best.winRate.toFixed(0)}%</Text>
-              </View>
-              {worst && worst.name !== best.name && (
-                <View style={[styles.mateTile, { backgroundColor: isDark ? 'rgba(240, 68, 56, 0.16)' : '#FEF3F2' }]}>
-                  <Text style={[styles.mateTileLabel, { color: isDark ? '#FDA29B' : '#B42318' }]}>패배 메이트</Text>
-                  <Text style={[styles.mateTileName, { color: isDark ? '#FDA29B' : '#B42318' }]} numberOfLines={1}>{worst.name}</Text>
-                  <Text style={[styles.mateTileValue, { color: isDark ? '#FDA29B' : '#B42318' }]}>{worst.winRate.toFixed(0)}%</Text>
+          <View style={styles.rankList}>
+            {top.map((item, idx) => (
+              <View key={item.name} style={[styles.rankRow, idx > 0 && { borderTopWidth: 1, borderTopColor: activeColors.dividerColor }]}>
+                <Text style={[styles.rankNo, { color: idx === 0 ? ink : activeColors.textMuted }]}>{idx + 1}</Text>
+                {leading(item)}
+                <View style={styles.rankMain}>
+                  <Text style={[styles.rankName, { color: activeColors.textBody }]} numberOfLines={1}>{item.name}</Text>
+                  <Text style={[styles.rankRecord, { color: activeColors.textMuted }]}>{item.total}전 {item.wins}승 {item.draws}무 {item.losses}패</Text>
                 </View>
-              )}
-            </View>
-            {companionStatsList.slice(0, 5).map((item) => (
-              <View key={item.name} style={styles.mateRow}>
-                <View style={[styles.mateAvatar, { backgroundColor: activeColors.bgTag }]}>
-                  <Text style={[styles.mateAvatarText, { color: ink }]}>{item.name.charAt(0)}</Text>
-                </View>
-                <View style={styles.mateInfo}>
-                  <View style={styles.mateInfoTop}>
-                    <Text style={[styles.mateName, { color: activeColors.textBody }]} numberOfLines={1}>{item.name}</Text>
-                    <Text style={[styles.mateRecord, { color: activeColors.textMuted }]}>{item.total}전 {item.wins}승 · {item.winRate.toFixed(0)}%</Text>
-                  </View>
-                  <View style={[styles.mateBarTrack, { backgroundColor: activeColors.bgTag }]}>
-                    <View style={[styles.mateBarFill, { width: `${item.winRate}%`, backgroundColor: winColor }]} />
+                <View style={styles.rankRight}>
+                  <Text style={[styles.rankRate, { color: ink }]}>{Math.round(item.winRate)}%</Text>
+                  <View style={[styles.rankBar, { backgroundColor: activeColors.bgTag }]}>
+                    <View style={{ width: `${item.winRate}%`, height: 4, borderRadius: 2, backgroundColor: ink }} />
                   </View>
                 </View>
               </View>
             ))}
-            {companionStatsList.length > 5 && (
-              <TouchableOpacity style={styles.moreBtn} onPress={() => setCompanionModalVisible(true)}>
-                <Text style={[styles.moreBtnText, { color: ink }]}>전체 보기</Text>
+            {top.length === 0 && (
+              <Text style={[styles.emptyText, { color: activeColors.textMuted }]}>아직 두 번 이상 본 기록이 없어요.</Text>
+            )}
+            {few > 0 && (
+              <Text style={[styles.rankNote, { color: activeColors.textMuted }]}>1경기만 본 {few}개는 순위에서 빠져요.</Text>
+            )}
+            {list.length > top.length && (
+              <TouchableOpacity style={[styles.moreBtn, { borderTopColor: activeColors.dividerColor }]} onPress={onMore} accessibilityRole="button">
+                <Text style={[styles.moreBtnText, { color: ink }]}>전체 {list.length}개 보기</Text>
               </TouchableOpacity>
             )}
-            {renderInsight(best.name === '혼관' ? `혼자 볼 때 승률 ${best.winRate.toFixed(0)}%` : `${withJosa(best.name)} 함께면 승률 ${best.winRate.toFixed(0)}%`)}
           </View>
-        ))}
+        )}
       </View>
     );
   };
 
+  const renderOpponentCard = () => renderRanking({
+    key: 'opponent',
+    title: '상대 구단별 전적',
+    list: leaderboard,
+    leading: (item) => <TeamBadge teamName={item.name} size={28} />,
+    empty: '전적 정보가 없어요.',
+    onMore: () => setOpponentModalVisible(true),
+  });
+
+  const renderStadiumCard = () => renderRanking({
+    key: 'stadium',
+    title: '경기장별 승률',
+    list: stadiumStatsList,
+    leading: () => (
+      <View style={[styles.rankIcon, { backgroundColor: activeColors.bgTag }]}>
+        <Ionicons name="location-outline" size={16} color={ink} />
+      </View>
+    ),
+    empty: '경기장 기록이 없어요.',
+    onMore: () => setStadiumModalVisible(true),
+  });
+
+  const renderCompanionCard = () => renderRanking({
+    key: 'companion',
+    title: '직관 메이트',
+    list: companionStatsList,
+    leading: (item) => (
+      <View style={[styles.rankIcon, { backgroundColor: activeColors.bgTag }]}>
+        <Text style={[styles.mateAvatarText, { color: ink }]}>{item.name.charAt(0)}</Text>
+      </View>
+    ),
+    empty: '메이트 기록이 없어요.',
+    onMore: () => setCompanionModalVisible(true),
+  });
+
   const renderWeatherCard = () => (
     <View key="weather" style={[styles.statsCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
-      <TouchableOpacity style={styles.sectionToggleHeader} onPress={() => toggleSection('weather')} activeOpacity={0.7}>
-        <Text style={[styles.cardTitle, { color: ink, marginBottom: 0 }]}>날씨별 승률</Text>
-        <Ionicons name={expandedSections.weather ? 'chevron-up' : 'chevron-down'} size={18} color={activeColors.textMuted} />
-      </TouchableOpacity>
-      {expandedSections.weather && (
-        <View style={styles.cardBody}>
-          <View style={styles.weatherGrid}>
-            {weatherStatsList.map((w) => {
-              const label = weatherLabel(w.name);
-              const has = w.total > 0;
-              return (
-                <View key={w.name} style={[styles.weatherTile, { backgroundColor: activeColors.bgBody }, !has && { opacity: 0.45 }]}>
-                  <View style={styles.weatherTop}>
-                    <View style={styles.weatherNameRow}>
-                      <Ionicons name={(WEATHER[label] || {}).icon || 'partly-sunny-outline'} size={16} color={ink} />
-                      <Text style={[styles.weatherName, { color: activeColors.textBody }]}>{label}</Text>
-                    </View>
-                    <Text style={[styles.weatherGames, { color: activeColors.textMuted }]}>{w.total}경기</Text>
-                  </View>
-                  <Text style={[styles.weatherValue, { color: ink }]}>{has ? `${w.winRate.toFixed(0)}%` : '–'}</Text>
-                </View>
-              );
-            })}
-          </View>
-          {bestWeather && renderInsight(`${(WEATHER[weatherLabel(bestWeather.name)] || {}).phrase || weatherLabel(bestWeather.name)} 승률이 가장 높아요 · ${bestWeather.winRate.toFixed(0)}%`)}
-        </View>
-      )}
+      <Text style={[styles.cardTitle, { color: ink }]}>날씨별 승률</Text>
+      <View style={styles.weatherRow}>
+        {weatherStatsList.slice(0, 4).map((w) => {
+          const label = weatherLabel(w.name);
+          const has = w.total > 0;
+          return (
+            <View key={w.name} style={[styles.weatherCell, { backgroundColor: activeColors.bgBody }]}>
+              <Ionicons name={(WEATHER[label] || {}).icon || 'partly-sunny-outline'} size={18} color={has ? ink : activeColors.textMuted} />
+              <Text style={[styles.weatherName, { color: activeColors.textMuted }]}>{label}</Text>
+              <Text style={[styles.weatherValue, { color: has ? ink : activeColors.textMuted }]}>{has ? `${Math.round(w.winRate)}%` : '–'}</Text>
+              <Text style={[styles.weatherGames, { color: activeColors.textMuted }]}>{w.total}경기</Text>
+            </View>
+          );
+        })}
+      </View>
     </View>
   );
 
-  const renderRefereeCard = () => (
-    <View key="referee" style={[styles.statsCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
-      <TouchableOpacity style={styles.sectionToggleHeader} onPress={() => toggleSection('referee')} activeOpacity={0.7}>
-        <Text style={[styles.cardTitle, { color: ink, marginBottom: 0 }]}>심판 판정</Text>
-        <Ionicons name={expandedSections.referee ? 'chevron-up' : 'chevron-down'} size={18} color={activeColors.textMuted} />
-      </TouchableOpacity>
-      {expandedSections.referee && (() => {
-        const refLogs = filteredLogs.filter((l) => l.refereeScore !== undefined);
-        if (refLogs.length === 0) {
-          return <Text style={[styles.emptyText, { color: activeColors.textMuted }]}>심판 평가 기록이 없어요.</Text>;
-        }
-        const avgScore = Math.round(refLogs.reduce((acc, curr) => acc + curr.refereeScore, 0) / refLogs.length);
-        const zones = [
-          { label: '최악', color: '#EE3224', count: refLogs.filter((l) => l.refereeScore <= 20).length },
-          { label: '답답', color: '#F79009', count: refLogs.filter((l) => l.refereeScore >= 21 && l.refereeScore <= 45).length },
-          { label: '무난', color: '#98A2B3', count: refLogs.filter((l) => l.refereeScore >= 46 && l.refereeScore <= 65).length },
-          { label: '만족', color: '#2E90FA', count: refLogs.filter((l) => l.refereeScore >= 66 && l.refereeScore <= 85).length },
-          { label: '최고', color: '#12B76A', count: refLogs.filter((l) => l.refereeScore >= 86).length },
-        ];
-        const message = avgScore <= 20 ? '판정 불만이 컸어요'
-          : avgScore <= 45 ? '답답한 판정이 많았어요'
-          : avgScore <= 60 ? '무난한 판정이었어요'
-          : avgScore <= 75 ? '비교적 깔끔한 판정이었어요'
-          : avgScore <= 90 ? '판정 만족도가 높아요' : '최고의 판정이었어요';
-        return (
+  const renderRefereeCard = () => {
+    const refLogs = filteredLogs.filter((l) => l.refereeScore !== undefined && l.refereeScore !== null);
+    const avgScore = refLogs.length > 0 ? Math.round(refLogs.reduce((acc, curr) => acc + curr.refereeScore, 0) / refLogs.length) : 0;
+    // Worst to best on one hue, so the bar reads as a scale.
+    const zones = [
+      ['최악', 0.18, (v) => v <= 20],
+      ['답답', 0.35, (v) => v >= 21 && v <= 45],
+      ['무난', 0.55, (v) => v >= 46 && v <= 65],
+      ['만족', 0.78, (v) => v >= 66 && v <= 85],
+      ['최고', 1, (v) => v >= 86],
+    ].map(([label, a, test]) => ({ label, color: alpha(ink, a), count: refLogs.filter((l) => test(l.refereeScore)).length }));
+    const message = avgScore <= 20 ? '판정 불만이 컸어요'
+      : avgScore <= 45 ? '답답한 판정이 많았어요'
+      : avgScore <= 60 ? '무난한 판정이었어요'
+      : avgScore <= 75 ? '비교적 깔끔한 판정이었어요'
+      : avgScore <= 90 ? '판정 만족도가 높아요' : '최고의 판정이었어요';
+    return (
+      <View key="referee" style={[styles.statsCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
+        <Text style={[styles.cardTitle, { color: ink }]}>심판 판정</Text>
+        {refLogs.length === 0 ? (
+          <Text style={[styles.emptyText, { color: activeColors.textMuted }]}>심판 평가 기록이 없어요.</Text>
+        ) : (
           <View style={styles.cardBody}>
             <View style={styles.refScoreRow}>
-              <Text style={[styles.refScoreLabel, { color: activeColors.textMuted }]}>평균 점수</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.refScoreLabel, { color: activeColors.textMuted }]}>평균 점수</Text>
+                <Text style={[styles.refMessage, { color: activeColors.textBody }]}>{message}</Text>
+              </View>
               <Text style={[styles.refScore, { color: ink }]}>{avgScore}<Text style={[styles.refScoreMax, { color: activeColors.textMuted }]}> / 100</Text></Text>
             </View>
             <View style={[styles.refBar, { backgroundColor: activeColors.bgTag }]}>
@@ -800,12 +683,11 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
                 </View>
               ))}
             </View>
-            {renderInsight(message)}
           </View>
-        );
-      })()}
-    </View>
-  );
+        )}
+      </View>
+    );
+  };
 
   const CARD_RENDERERS = {
     overall: renderOverallCard,
@@ -848,12 +730,14 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
           )}
 
           <TouchableOpacity
-            style={[styles.configBar, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor, flex: 1 }]}
+            style={[styles.configChip, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}
             onPress={() => setConfigVisible(true)}
             activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="통계 구성 편집"
           >
             <Ionicons name="options-outline" size={16} color={activeColors.textBody} />
-            <Text style={[styles.configBarText, { color: activeColors.textBody }]}>통계 구성</Text>
+            <Text style={[styles.configBarText, { color: activeColors.textBody }]}>구성</Text>
           </TouchableOpacity>
         </View>
 
@@ -1106,7 +990,7 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
 const redesign = {
   scrollContainer: { padding: 16, paddingBottom: 40 },
   statsCard: { borderWidth: 1, borderRadius: 18, shadowOpacity: 0, elevation: 0, padding: 18, marginBottom: 12 },
-  cardTitle: { fontSize: 16, fontWeight: '900' },
+  cardTitle: { fontSize: 16, fontWeight: '900', marginBottom: 4 },
   configBar: { borderRadius: 14 },
   filterToggle: { borderRadius: 999 },
   filterToggleBtn: { borderRadius: 999 },
@@ -1133,13 +1017,33 @@ const redesign = {
   miniSub: { fontSize: 10, fontWeight: '600' },
   cardHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 12 },
   cardHeaderSub: { fontSize: 12, fontWeight: '600' },
-  cardBody: { marginTop: 14, gap: 12 },
+  cardBody: { marginTop: 10, gap: 12 },
   // Ten results always fit one line: chips share the width, capped at 30px.
   formRow: { flexDirection: 'row', flexWrap: 'nowrap', gap: 4, justifyContent: 'flex-start' },
   formCircle: { flex: 1, maxWidth: 30, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   formCircleText: { fontSize: 12, fontWeight: '800' },
   insight: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12 },
   insightText: { flex: 1, fontSize: 13, fontWeight: '700' },
+  glance: { borderTopWidth: 1, marginTop: 16, paddingTop: 8 },
+  glanceRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 36 },
+  glanceLabel: { width: 104, fontSize: 13, fontWeight: '600' },
+  glanceName: { flex: 1, fontSize: 14, fontWeight: '800' },
+  glanceRate: { fontSize: 15, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  rankList: { marginTop: 8 },
+  rankRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  rankNo: { width: 14, fontSize: 14, fontWeight: '900', textAlign: 'center' },
+  rankIcon: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  rankMain: { flex: 1, minWidth: 0, gap: 2 },
+  rankName: { fontSize: 15, fontWeight: '800' },
+  rankRecord: { fontSize: 12, fontWeight: '600' },
+  rankRight: { width: 64, alignItems: 'flex-end', gap: 6 },
+  rankRate: { fontSize: 17, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  rankBar: { width: 64, height: 4, borderRadius: 2, overflow: 'hidden' },
+  rankNote: { fontSize: 12, fontWeight: '600', paddingTop: 4, paddingBottom: 4 },
+  configChip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, marginLeft: 'auto' },
+  weatherRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
+  weatherCell: { flex: 1, alignItems: 'center', borderRadius: 14, paddingVertical: 12, gap: 4 },
+  refMessage: { fontSize: 14, fontWeight: '700', marginTop: 2 },
   mateHighlights: { flexDirection: 'row', gap: 8 },
   mateTile: { flex: 1, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14, gap: 2 },
   mateTileLabel: { fontSize: 11, fontWeight: '700' },
@@ -1154,7 +1058,7 @@ const redesign = {
   mateRecord: { fontSize: 12, fontWeight: '600' },
   mateBarTrack: { height: 6, borderRadius: 3, overflow: 'hidden' },
   mateBarFill: { height: 6, borderRadius: 3 },
-  moreBtn: { minHeight: 40, alignItems: 'center', justifyContent: 'center' },
+  moreBtn: { minHeight: 48, alignItems: 'center', justifyContent: 'center', borderTopWidth: 1, marginTop: 4 },
   moreBtnText: { fontSize: 13, fontWeight: '800' },
   weatherGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   weatherTile: { width: '48.5%', borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14, gap: 6 },
@@ -1162,7 +1066,7 @@ const redesign = {
   weatherNameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   weatherName: { fontSize: 13, fontWeight: '700' },
   weatherGames: { fontSize: 11, fontWeight: '600' },
-  weatherValue: { fontSize: 24, fontWeight: '900' },
+  weatherValue: { fontSize: 18, fontWeight: '900', fontVariant: ['tabular-nums'] },
   refScoreRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   refScoreLabel: { fontSize: 13, fontWeight: '600' },
   refScore: { fontSize: 22, fontWeight: '900' },
