@@ -766,8 +766,7 @@ export default function DiaryListScreen({
                     );
                   })()}
 
-                  {/* The match, then what the user wrote, then the facts: the review is
-                      the record itself, so it reads first and in body type. */}
+                  {/* Ticket, then what the user wrote in body type, then the receipt. */}
                   {(() => {
                     const ink = isDark ? '#F2F4F7' : activeColors.brandNavy;
                     const outcome = calculateOutcome(selectedLog, myTeam);
@@ -777,9 +776,6 @@ export default function DiaryListScreen({
                         ? { label: '패배', bg: isDark ? 'rgba(240, 68, 56, 0.18)' : '#FEF3F2', fg: isDark ? '#FDA29B' : '#B42318' }
                         : { label: '무승부', bg: activeColors.bgTag, fg: activeColors.textBody };
                     const date = new Date(selectedLog.date);
-                    const dateLabel = Number.isNaN(date.getTime())
-                      ? selectedLog.date
-                      : `${selectedLog.date.replace(/-/g, '.')} ${['일', '월', '화', '수', '목', '금', '토'][date.getDay()]}요일`;
                     // Stored values carry a leading emoji (e.g. "☀️맑음"); show the words.
                     const plain = (value) => (value || '').replace(/^[^\p{L}\p{N}]+/u, '');
                     const referee = selectedLog.refereeScore !== undefined && selectedLog.refereeScore !== null
@@ -792,76 +788,117 @@ export default function DiaryListScreen({
                     const logExpenses = expenses.filter((e) => e.matchId === selectedLog.id);
                     const totalSpent = logExpenses.reduce((acc, curr) => acc + curr.amount, 0);
                     const categoryLabel = { ticket: '티켓', food: '식음료', transport: '교통', goods: '굿즈' };
-                    const facts = [
-                      ['별점', (
-                        <View style={styles.dStars} accessibilityLabel={`별점 ${selectedLog.rating}점`}>
-                          {Array.from({ length: 5 }).map((_, i) => (
-                            <Ionicons key={i} name="star" size={16} color={i < selectedLog.rating ? Accent.orange : activeColors.borderColor} />
-                          ))}
-                        </View>
-                      )],
-                      ['날씨', plain(selectedLog.weather) || '맑음'],
-                      ['함께 간 사람', selectedLog.companion || '혼관'],
-                      referee && ['심판 판정', `${selectedLog.refereeScore}점 · ${plain(referee.text)}`],
-                      wornGoods.length > 0 && ['착용한 굿즈', wornGoods.map((g) => g.name).join(', ')],
-                    ].filter(Boolean);
+                    const hasPhoto = (selectedLog.photos && selectedLog.photos.length > 0) || !!selectedLog.photo;
+                    const muted = activeColors.textMuted;
+                    const line = activeColors.borderColor;
+                    const league = LEAGUE_TEAMS.K1.includes(selectedLog.homeTeam) ? 'K리그1'
+                      : LEAGUE_TEAMS.K2.includes(selectedLog.homeTeam) ? 'K리그2' : 'K리그';
+                    const side = myTeam === selectedLog.homeTeam ? '홈' : myTeam === selectedLog.awayTeam ? '원정' : '';
+                    const shortDate = Number.isNaN(date.getTime())
+                      ? selectedLog.date
+                      : `${selectedLog.date.slice(5).replace('-', '.')} ${['일', '월', '화', '수', '목', '금', '토'][date.getDay()]}`;
+                    const dashes = (color) => (
+                      <Text numberOfLines={1} ellipsizeMode="clip" style={[styles.tkDash, { color }]}>{'- '.repeat(80)}</Text>
+                    );
+                    const field = (label, value, wide) => (
+                      <View key={label} style={[styles.tkField, wide && styles.tkFieldWide]}>
+                        <Text style={[styles.tkLabel, { color: muted }]}>{label}</Text>
+                        {typeof value === 'string'
+                          ? <Text style={[styles.tkValue, { color: ink }]} numberOfLines={2}>{value}</Text>
+                          : value}
+                      </View>
+                    );
                     return (
                       <>
-                        <View style={styles.dMatch}>
-                          <Text style={[styles.dMeta, { color: activeColors.textMuted }]} numberOfLines={1}>
-                            {dateLabel}{selectedLog.stadium ? ` · ${selectedLog.stadium}` : ''}
-                          </Text>
-                          <View style={styles.dScoreRow}>
-                            <View style={styles.dTeam}>
-                              <TeamBadge teamName={selectedLog.homeTeam} size={44} />
-                              <Text style={[styles.dTeamName, { color: activeColors.textBody }]} numberOfLines={2}>{selectedLog.homeTeam}</Text>
-                            </View>
-                            <View style={styles.dScoreCol}>
-                              <Text style={[styles.dScore, { color: ink }]}>{selectedLog.homeScore} : {selectedLog.awayScore}</Text>
+                        {/* The record as an admission ticket: the match above the
+                            perforation, the day's details on the stub below. */}
+                        <View style={[styles.tk, hasPhoto && styles.tkAttached, { backgroundColor: activeColors.bgCard, borderColor: line }]}>
+                          <View style={styles.tkTop}>
+                            <View style={styles.tkHead}>
+                              <Text style={[styles.tkLeague, { color: muted }]}>{league}{side ? ` · ${side}` : ''}</Text>
                               <View style={[styles.dResult, { backgroundColor: result.bg }]}>
                                 <Text style={[styles.dResultText, { color: result.fg }]}>{result.label}</Text>
                               </View>
                             </View>
-                            <View style={styles.dTeam}>
-                              <TeamBadge teamName={selectedLog.awayTeam} size={44} />
-                              <Text style={[styles.dTeamName, { color: activeColors.textBody }]} numberOfLines={2}>{selectedLog.awayTeam}</Text>
+                            <View style={styles.dScoreRow}>
+                              <View style={styles.dTeam}>
+                                <TeamBadge teamName={selectedLog.homeTeam} size={40} />
+                                <Text style={[styles.dTeamName, { color: activeColors.textBody }]} numberOfLines={2}>{selectedLog.homeTeam}</Text>
+                              </View>
+                              <Text style={[styles.dScore, { color: ink }]}>{selectedLog.homeScore} : {selectedLog.awayScore}</Text>
+                              <View style={styles.dTeam}>
+                                <TeamBadge teamName={selectedLog.awayTeam} size={40} />
+                                <Text style={[styles.dTeamName, { color: activeColors.textBody }]} numberOfLines={2}>{selectedLog.awayTeam}</Text>
+                              </View>
                             </View>
+                          </View>
+
+                          <View style={styles.tkCut}>
+                            <View style={[styles.tkNotch, { left: -12, backgroundColor: activeColors.bgBody, borderColor: line }]} />
+                            {dashes(line)}
+                            <View style={[styles.tkNotch, { right: -12, backgroundColor: activeColors.bgBody, borderColor: line }]} />
+                          </View>
+
+                          <View style={styles.tkGrid}>
+                            {field('날짜', shortDate)}
+                            {field('함께', selectedLog.companion || '혼관')}
+                            {field('날씨', plain(selectedLog.weather) || '맑음')}
+                            {field('경기장', selectedLog.stadium || '-', true)}
+                            {field('별점', (
+                              <View style={styles.dStars} accessibilityLabel={`별점 ${selectedLog.rating}점`}>
+                                {Array.from({ length: 5 }).map((_, i) => (
+                                  <Ionicons key={i} name="star" size={16} color={i < selectedLog.rating ? Accent.orange : line} />
+                                ))}
+                              </View>
+                            ))}
+                            {referee && (
+                              <View style={[styles.tkField, styles.tkFieldFull]}>
+                                <Text style={[styles.tkLabel, { color: muted }]}>심판 판정</Text>
+                                <Text style={[styles.tkValue, { color: ink }]}>{selectedLog.refereeScore}점 · {plain(referee.text)}</Text>
+                              </View>
+                            )}
+                            {wornGoods.length > 0 && (
+                              <View style={[styles.tkField, styles.tkFieldFull]}>
+                                <Text style={[styles.tkLabel, { color: muted }]}>착용한 굿즈</Text>
+                                <Text style={[styles.tkValue, { color: ink }]}>{wornGoods.map((g) => g.name).join(', ')}</Text>
+                              </View>
+                            )}
                           </View>
                         </View>
 
-                        <View style={[styles.dReview, { borderTopColor: activeColors.borderColor }]}>
+                        <View style={styles.dReview}>
                           {selectedLog.review ? (
                             <Text style={[styles.dReviewText, { color: activeColors.textBody }]}>{selectedLog.review}</Text>
                           ) : (
-                            <Text style={[styles.dReviewEmpty, { color: activeColors.textMuted }]}>남긴 소감이 없어요.</Text>
+                            <TouchableOpacity
+                              style={[styles.tkWrite, { borderColor: line }]}
+                              onPress={() => { setSelectedLog(null); if (onEditLog) onEditLog(selectedLog); }}
+                              activeOpacity={0.7}
+                              accessibilityRole="button"
+                            >
+                              <Ionicons name="create-outline" size={16} color={muted} />
+                              <Text style={[styles.tkWriteText, { color: muted }]}>그날의 소감 남기기</Text>
+                            </TouchableOpacity>
                           )}
                         </View>
 
-                        <View style={[styles.dGroup, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
-                          {facts.map(([label, value], i) => (
-                            <View key={label} style={[styles.dRow, i > 0 && { borderTopWidth: 1, borderTopColor: activeColors.dividerColor }]}>
-                              <Text style={[styles.dRowLabel, { color: activeColors.textMuted }]}>{label}</Text>
-                              {typeof value === 'string'
-                                ? <Text style={[styles.dRowValue, { color: activeColors.textBody }]} numberOfLines={2}>{value}</Text>
-                                : value}
-                            </View>
-                          ))}
-                        </View>
-
                         {logExpenses.length > 0 && (
-                          <View style={[styles.dGroup, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
-                            <View style={styles.dRow}>
-                              <Text style={[styles.dGroupTitle, { color: activeColors.textBody }]}>이날 쓴 돈</Text>
-                              <Text style={[styles.dTotal, { color: ink }]}>{formatWon(totalSpent)}</Text>
-                            </View>
+                          <View style={[styles.rc, { backgroundColor: activeColors.bgCard, borderColor: line }]}>
+                            <Text style={[styles.rcTitle, { color: muted }]}>이날의 영수증</Text>
+                            {dashes(line)}
                             {logExpenses.map((e) => (
-                              <View key={e.id} style={[styles.dRow, { borderTopWidth: 1, borderTopColor: activeColors.dividerColor }]}>
-                                <Text style={[styles.dRowLabel, { color: activeColors.textMuted }]} numberOfLines={1}>
+                              <View key={e.id} style={styles.rcRow}>
+                                <Text style={[styles.rcLabel, { color: activeColors.textBody }]} numberOfLines={1}>
                                   {categoryLabel[e.category] || '기타'}{e.memo ? ` · ${e.memo}` : ''}
                                 </Text>
-                                <Text style={[styles.dRowValue, styles.dAmount, { color: activeColors.textBody }]}>{formatWon(e.amount)}</Text>
+                                <Text style={[styles.rcText, { color: activeColors.textBody }]}>{e.amount.toLocaleString('ko-KR')}</Text>
                               </View>
                             ))}
+                            {dashes(line)}
+                            <View style={styles.rcRow}>
+                              <Text style={[styles.rcLabel, styles.rcTotal, { color: ink }]}>합계</Text>
+                              <Text style={[styles.rcText, styles.rcTotal, { color: ink }]}>{formatWon(totalSpent)}</Text>
+                            </View>
                           </View>
                         )}
                       </>
@@ -907,16 +944,36 @@ const redesign = {
   filterApplyBtn: { borderRadius: 14, minHeight: 52 },
   filterResetBtn: { borderRadius: 14, minHeight: 52 },
   detailCard: { borderWidth: 1, borderRadius: 18, shadowOpacity: 0, elevation: 0 },
-  dMatch: { paddingTop: 8, paddingBottom: 20, gap: 16 },
+  tk: { borderWidth: 1, borderRadius: 18, overflow: 'hidden', marginTop: 4 },
+  tkTop: { padding: 18, paddingBottom: 16, gap: 14 },
+  tkHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  tkLeague: { fontSize: 13, fontWeight: '700' },
+  tkCut: { height: 20, justifyContent: 'center', paddingHorizontal: 14 },
+  tkNotch: { position: 'absolute', top: -2, width: 24, height: 24, borderRadius: 12, borderWidth: 1 },
+  tkDash: { fontSize: 12, letterSpacing: 1, lineHeight: 14 },
+  tkGrid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 18, paddingTop: 8, paddingBottom: 14 },
+  tkField: { width: '33.33%', paddingVertical: 8, paddingRight: 8, gap: 4 },
+  tkFieldWide: { width: '66.66%' },
+  tkFieldFull: { width: '100%' },
+  tkLabel: { fontSize: 12, fontWeight: '700' },
+  tkValue: { fontSize: 15, fontWeight: '800' },
+  tkWrite: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 48, borderWidth: 1, borderStyle: 'dashed', borderRadius: 14 },
+  tkWriteText: { fontSize: 14, fontWeight: '700' },
+  rc: { borderWidth: 1, borderRadius: 6, paddingHorizontal: 16, paddingVertical: 14, marginBottom: 12 },
+  rcTitle: { fontSize: 12, fontWeight: '700', textAlign: 'center', letterSpacing: 2, marginBottom: 4 },
+  rcLabel: { fontSize: 14, fontWeight: '600', flexShrink: 1 },
+  rcRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 6 },
+  rcText: { fontSize: 13, fontFamily: 'monospace', fontVariant: ['tabular-nums'] },
+  rcTotal: { fontSize: 15, fontWeight: '900' },
   dMeta: { fontSize: 13, fontWeight: '600', textAlign: 'center' },
-  dScoreRow: { flexDirection: 'row', alignItems: 'flex-start' },
+  dScoreRow: { flexDirection: 'row', alignItems: 'center' },
   dTeam: { flex: 1, alignItems: 'center', gap: 8 },
   dTeamName: { fontSize: 14, fontWeight: '800', textAlign: 'center' },
   dScoreCol: { alignItems: 'center', gap: 8, paddingHorizontal: 8 },
   dScore: { fontSize: 40, fontWeight: '900', letterSpacing: -1, fontVariant: ['tabular-nums'], lineHeight: 46 },
   dResult: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 },
   dResultText: { fontSize: 13, fontWeight: '800' },
-  dReview: { borderTopWidth: 1, paddingTop: 20, paddingBottom: 24, paddingHorizontal: 4 },
+  dReview: { paddingTop: 18, paddingBottom: 18, paddingHorizontal: 4 },
   dReviewText: { fontSize: 16, lineHeight: 26, fontWeight: '500' },
   dReviewEmpty: { fontSize: 14, fontWeight: '600' },
   dGroup: { borderWidth: 1, borderRadius: 18, paddingHorizontal: 16, marginBottom: 12 },
@@ -927,7 +984,8 @@ const redesign = {
   dGroupTitle: { fontSize: 15, fontWeight: '800' },
   dTotal: { fontSize: 17, fontWeight: '900', fontVariant: ['tabular-nums'] },
   dAmount: { fontVariant: ['tabular-nums'] },
-  detailPhotoCard: { borderRadius: 18, overflow: 'hidden' },
+  detailPhotoCard: { borderWidth: 1, borderBottomWidth: 0, borderRadius: 18, borderBottomLeftRadius: 0, borderBottomRightRadius: 0, overflow: 'hidden', marginBottom: 0, marginTop: 4, height: 200, elevation: 0, shadowOpacity: 0 },
+  tkAttached: { marginTop: 0, borderTopLeftRadius: 0, borderTopRightRadius: 0 },
   detailOutcomeBadge: { borderRadius: 6 },
   writeBtn: { borderRadius: 14, minHeight: 52 },
   photoCard: { borderWidth: 1, borderRadius: 18, overflow: 'hidden', marginBottom: 12 },
