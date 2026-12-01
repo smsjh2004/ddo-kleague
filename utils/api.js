@@ -239,7 +239,8 @@ export async function ensureFriendCode(userId) {
 
 export async function findProfileByFriendCode(code) {
   return safeCall('친구코드 검색', () =>
-    supabase.from('profiles').select('id, nickname, my_team, avatar_url, friend_code').eq('friend_code', code).maybeSingle()
+    // Strangers' profiles are not readable directly - only by exact code.
+    supabase.rpc('find_profile_by_friend_code', { p_code: code }).maybeSingle()
   );
 }
 
@@ -261,9 +262,13 @@ export async function sendFriendRequest(requesterId, addresseeId) {
       }
       return { data: reverse.data, error: null }; // already friends - no-op
     }
-    return supabase.from('friendships')
-      .upsert({ requester_id: requesterId, addressee_id: addresseeId, status: 'pending' })
+    // Plain insert: the requester has no right to rewrite an existing row.
+    const created = await supabase.from('friendships')
+      .insert({ requester_id: requesterId, addressee_id: addresseeId, status: 'pending' })
       .select();
+    // 23505: this request already exists - nothing to change.
+    if (created.error?.code === '23505') return { data: [], error: null };
+    return created;
   });
 }
 

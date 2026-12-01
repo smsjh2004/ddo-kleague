@@ -1,3 +1,5 @@
+-- HISTORY ONLY. Do not re-run: its friend policy is unsafe.
+-- Current rules: migration_friend_rls.sql / schema.sql.
 -- 친구 기능: 프로필별 친구코드 + 요청/수락 기반 친구 관계
 --
 -- HOW TO RUN: Supabase SQL Editor에 붙여넣고 실행 (schema.sql 이후에).
