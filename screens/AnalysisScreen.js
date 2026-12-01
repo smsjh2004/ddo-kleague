@@ -15,6 +15,7 @@ import ProgressRing from '../components/ui/ProgressRing';
 import { Accent } from '../constants/theme';
 import { webContentWidth } from '../constants/sharedStyles';
 import TeamBadge from '../components/TeamBadge';
+import RefereeMeter from '../components/ui/RefereeMeter';
 import { LEAGUE_TEAMS } from '../constants/TeamData';
 import { getTodayString } from '../utils/date';
 import { storage } from '../utils/storage';
@@ -320,10 +321,6 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
   const bestOf = (list) => list[0] || null;
   // Lowest win rate; with a tie, the one seen more often.
   const worstOf = (list) => (list.length > 1 ? [...list].sort((a, b) => a.winRate - b.winRate || b.total - a.total)[0] : null);
-  const alpha = (hex, a) => {
-    const n = parseInt(hex.slice(1), 16);
-    return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
-  };
   const visitedStadiums = new Set(filteredLogs.map((l) => l.stadium).filter(Boolean)).size;
 
   const renderConfigControls = (key) => (
@@ -671,14 +668,18 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
   const renderRefereeCard = () => {
     const refLogs = filteredLogs.filter((l) => l.refereeScore !== undefined && l.refereeScore !== null);
     const avgScore = refLogs.length > 0 ? Math.round(refLogs.reduce((acc, curr) => acc + curr.refereeScore, 0) / refLogs.length) : 0;
-    // Worst to best on one hue, so the bar reads as a scale.
+    // The meter is this card's one exception to the app palette: a warm-to-
+    // cool dial reads as a verdict at a glance.
     const zones = [
-      ['최악', 0.18, (v) => v <= 20],
-      ['답답', 0.35, (v) => v >= 21 && v <= 45],
-      ['무난', 0.55, (v) => v >= 46 && v <= 65],
-      ['만족', 0.78, (v) => v >= 66 && v <= 85],
-      ['최고', 1, (v) => v >= 86],
-    ].map(([label, a, test]) => ({ label, color: alpha(ink, a), count: refLogs.filter((l) => test(l.refereeScore)).length }));
+      ['최악', 0, 20, activeColors.brandRed],
+      ['답답', 20, 45, '#F79009'],
+      ['무난', 45, 65, '#98A2B3'],
+      ['만족', 65, 85, '#12B76A'],
+      ['최고', 85, 100, Accent.orange],
+    ].map(([label, from, to, color]) => ({
+      label, from, to, color,
+      count: refLogs.filter((l) => l.refereeScore >= (from === 0 ? 0 : from + 1) && l.refereeScore <= to).length,
+    }));
     const message = avgScore <= 20 ? '판정 불만이 컸어요'
       : avgScore <= 45 ? '답답한 판정이 많았어요'
       : avgScore <= 60 ? '무난한 판정이었어요'
@@ -691,24 +692,14 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
           <Text style={[styles.emptyText, { color: activeColors.textMuted }]}>심판 평가 기록이 없어요.</Text>
         ) : (
           <View style={styles.cardBody}>
-            <View style={styles.refScoreRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.refScoreLabel, { color: activeColors.textMuted }]}>평균 점수</Text>
-                <Text style={[styles.refMessage, { color: activeColors.textBody }]}>{message}</Text>
-              </View>
-              <Text style={[styles.refScore, { color: ink }]}>{avgScore}<Text style={[styles.refScoreMax, { color: activeColors.textMuted }]}> / 100</Text></Text>
-            </View>
-            <View style={[styles.refBar, { backgroundColor: activeColors.bgTag }]}>
-              {zones.filter((z) => z.count > 0).map((z) => <View key={z.label} style={{ flex: z.count, backgroundColor: z.color }} />)}
-            </View>
-            <View style={styles.refZones}>
-              {zones.map((z) => (
-                <View key={z.label} style={styles.refZone}>
-                  <View style={[styles.refDot, { backgroundColor: z.color }]} />
-                  <Text style={[styles.refZoneText, { color: activeColors.textMuted }]}>{z.label} {z.count}</Text>
-                </View>
-              ))}
-            </View>
+            <RefereeMeter
+              value={avgScore}
+              zones={zones}
+              ink={ink}
+              track={activeColors.bgTag}
+              muted={activeColors.textMuted}
+              message={message}
+            />
           </View>
         )}
       </View>
