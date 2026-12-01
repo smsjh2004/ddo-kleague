@@ -22,6 +22,7 @@ import {
   listGoods,
   listGoodsLogLinks,
   sendWrite,
+  removeAllPhotos,
   listFriends,
 } from './utils/api';
 import { withTimeout } from './utils/async';
@@ -29,6 +30,7 @@ import { USE_DUMMY_DATA, DUMMY_TEAM, PREVIEW_SCREEN } from './constants/devFlags
 import { buildDummyData } from './utils/dummyData';
 import { createEditLog, upsertById, removeWhere } from './utils/localEdits';
 import { createOutbox, applyOps } from './utils/outbox';
+import { keepLocalCopy, hasLocalPhoto } from './utils/photos';
 import { showAlert } from './utils/appAlert';
 import useAuthSession from './hooks/useAuthSession';
 import { getAchievements } from './utils/achievements';
@@ -175,6 +177,13 @@ export default function App() {
     const appState = AppState.addEventListener('change', (state) => {
       if (state === 'active') void queue.flush();
     });
+    async function backfill(rows, photosOf, toOp) {
+      const found = await Promise.all(rows.map((row) => hasLocalPhoto(photosOf(row))));
+      // A waiting edit is newer than the server row and uploads the photos itself.
+      const waiting = new Set(queue.pending().map((op) => op.id));
+      const ops = rows.filter((row, i) => found[i] && !waiting.has(row.id)).map(toOp);
+      if (!cancelled && ops.length > 0) await queue.push(...ops);
+    }
     async function hydrate() {
       const [cachedLogs, cachedExpenses] = await withTimeout(Promise.all([
         storage.getItem(`kleague_logs:${readyUserId}`, []),
@@ -203,6 +212,13 @@ export default function App() {
         // Whatever is still unsent stays on top of what the server returned.
         if (!cancelled && value !== null) {
           apply(applyOps(name, edits.replay(name, applyOps(name, shape(value), before)), queue.pending()));
+          // Photos saved before uploads existed are sent from the device that has them.
+          if (name === 'logs') {
+            await backfill(value, (log) => log.photos, (log) => ({ type: 'upsertLog', id: log.id, item: log }));
+          }
+          if (name === 'goods') {
+            await backfill(value, (g) => g.photo_url, (g) => ({ type: 'upsertGoods', id: g.id, item: { id: g.id, name: g.name, category: g.category, photoUrl: g.photo_url } }));
+          }
         }
       }));
     }
@@ -289,7 +305,9 @@ export default function App() {
     }
   };
 
-  const handleSaveLog = async (newLog, integratedExpenses = [], selectedGoodsIds = []) => {
+  const handleSaveLog = async (draft, integratedExpenses = [], selectedGoodsIds = []) => {
+    const photos = await Promise.all((draft.photos || []).map(keepLocalCopy));
+    const newLog = { ...draft, photos, photo: photos[0] || null };
     const exists = logs.some((l) => l.id === newLog.id);
     let nextLogs;
     if (exists) {
@@ -358,7 +376,8 @@ export default function App() {
   // linkedLogIds is only ever passed on create (as []) - editing an existing
   // goods item leaves its match links untouched, since those are now only
   // managed from the diary write flow (see handleSaveLog).
-  const handleSaveGoodsItem = async (goodsItem, linkedLogIds) => {
+  const handleSaveGoodsItem = async (draft, linkedLogIds) => {
+    const goodsItem = { ...draft, photoUrl: draft.photoUrl ? await keepLocalCopy(draft.photoUrl) : draft.photoUrl };
     editList('goods', setGoods, (rows) => rows.some((g) => g.id === goodsItem.id)
       ? rows.map((g) => (g.id === goodsItem.id ? { ...g, name: goodsItem.name, category: goodsItem.category, photo_url: goodsItem.photoUrl } : g))
       : [{ id: goodsItem.id, name: goodsItem.name, category: goodsItem.category, photo_url: goodsItem.photoUrl }, ...rows]);
@@ -427,6 +446,7 @@ export default function App() {
     setIsLoading(true);
     try {
       if (session) {
+        await withTimeout(removeAllPhotos(session.user.id)).catch((e) => console.warn('[withdraw] 사진 삭제 실패:', e.message));
         const purged = await withTimeout(deleteAccountRemote());
         if (!purged) await withTimeout(deleteProfileRemote(session.user.id));
       }

@@ -1,6 +1,8 @@
 import { supabase } from './supabaseClient';
 export { supabase } from './supabaseClient';
 import { USE_DUMMY_DATA } from '../constants/devFlags';
+import { storeAll, toStored } from './photoRefs';
+import { uploadPhoto, removeFolder, signPhotos } from './photos';
 
 async function safeCall(label, fn) {
   // Dummy mode (dev only) keeps sample data off the real account.
@@ -15,7 +17,7 @@ async function safeCall(label, fn) {
       console.warn(`[api] ${label} 실패:`, error.message);
       return null;
     }
-    return data;
+    return await signPhotos(data);
   } catch (err) {
     console.warn(`[api] ${label} 오류:`, err.message);
     return null;
@@ -33,17 +35,19 @@ export async function getProfileForSession(userId, signal) {
   if (!supabase) throw new Error('로그인 서버에 연결할 수 없습니다.');
   const { data, error } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle().abortSignal(signal);
   if (error) throw error;
-  return data;
+  return signPhotos(data);
 }
 
 export async function saveProfileForSession(userId, { nickname, myTeam, avatarUrl }) {
   if (!supabase) throw new Error('로그인 서버에 연결할 수 없습니다.');
+  // A failed avatar upload must not block saving the profile.
+  const { stored: [avatar] } = await storeAll([avatarUrl || null], (uri) => uploadPhoto(`${userId}/avatar`, uri));
   const { data, error } = await supabase.from('profiles').upsert({
-    id: userId, nickname, my_team: myTeam || null, avatar_url: avatarUrl || null,
+    id: userId, nickname, my_team: myTeam || null, avatar_url: avatar,
     updated_at: new Date().toISOString(),
   }).select().single();
   if (error) throw error;
-  return data;
+  return signPhotos(data);
 }
 
 export async function deleteProfileRemote(userId) {
@@ -69,7 +73,7 @@ export async function upsertProfile(deviceId, { nickname, myTeam, avatarUrl }) {
       id: deviceId,
       nickname,
       my_team: myTeam || null,
-      avatar_url: avatarUrl || null,
+      avatar_url: toStored(avatarUrl) || null,
       updated_at: new Date().toISOString(),
     })
   );
@@ -127,18 +131,40 @@ async function replaceLinks(column, id, rows) {
   if (rows.length > 0) await must(supabase.from('goods_logs').insert(rows));
 }
 
+async function writeLog(userId, log) {
+  const photos = log.photos && log.photos.length > 0 ? log.photos : (log.photo ? [log.photo] : []);
+  const { stored, error } = await storeAll(photos, (uri) => uploadPhoto(`${userId}/logs/${log.id}`, uri));
+  await must(supabase.from('diary_logs').upsert(logRow(userId, { ...log, photos: stored, photo: stored[0] || null })));
+  if (error) throw error;
+}
+
+async function writeGoods(userId, goods) {
+  const { stored: [photoUrl], error } = await storeAll([goods.photoUrl || null], (uri) => uploadPhoto(`${userId}/goods/${goods.id}`, uri));
+  await must(supabase.from('goods').upsert(goodsRow(userId, { ...goods, photoUrl })));
+  if (error) throw error;
+}
+
+// Leftover files are only wasted space, so cleanup never holds up the queue.
+const dropPhotos = (folder) => removeFolder(folder).catch((e) => console.warn('[photos] 정리 실패:', e.message));
+
+export const removeAllPhotos = (userId) => removeFolder(userId);
+
 export async function sendWrite(userId, op) {
   if (!supabase) throw new Error('Supabase가 설정되지 않았습니다.');
   // Signed out, a delete would "succeed" on zero rows and be lost.
   const { data } = await supabase.auth.getSession();
   if (data?.session?.user.id !== userId) throw new Error('로그인 세션이 없습니다.');
   switch (op.type) {
-    case 'upsertLog': return must(supabase.from('diary_logs').upsert(logRow(userId, op.item)));
-    case 'deleteLog': return must(supabase.from('diary_logs').delete().eq('id', op.id).eq('user_id', userId));
+    case 'upsertLog': return writeLog(userId, op.item);
+    case 'deleteLog':
+      await must(supabase.from('diary_logs').delete().eq('id', op.id).eq('user_id', userId));
+      return dropPhotos(`${userId}/logs/${op.id}`);
     case 'upsertExpense': return must(supabase.from('expenses').upsert(expenseRow(userId, op.item)));
     case 'deleteExpense': return must(supabase.from('expenses').delete().eq('id', op.id).eq('user_id', userId));
-    case 'upsertGoods': return must(supabase.from('goods').upsert(goodsRow(userId, op.item)));
-    case 'deleteGoods': return must(supabase.from('goods').delete().eq('id', op.id));
+    case 'upsertGoods': return writeGoods(userId, op.item);
+    case 'deleteGoods':
+      await must(supabase.from('goods').delete().eq('id', op.id));
+      return dropPhotos(`${userId}/goods/${op.id}`);
     case 'logLinks':
       return replaceLinks('diary_log_id', op.id, op.goodsIds.map((goodsId) => ({ goods_id: goodsId, diary_log_id: op.id })));
     case 'goodsLinks':
