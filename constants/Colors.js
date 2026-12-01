@@ -1,12 +1,12 @@
 import { hexToHsl, hslToHex } from '../utils/colorUtils';
 
 const DEFAULT_NAVY = '#001C48';
-const DEFAULT_RED = '#EE3224';
+const DEFAULT_RED = '#E02D1F';
 
 export const Colors = {
   light: {
     primary: '#001C48', // Navy
-    accent: '#EE3224',  // Red
+    accent: '#E02D1F',  // Red
     textMain: '#001C48',
     textBody: '#101828',
     textMuted: '#5B6578',
@@ -19,12 +19,12 @@ export const Colors = {
     borderColor: '#E4E7EC',
     dividerColor: 'rgba(0, 0, 0, 0.06)',
     brandNavy: '#001C48',
-    brandRed: '#EE3224',
+    brandRed: '#E02D1F',
     brandGrey: '#C6C8CA',
   },
   dark: {
     primary: '#FFFFFF', // High-contrast White
-    accent: '#EE3224',  // Red Accent
+    accent: '#E02D1F',  // Red Accent
     textMain: '#FFFFFF',
     textBody: '#F2F4F7',
     textMuted: '#98A2B3',
@@ -36,8 +36,8 @@ export const Colors = {
     bgTag: '#222833',
     borderColor: '#2A303B',
     dividerColor: 'rgba(255, 255, 255, 0.08)',
-    brandNavy: '#EE3224',
-    brandRed: '#EE3224',
+    brandNavy: '#E02D1F',
+    brandRed: '#E02D1F',
     brandGrey: '#C6C8CA',
   }
 };
