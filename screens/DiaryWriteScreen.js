@@ -720,7 +720,7 @@ export default function DiaryWriteScreen({
                                 </Text>
                               </TouchableOpacity>
                             )}
-                            <TouchableOpacity
+                            <TouchableOpacity accessibilityRole="button" accessibilityLabel={isOpen ? '접기' : '펼치기'}
                               onPress={() => setOpenSlotId(isOpen ? null : slot.id)}
                               style={{ padding: 6 }}
                               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -728,7 +728,7 @@ export default function DiaryWriteScreen({
                               <Ionicons name={isOpen ? 'chevron-up' : 'chevron-down'} size={16} color={activeColors.textMuted} />
                             </TouchableOpacity>
                           </View>
-                          <TouchableOpacity onPress={() => removeCompanionSlot(slot.id)} style={{ padding: 4 }}>
+                          <TouchableOpacity accessibilityRole="button" accessibilityLabel="삭제" onPress={() => removeCompanionSlot(slot.id)} style={{ padding: 4 }}>
                             <Ionicons name="close-circle" size={20} color={activeColors.textMuted} />
                           </TouchableOpacity>
                         </View>
@@ -843,7 +843,7 @@ export default function DiaryWriteScreen({
                         <Text style={{ fontSize: 12, fontWeight: '700', color: activeColors.textBody, maxWidth: 90 }} numberOfLines={1}>
                           {item.name}
                         </Text>
-                        <TouchableOpacity onPress={() => setSelectedGoodsIds((prev) => prev.filter((id) => id !== item.id))}>
+                        <TouchableOpacity accessibilityRole="button" accessibilityLabel="삭제" onPress={() => setSelectedGoodsIds((prev) => prev.filter((id) => id !== item.id))}>
                           <Ionicons name="close-circle" size={16} color={activeColors.textMuted} />
                         </TouchableOpacity>
                       </View>
@@ -884,7 +884,7 @@ export default function DiaryWriteScreen({
                 <View style={[styles.goodsPickerHeader, { backgroundColor: activeColors.bgApp, borderBottomColor: activeColors.borderColor }]}>
                   <View style={styles.goodsPickerHeaderBtn} />
                   <Text style={[styles.goodsPickerHeaderTitle, { color: activeColors.brandNavy }]}>굿즈 보관함</Text>
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="닫기"
                     onPress={() => setGoodsPickerVisible(false)}
                     style={styles.goodsPickerHeaderBtn}
                   >
@@ -1090,7 +1090,7 @@ export default function DiaryWriteScreen({
                     </View>
                   ))}
                   {photos.length < MAX_PHOTOS && (
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityRole="button" accessibilityLabel="사진 추가"
                       style={[styles.photoAddTile, { backgroundColor: activeColors.bgInput, borderColor: activeColors.borderColor }]}
                       onPress={addPhotoFromGallery}
                     >
@@ -1220,7 +1220,7 @@ export default function DiaryWriteScreen({
                             onChangeText={(t) => updateExpenseEntry(entry.id, 'memo', t)}
                           />
                           {entries.length > 1 ? (
-                            <TouchableOpacity
+                            <TouchableOpacity accessibilityRole="button" accessibilityLabel="삭제"
                               onPress={() => removeExpenseEntry(entry.id)}
                               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                               style={styles.integratedExpenseDeleteBtn}
@@ -1272,7 +1272,7 @@ export default function DiaryWriteScreen({
               <Text style={[styles.inputLabel, { color: activeColors.textBody, marginBottom: 12 }]}>직관 평점 별점 설정 *</Text>
               <View style={styles.starsRow}>
                 {[1, 2, 3, 4, 5].map((starVal) => (
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={`별점 ${starVal}점`}
                     key={starVal}
                     onPress={() => setRating(starVal)}
                     style={styles.starTouch}
@@ -1433,7 +1433,7 @@ export default function DiaryWriteScreen({
 
             {/* Picker Month Navigation */}
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 15, paddingHorizontal: 10 }}>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="이전"
                 onPress={() => {
                   const y = pickerCalendarDate.getFullYear();
                   const m = pickerCalendarDate.getMonth();
@@ -1446,7 +1446,7 @@ export default function DiaryWriteScreen({
               <Text style={{ fontSize: 15, fontWeight: '800', color: activeColors.textBody }}>
                 {pickerCalendarDate.getFullYear()}년 {(pickerCalendarDate.getMonth() + 1)}월
               </Text>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="다음"
                 onPress={() => {
                   const y = pickerCalendarDate.getFullYear();
                   const m = pickerCalendarDate.getMonth();

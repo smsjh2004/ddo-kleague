@@ -218,7 +218,7 @@ export default function MyPageScreen({
     const index = sectionOrder.indexOf(key);
     return (
       <View style={styles.reorderControls}>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="위로 이동"
           onPress={() => moveSection(key, 'up')}
           disabled={index === 0}
           style={styles.moveBtn}
@@ -226,7 +226,7 @@ export default function MyPageScreen({
         >
           <Ionicons name="chevron-up" size={16} color={index === 0 ? activeColors.borderColor : activeColors.textBody} />
         </TouchableOpacity>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="아래로 이동"
           onPress={() => moveSection(key, 'down')}
           disabled={index === sectionOrder.length - 1}
           style={styles.moveBtn}
@@ -293,14 +293,14 @@ export default function MyPageScreen({
               <Text style={styles.headerCardTitle}>마이페이지</Text>
             </View>
             <View style={styles.headerTopRight}>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="메뉴 순서 편집"
                 onPress={() => setEditMode(!editMode)}
                 style={[styles.headerIconBtn, editMode && { backgroundColor: '#F5B301' }]}
                 accessibilityLabel={editMode ? '순서 편집 끝내기' : '메뉴 순서 편집'}
               >
                 <Ionicons name="swap-vertical" size={18} color={editMode ? '#0B1F45' : '#ffffff'} />
               </TouchableOpacity>
-              <TouchableOpacity onPress={() => setSettingsVisible(true)} style={styles.headerIconBtn} accessibilityLabel="설정">
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="설정" onPress={() => setSettingsVisible(true)} style={styles.headerIconBtn} accessibilityLabel="설정">
                 <Ionicons name="settings-outline" size={18} color="#ffffff" />
               </TouchableOpacity>
             </View>
@@ -320,7 +320,7 @@ export default function MyPageScreen({
                   <Text style={styles.teamBadgeText} numberOfLines={1}>{teamShortLabel}</Text>
                 </View>
               )}
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="프로필 편집"
                 style={[styles.editAvatarBadge, { backgroundColor: '#ffffff', borderColor: activeColors.brandNavy }]}
                 onPress={() => setProfileEditVisible(true)}
                 hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}

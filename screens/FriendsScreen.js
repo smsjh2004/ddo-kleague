@@ -288,7 +288,7 @@ export default function FriendsScreen({
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
       <View style={[styles.header, { backgroundColor: activeColors.bgApp, borderBottomColor: activeColors.borderColor }]}>
-        <TouchableOpacity onPress={onBack} style={styles.headerBtn} activeOpacity={0.7}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로 가기" onPress={onBack} style={styles.headerBtn} activeOpacity={0.7}>
           <Ionicons name="arrow-back" size={22} color={activeColors.textBody} />
         </TouchableOpacity>
         <Text style={[styles.headerTitle, { color: isDark ? '#ffffff' : activeColors.brandNavy }]}>친구</Text>
@@ -385,7 +385,7 @@ export default function FriendsScreen({
                         <Image source={{ uri: photoList[safeIndex] }} style={styles.feedImage} />
                         {photoList.length > 1 && (
                           <>
-                            <TouchableOpacity
+                            <TouchableOpacity accessibilityRole="button" accessibilityLabel="이전"
                               style={[styles.feedPhotoNavBtn, styles.feedPhotoNavBtnLeft]}
                               onPress={(e) => {
                                 e.stopPropagation && e.stopPropagation();
@@ -398,7 +398,7 @@ export default function FriendsScreen({
                             >
                               <Ionicons name="chevron-back" size={16} color="#ffffff" />
                             </TouchableOpacity>
-                            <TouchableOpacity
+                            <TouchableOpacity accessibilityRole="button" accessibilityLabel="다음"
                               style={[styles.feedPhotoNavBtn, styles.feedPhotoNavBtnRight]}
                               onPress={(e) => {
                                 e.stopPropagation && e.stopPropagation();
@@ -549,14 +549,14 @@ export default function FriendsScreen({
                     {p.my_team || '응원 구단 미등록'}
                   </Text>
                 </View>
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="친구 요청 수락"
                   onPress={() => handleAcceptRequest(p)}
                   style={[styles.requestAcceptBtn, { backgroundColor: activeColors.brandRed }]}
                   activeOpacity={0.8}
                 >
                   <Ionicons name="checkmark" size={16} color="#ffffff" />
                 </TouchableOpacity>
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="친구 요청 거절"
                   onPress={() => handleRejectRequest(p)}
                   style={[styles.requestRejectBtn, { borderColor: activeColors.borderColor }]}
                   activeOpacity={0.8}
@@ -595,7 +595,7 @@ export default function FriendsScreen({
                   </Text>
                 </View>
               </TouchableOpacity>
-              <TouchableOpacity onPress={() => confirmRemove(f)} style={styles.removeBtn} activeOpacity={0.7}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="친구 삭제" onPress={() => confirmRemove(f)} style={styles.removeBtn} activeOpacity={0.7}>
                 <Ionicons name="person-remove-outline" size={17} color={activeColors.textMuted} />
               </TouchableOpacity>
             </View>

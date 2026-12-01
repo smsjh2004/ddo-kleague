@@ -91,7 +91,7 @@ export default function GoodsModal({
               {editingGoods ? '굿즈 수정' : '굿즈 등록'}
             </Text>
 
-            <TouchableOpacity onPress={pickPhoto} style={styles.photoTouch} activeOpacity={0.8}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="사진 선택" onPress={pickPhoto} style={styles.photoTouch} activeOpacity={0.8}>
               {photoUri ? (
                 <Image source={{ uri: photoUri }} style={styles.photo} />
               ) : (

@@ -25,7 +25,7 @@ export default function FriendLogDetailScreen({ theme = 'light', log, author, on
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
       <View style={[styles.header, { backgroundColor: activeColors.bgApp, borderBottomColor: activeColors.borderColor }]}>
-        <TouchableOpacity onPress={onBack} style={styles.headerBtn} activeOpacity={0.7}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로 가기" onPress={onBack} style={styles.headerBtn} activeOpacity={0.7}>
           <Ionicons name="arrow-back" size={22} color={activeColors.textBody} />
         </TouchableOpacity>
         <Text style={[styles.headerTitle, { color: isDark ? activeColors.brandRed : activeColors.brandNavy }]} numberOfLines={1}>
@@ -40,14 +40,14 @@ export default function FriendLogDetailScreen({ theme = 'light', log, author, on
             <Image source={{ uri: photoList[safeIndex] }} style={styles.photoImage} />
             {photoList.length > 1 && (
               <>
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="이전"
                   style={[styles.photoNavBtn, styles.photoNavBtnLeft]}
                   onPress={() => setPhotoIndex((prev) => (prev - 1 + photoList.length) % photoList.length)}
                   activeOpacity={0.7}
                 >
                   <Ionicons name="chevron-back" size={20} color="#ffffff" />
                 </TouchableOpacity>
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="다음"
                   style={[styles.photoNavBtn, styles.photoNavBtnRight]}
                   onPress={() => setPhotoIndex((prev) => (prev + 1) % photoList.length)}
                   activeOpacity={0.7}

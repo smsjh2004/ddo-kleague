@@ -339,7 +339,7 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
 
   const renderConfigControls = (key) => (
     <View style={styles.reorderControls}>
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="위로 이동"
         onPress={() => moveCard(key, 'up')}
         disabled={cardOrder.indexOf(key) === 0}
         style={styles.moveBtn}
@@ -347,7 +347,7 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
       >
         <Ionicons name="chevron-up" size={16} color={cardOrder.indexOf(key) === 0 ? activeColors.borderColor : activeColors.textBody} />
       </TouchableOpacity>
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="아래로 이동"
         onPress={() => moveCard(key, 'down')}
         disabled={cardOrder.indexOf(key) === cardOrder.length - 1}
         style={styles.moveBtn}
@@ -355,7 +355,7 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
       >
         <Ionicons name="chevron-down" size={16} color={cardOrder.indexOf(key) === cardOrder.length - 1 ? activeColors.borderColor : activeColors.textBody} />
       </TouchableOpacity>
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={hiddenCards.includes(key) ? '카드 보이기' : '카드 숨기기'}
         onPress={() => toggleCardHidden(key)}
         style={styles.moveBtn}
         hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
@@ -876,7 +876,7 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
               <Text style={[styles.modalTitle, { color: isDark ? '#ffffff' : activeColors.brandNavy }]}>
                 통계 구성
               </Text>
-              <TouchableOpacity onPress={() => setConfigVisible(false)} style={{ padding: 4 }}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="닫기" onPress={() => setConfigVisible(false)} style={{ padding: 4 }}>
                 <Ionicons name="close" size={24} color={activeColors.textBody} />
               </TouchableOpacity>
             </View>
@@ -933,7 +933,7 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
               <Text style={[styles.modalTitle, { color: isDark ? '#ffffff' : activeColors.brandNavy }]}>
                 상대 구단별 전적 (전체)
               </Text>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="닫기"
                 onPress={() => setOpponentModalVisible(false)}
                 style={{ padding: 4 }}
               >
@@ -1005,7 +1005,7 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
               <Text style={[styles.modalTitle, { color: isDark ? '#ffffff' : activeColors.brandNavy }]}>
                 직관 메이트 상성 (전체)
               </Text>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="닫기"
                 onPress={() => setCompanionModalVisible(false)}
                 style={{ padding: 4 }}
               >
@@ -1049,7 +1049,7 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
               <Text style={[styles.modalTitle, { color: isDark ? '#ffffff' : activeColors.brandNavy }]}>
                 경기장별 승률 (전체)
               </Text>
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="닫기"
                 onPress={() => setStadiumModalVisible(false)}
                 style={{ padding: 4 }}
               >

@@ -65,11 +65,11 @@ export default function GoodsScreen({
       ) : (
         <>
           <View style={[styles.header, { backgroundColor: activeColors.bgApp, borderBottomColor: activeColors.borderColor }]}>
-            <TouchableOpacity onPress={onBack} style={styles.headerBtn} activeOpacity={0.7}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로 가기" onPress={onBack} style={styles.headerBtn} activeOpacity={0.7}>
               <Ionicons name="arrow-back" size={22} color={activeColors.textBody} />
             </TouchableOpacity>
             <Text style={[styles.headerTitle, { color: isDark ? '#ffffff' : activeColors.brandNavy }]}>굿즈 보관함</Text>
-            <TouchableOpacity onPress={openNew} style={styles.headerBtn} activeOpacity={0.7}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="굿즈 추가" onPress={openNew} style={styles.headerBtn} activeOpacity={0.7}>
               <Ionicons name="add" size={24} color={activeColors.textBody} />
             </TouchableOpacity>
           </View>

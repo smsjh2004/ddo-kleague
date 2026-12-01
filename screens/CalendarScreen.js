@@ -567,7 +567,7 @@ export default function CalendarScreen({
                   <Text style={[styles.sheetHeaderText, { color: activeColors.textMuted }]}>
                     {activeMatch.league}리그 · {Number(activeMatch.date.substring(5, 7))}월 {Number(activeMatch.date.substring(8))}일 {activeMatch.time}
                   </Text>
-                  <TouchableOpacity onPress={() => setSheetVisible(false)} style={[styles.sheetCloseBtn, { backgroundColor: activeColors.bgTag }]} accessibilityLabel="닫기">
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="닫기" onPress={() => setSheetVisible(false)} style={[styles.sheetCloseBtn, { backgroundColor: activeColors.bgTag }]} accessibilityLabel="닫기">
                     <Ionicons name="close" size={18} color={activeColors.textBody} />
                   </TouchableOpacity>
                 </View>

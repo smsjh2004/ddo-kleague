@@ -108,7 +108,7 @@ export default function ProfileEditScreen({
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
       <View style={[styles.header, { backgroundColor: activeColors.bgApp, borderBottomColor: activeColors.borderColor }]}>
-        <TouchableOpacity onPress={onBack} style={styles.headerBtn} activeOpacity={0.7}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로 가기" onPress={onBack} style={styles.headerBtn} activeOpacity={0.7}>
           <Ionicons name="arrow-back" size={22} color={activeColors.textBody} />
         </TouchableOpacity>
         <Text style={[styles.headerTitle, { color: isDark ? '#ffffff' : activeColors.brandNavy }]}>프로필 수정</Text>
@@ -118,7 +118,7 @@ export default function ProfileEditScreen({
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContainer} keyboardShouldPersistTaps="handled">
-        <TouchableOpacity onPress={pickAvatar} activeOpacity={0.8} style={styles.avatarTouch}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="사진 선택" onPress={pickAvatar} activeOpacity={0.8} style={styles.avatarTouch}>
           {avatarUri ? (
             <Image source={{ uri: avatarUri }} style={styles.avatarImage} />
           ) : (

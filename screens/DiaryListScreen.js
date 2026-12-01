@@ -180,7 +180,7 @@ export default function DiaryListScreen({
     <SafeAreaView style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
       {/* List Header Filter bar */}
       <View style={[styles.filterBar, { backgroundColor: activeColors.bgApp, borderBottomColor: activeColors.borderColor }]}>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="필터"
           style={styles.iconOnlyBtn}
           onPress={openFilterModal}
           activeOpacity={0.7}
@@ -311,7 +311,7 @@ export default function DiaryListScreen({
                           <Image source={{ uri: photoList[safeIndex] }} style={styles.feedImage} />
                           {photoList.length > 1 && (
                             <>
-                              <TouchableOpacity
+                              <TouchableOpacity accessibilityRole="button" accessibilityLabel="이전"
                                 style={[styles.feedPhotoNavBtn, styles.feedPhotoNavBtnLeft]}
                                 onPress={(e) => {
                                   // Stop the press from bubbling to the card's onPress (RN Web
@@ -328,7 +328,7 @@ export default function DiaryListScreen({
                               >
                                 <Ionicons name="chevron-back" size={16} color="#ffffff" />
                               </TouchableOpacity>
-                              <TouchableOpacity
+                              <TouchableOpacity accessibilityRole="button" accessibilityLabel="다음"
                                 style={[styles.feedPhotoNavBtn, styles.feedPhotoNavBtnRight]}
                                 onPress={(e) => {
                                   e.stopPropagation && e.stopPropagation();
@@ -676,7 +676,7 @@ export default function DiaryListScreen({
               <View style={{ flex: 1 }}>
                 {/* Header Row */}
                 <View style={[styles.detailHeader, { backgroundColor: activeColors.bgApp, borderBottomColor: activeColors.borderColor }]}>
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로 가기"
                     onPress={() => setSelectedLog(null)}
                     style={styles.detailHeaderBtn}
                     activeOpacity={0.7}
@@ -684,7 +684,7 @@ export default function DiaryListScreen({
                     <Ionicons name="arrow-back" size={22} color={activeColors.textBody} />
                   </TouchableOpacity>
                   <Text style={[styles.detailHeaderTitle, { color: isDark ? activeColors.brandRed : activeColors.brandNavy }]}>직관일지 상세</Text>
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="더보기"
                     onPress={() => setMenuVisible(!menuVisible)}
                     style={styles.detailHeaderBtn}
                     activeOpacity={0.7}
@@ -737,14 +737,14 @@ export default function DiaryListScreen({
                         <Image source={{ uri: photoList[safeIndex] }} style={styles.detailCardImage} />
                         {photoList.length > 1 && (
                           <>
-                            <TouchableOpacity
+                            <TouchableOpacity accessibilityRole="button" accessibilityLabel="이전"
                               style={[styles.photoNavBtn, styles.photoNavBtnLeft]}
                               onPress={() => setPhotoIndex((prev) => (prev - 1 + photoList.length) % photoList.length)}
                               activeOpacity={0.7}
                             >
                               <Ionicons name="chevron-back" size={20} color="#ffffff" />
                             </TouchableOpacity>
-                            <TouchableOpacity
+                            <TouchableOpacity accessibilityRole="button" accessibilityLabel="다음"
                               style={[styles.photoNavBtn, styles.photoNavBtnRight]}
                               onPress={() => setPhotoIndex((prev) => (prev + 1) % photoList.length)}
                               activeOpacity={0.7}
@@ -941,7 +941,7 @@ export default function DiaryListScreen({
         </View>
       </Modal>
       {/* Floating Action Button for writing new log */}
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="일지 쓰기"
         style={[
           styles.fabBtn,
           {

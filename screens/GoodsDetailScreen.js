@@ -53,13 +53,13 @@ export default function GoodsDetailScreen({
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
       <View style={[styles.header, { backgroundColor: activeColors.bgApp, borderBottomColor: activeColors.borderColor }]}>
-        <TouchableOpacity onPress={onBack} style={styles.headerBtn} activeOpacity={0.7}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로 가기" onPress={onBack} style={styles.headerBtn} activeOpacity={0.7}>
           <Ionicons name="arrow-back" size={22} color={activeColors.textBody} />
         </TouchableOpacity>
         <Text style={[styles.headerTitle, { color: isDark ? '#ffffff' : activeColors.brandNavy }]} numberOfLines={1}>
           굿즈 상세
         </Text>
-        <TouchableOpacity onPress={openMoreMenu} style={styles.headerBtn} activeOpacity={0.7}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="더보기" onPress={openMoreMenu} style={styles.headerBtn} activeOpacity={0.7}>
           <Ionicons name="ellipsis-horizontal" size={20} color={activeColors.textBody} />
         </TouchableOpacity>
       </View>

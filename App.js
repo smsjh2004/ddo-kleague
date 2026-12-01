@@ -590,7 +590,7 @@ export default function App() {
             {getTabTitle()}
           </Text>
           <View style={styles.headerRight}>
-            <TouchableOpacity onPress={toggleTheme} style={styles.themeToggle}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={theme === 'dark' ? '라이트 모드로 전환' : '다크 모드로 전환'} onPress={toggleTheme} style={styles.themeToggle}>
               <Ionicons
                 name={theme === 'dark' ? 'sunny' : 'moon'}
                 size={18}

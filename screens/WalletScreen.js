@@ -491,6 +491,8 @@ export default function WalletScreen({
                                 style={styles.mPointCol}
                                 activeOpacity={hasAmount ? 0.6 : 1}
                                 disabled={!hasAmount}
+                                accessibilityRole="button"
+                                accessibilityLabel={`${d.month}월 지출 ${formatWon(d.amount)}`}
                                 onPress={() => setTappedMonth((prev) => (prev === d.month ? null : d.month))}
                               >
                                 {/* Amount is hidden until tapped - no always-on label above the point. */}

@@ -239,7 +239,7 @@ export default function OnboardingScreen({ theme = 'light', onComplete, defaultA
           <View style={styles.stepWrapper}>
             {/* Profile Photo Picker */}
             <View style={[styles.section, styles.avatarSection]}>
-              <TouchableOpacity onPress={pickAvatar} activeOpacity={0.8} style={styles.avatarTouch}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="사진 선택" onPress={pickAvatar} activeOpacity={0.8} style={styles.avatarTouch}>
                 {avatarUri ? (
                   <Image source={{ uri: avatarUri }} style={styles.avatarImage} />
                 ) : (
