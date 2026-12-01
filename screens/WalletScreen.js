@@ -19,7 +19,6 @@ import { getTodayString } from '../utils/date';
 import { formatWon, formatWonShort } from '../utils/format';
 import useSwipeDismissModal from '../hooks/useSwipeDismissModal';
 import { showAlert } from '../utils/appAlert';
-import AdBanner from '../components/AdBanner';
 import { Ionicons } from '@expo/vector-icons';
 import { restyle } from '../utils/restyle';
 
@@ -311,7 +310,6 @@ export default function WalletScreen({
         </TouchableOpacity>
       </View>
 
-      <AdBanner hidden={isAdFree} />
 
       <ScrollView contentContainerStyle={styles.scrollContainer}>
 

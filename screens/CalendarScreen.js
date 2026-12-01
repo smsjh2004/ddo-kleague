@@ -18,7 +18,6 @@ import { webContentWidth } from '../constants/sharedStyles';
 import TeamBadge from '../components/TeamBadge';
 import { getTodayString, buildMonthGrid } from '../utils/date';
 import useSwipeDismissModal from '../hooks/useSwipeDismissModal';
-import AdBanner from '../components/AdBanner';
 import { Ionicons } from '@expo/vector-icons';
 import FadeInUp from '../components/ui/FadeInUp';
 import { Gold, Radius, statusColors } from '../constants/theme';
@@ -362,7 +361,6 @@ export default function CalendarScreen({
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
-      <AdBanner hidden={isAdFree} />
       <ScrollView contentContainerStyle={styles.scrollContainer}>
 
         <View style={styles.monthHeader}>

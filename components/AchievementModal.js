@@ -77,7 +77,7 @@ export default function AchievementModal() {
             {current.description ? <Text style={styles.description}>{current.description}</Text> : null}
           </Animated.View>
 
-          <PressableScale onPress={dismiss} style={styles.button}>
+          <PressableScale onPress={dismiss} containerStyle={styles.buttonWrap} style={styles.button}>
             <Text style={styles.buttonText}>{queue.length > 1 ? `다음 (${queue.length - 1}개 더)` : '확인'}</Text>
           </PressableScale>
         </View>
@@ -96,6 +96,7 @@ const styles = StyleSheet.create({
   eyebrow: { color: '#F5B301', fontSize: 13, fontWeight: '800', marginBottom: 6 },
   label: { color: '#FFFFFF', fontSize: 24, fontWeight: '900', textAlign: 'center' },
   description: { color: '#C7D2E5', fontSize: 13, fontWeight: '600', textAlign: 'center', marginTop: 8, lineHeight: 19 },
-  button: { marginTop: 24, alignSelf: 'stretch', height: 52, borderRadius: Radius.md, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  buttonWrap: { marginTop: 24, alignSelf: 'stretch' },
+  button: { height: 52, borderRadius: Radius.md, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   buttonText: { color: '#0B1F45', fontSize: 15, fontWeight: '900' },
 });

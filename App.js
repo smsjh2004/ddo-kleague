@@ -721,6 +721,7 @@ export default function App() {
       </View>
 
       {/* Premium Bottom Tab Navigation Bar (hidden while writing a diary entry so the wizard flow gets full-screen focus) */}
+      {!isWriting && ['schedule', 'record', 'wallet', 'mypage'].includes(activeTab) && <AdBanner hidden={isAdFree} />}
       {!isWriting && <TabBar active={activeTab} onChange={setActiveTab} theme={theme} />}
       <AppAlertHost theme={theme} />
       <AchievementModal theme={theme} />

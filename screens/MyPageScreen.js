@@ -15,7 +15,6 @@ import { storage } from '../utils/storage';
 import { getBingoGrid, getStampedStadiumKeys } from '../constants/stadiumBingo';
 import { getAchievementTitle, getAchievements } from '../utils/achievements';
 import useDragReorder from '../hooks/useDragReorder';
-import AdBanner from '../components/AdBanner';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import SettingsScreen from './SettingsScreen';
 import ProfileEditScreen from './ProfileEditScreen';
@@ -284,7 +283,6 @@ export default function MyPageScreen({
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
-      <AdBanner hidden={isAdFree} />
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         {/* Profile Header Card */}
         <View style={[styles.headerCard, { backgroundColor: isDark ? '#171B22' : activeColors.brandNavy, borderColor: isDark ? activeColors.borderColor : 'transparent' }]}>

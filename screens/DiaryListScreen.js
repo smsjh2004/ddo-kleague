@@ -24,7 +24,6 @@ import { formatWon } from '../utils/format';
 import { storage } from '../utils/storage';
 import useSwipeDismissModal from '../hooks/useSwipeDismissModal';
 import { showAlert } from '../utils/appAlert';
-import AdBanner from '../components/AdBanner';
 import { Ionicons } from '@expo/vector-icons';
 import FadeInUp from '../components/ui/FadeInUp';
 import PressableScale from '../components/ui/PressableScale';
@@ -206,7 +205,6 @@ export default function DiaryListScreen({
         </TouchableOpacity>
       </View>
 
-      <AdBanner hidden={isAdFree} />
 
       {/* Virtualized: a season of diaries should not all be laid out at once. */}
       <FlatList
