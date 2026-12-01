@@ -715,6 +715,7 @@ export default function App() {
             isAdFree={isAdFree}
             userId={session?.user?.id}
             pendingFriendCode={pendingFriendCode}
+            friendCount={friends.length}
             onConsumeFriendCode={() => setPendingFriendCode(null)}
           />
         )}

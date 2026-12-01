@@ -13,7 +13,7 @@ import { Colors } from '../constants/Colors';
 import useBack from '../hooks/useBack';
 import { storage } from '../utils/storage';
 import { getBingoGrid, getStampedStadiumKeys } from '../constants/stadiumBingo';
-import { getAchievementTitle, getAchievements } from '../utils/achievements';
+import { getAchievementTitle, getAchievements, calculateOutcome } from '../utils/achievements';
 import useDragReorder from '../hooks/useDragReorder';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import SettingsScreen from './SettingsScreen';
@@ -26,17 +26,7 @@ import { restyle } from '../utils/restyle';
 
 const DEFAULT_SECTION_ORDER = ['achievements', 'friends', 'goods', 'bingo'];
 const SECTION_ORDER_KEY = 'kleague_mypage_section_order';
-const TILE_ROW_HEIGHT = 82; // tile height + marginBottom, used to convert drag distance into swaps
-
-// "울산 HD FC" -> "울산", "FC 서울" -> "서울", "제주 SK FC" -> "제주" etc,
-// so the avatar corner badge can show a short team name instead of the league.
-function getTeamShortLabel(teamName) {
-  if (!teamName) return '';
-  let name = teamName.trim();
-  if (name.startsWith('FC ')) name = name.slice(3);
-  name = name.replace(/\s*(HD|SK)?\s*FC\s*\d*$/, '').trim();
-  return name.slice(0, 2);
-}
+const TILE_ROW_HEIGHT = 88; // tile height + marginBottom, used to convert drag distance into swaps
 
 export default function MyPageScreen({
   theme = 'light',
@@ -63,6 +53,7 @@ export default function MyPageScreen({
   userId,
   pendingFriendCode,
   onConsumeFriendCode,
+  friendCount = 0,
 }) {
   const activeColors = Colors[theme];
   const isDark = theme === 'dark';
@@ -121,7 +112,19 @@ export default function MyPageScreen({
     () => getStampedStadiumKeys(logs, getBingoGrid('k2', myTeam, 0)).size,
     [logs, myTeam]
   );
-  const teamShortLabel = getTeamShortLabel(myTeam);
+  const record = useMemo(() => {
+    let wins = 0; let draws = 0; let losses = 0;
+    const stadiums = new Set();
+    logs.forEach((log) => {
+      const o = calculateOutcome(log, myTeam);
+      if (o === '승') wins++; else if (o === '무') draws++; else if (o === '패') losses++;
+      const st = (log.stadium || '').trim();
+      if (st) stadiums.add(st);
+    });
+    const total = logs.length;
+    return { total, wins, draws, losses, rate: total ? Math.round((wins / total) * 100) : 0, stadiums: stadiums.size };
+  }, [logs, myTeam]);
+  const ink = isDark ? '#F2F4F7' : activeColors.brandNavy;
 
   useBack(settingsVisible || profileEditVisible || !!activeSubScreen, () => {
     if (settingsVisible) setSettingsVisible(false);
@@ -237,7 +240,7 @@ export default function MyPageScreen({
     );
   };
 
-  const renderTile = (key, icon, label, subtitle) => (
+  const renderTile = (key, icon, label, subtitle, progress) => (
     <Animated.View
       key={key}
       style={[
@@ -260,13 +263,20 @@ export default function MyPageScreen({
         onPress={() => setActiveSubScreen(key)}
         activeOpacity={0.7}
         disabled={editMode}
+        accessibilityRole="button"
+        accessibilityLabel={`${label}, ${subtitle}`}
       >
         <View style={[styles.tileEmojiWrap, { backgroundColor: activeColors.bgTag }]}>
-          <Ionicons name={icon} size={22} color={isDark ? '#F2F4F7' : activeColors.brandNavy} />
+          <Ionicons name={icon} size={22} color={ink} />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.tileTitle, { color: isDark ? '#ffffff' : activeColors.brandNavy }]}>{label}</Text>
-          <Text style={[styles.tileSubtitle, { color: activeColors.textMuted }]}>{subtitle}</Text>
+          <Text style={[styles.tileTitle, { color: ink }]}>{label}</Text>
+          <Text style={[styles.tileSubtitle, { color: activeColors.textMuted }]} numberOfLines={1}>{subtitle}</Text>
+          {progress != null && (
+            <View style={[styles.tileBar, { backgroundColor: activeColors.bgTag }]}>
+              <View style={[styles.tileBarFill, { width: `${Math.round(progress * 100)}%`, backgroundColor: ink }]} />
+            </View>
+          )}
         </View>
         {!editMode && <Ionicons name="chevron-forward" size={18} color={activeColors.textMuted} />}
       </TouchableOpacity>
@@ -275,10 +285,11 @@ export default function MyPageScreen({
   );
 
   const SECTION_RENDERERS = {
-    achievements: () => renderTile('achievements', 'ribbon-outline', '업적', `${unlockedCount} / ${achievements.length} 달성`),
-    friends: () => renderTile('friends', 'people-outline', '친구', '친구 코드로 추가'),
-    goods: () => renderTile('goods', 'shirt-outline', '굿즈 보관함', `${goods.length}개`),
-    bingo: () => renderTile('bingo', 'location-outline', '원정 구장 도장깨기', `K리그1 ${k1Stamped}/9 · K리그2 ${k2Stamped}/16`),
+    achievements: () => renderTile('achievements', 'ribbon-outline', '업적', `${unlockedCount} / ${achievements.length} 달성`,
+      achievements.length ? unlockedCount / achievements.length : 0),
+    friends: () => renderTile('friends', 'people-outline', '친구', friendCount > 0 ? `친구 ${friendCount}명` : '친구 코드로 추가해 보세요'),
+    goods: () => renderTile('goods', 'shirt-outline', '굿즈 보관함', goods.length > 0 ? `${goods.length}개 보관 중` : '유니폼, 머플러를 모아 보세요'),
+    bingo: () => renderTile('bingo', 'location-outline', '원정 구장 도장깨기', `K리그1 ${k1Stamped}/9 · K리그2 ${k2Stamped}/16`, (k1Stamped + k2Stamped) / 25),
   };
 
   return (
@@ -291,58 +302,58 @@ export default function MyPageScreen({
               <Text style={styles.headerCardTitle}>마이페이지</Text>
             </View>
             <View style={styles.headerTopRight}>
-              <TouchableOpacity accessibilityRole="button" hitSlop={6} accessibilityLabel="메뉴 순서 편집"
+              <TouchableOpacity accessibilityRole="button" hitSlop={6}
                 onPress={() => setEditMode(!editMode)}
                 style={[styles.headerIconBtn, editMode && { backgroundColor: '#F5B301' }]}
                 accessibilityLabel={editMode ? '순서 편집 끝내기' : '메뉴 순서 편집'}
               >
                 <Ionicons name="swap-vertical" size={18} color={editMode ? '#0B1F45' : '#ffffff'} />
               </TouchableOpacity>
-              <TouchableOpacity accessibilityRole="button" hitSlop={6} accessibilityLabel="설정" onPress={() => setSettingsVisible(true)} style={styles.headerIconBtn} accessibilityLabel="설정">
+              <TouchableOpacity accessibilityRole="button" hitSlop={6} onPress={() => setSettingsVisible(true)} style={styles.headerIconBtn} accessibilityLabel="설정">
                 <Ionicons name="settings-outline" size={18} color="#ffffff" />
               </TouchableOpacity>
             </View>
           </View>
 
-          <View style={styles.profileRow}>
-            <View style={styles.avatarWrap}>
-              {avatarUrl ? (
-                <Image source={{ uri: avatarUrl }} style={[styles.avatarImg, { borderColor: isDark ? '#001C48' : '#EE3224' }]} />
-              ) : (
-                <View style={[styles.avatarImg, styles.avatarPlaceholder, { borderColor: isDark ? '#001C48' : '#EE3224' }]}>
-                  <Ionicons name="person" size={30} color="rgba(255,255,255,0.5)" />
-                </View>
-              )}
-              {teamShortLabel !== '' && (
-                <View style={[styles.teamBadge, { backgroundColor: activeColors.brandRed }]}>
-                  <Text style={styles.teamBadgeText} numberOfLines={1}>{teamShortLabel}</Text>
-                </View>
-              )}
-              <TouchableOpacity accessibilityRole="button" hitSlop={14} accessibilityLabel="프로필 편집"
-                style={[styles.editAvatarBadge, { backgroundColor: '#ffffff', borderColor: activeColors.brandNavy }]}
-                onPress={() => setProfileEditVisible(true)}
-                hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-              >
-                <Ionicons name="pencil" size={11} color={activeColors.brandNavy} />
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.profileInfoCol}>
-              <View style={styles.nicknameRow}>
-                <Text style={styles.nicknameText} numberOfLines={1}>{nickname}</Text>
-                {myTeam ? (
-                  <View style={styles.teamPill}>
-                    <Text style={styles.teamPillText} numberOfLines={1}>{myTeam.replace(' FC', '')} 팬</Text>
-                  </View>
-                ) : null}
+          <TouchableOpacity
+            style={styles.profileRow}
+            onPress={() => setProfileEditVisible(true)}
+            activeOpacity={0.75}
+            accessibilityRole="button"
+            accessibilityLabel={`${nickname}, 프로필 편집`}
+          >
+            {avatarUrl ? (
+              <Image source={{ uri: avatarUrl }} style={styles.avatarImg} />
+            ) : (
+              <View style={[styles.avatarImg, styles.avatarPlaceholder]}>
+                <Ionicons name="person" size={28} color="rgba(255,255,255,0.55)" />
               </View>
-              <View style={[styles.titlePill, { backgroundColor: 'rgba(255,255,255,0.15)' }]}>
+            )}
+            <View style={styles.profileInfoCol}>
+              <Text style={styles.nicknameText} numberOfLines={1}>{nickname}</Text>
+              {myTeam ? <Text style={styles.teamLine} numberOfLines={1}>{myTeam} 팬</Text> : null}
+              <View style={styles.titlePill}>
                 <Ionicons name="trophy-outline" size={13} color="#F5B301" />
                 <Text style={styles.titlePillText} numberOfLines={1}>{title.text}</Text>
               </View>
             </View>
-          </View>
+            <Ionicons name="chevron-forward" size={18} color="rgba(255,255,255,0.6)" />
+          </TouchableOpacity>
 
+          <View style={styles.statRow}>
+            <View style={styles.statCell}>
+              <Text style={styles.statValue}>{record.total}<Text style={styles.statUnit}>경기</Text></Text>
+              <Text style={styles.statLabel}>직관</Text>
+            </View>
+            <View style={[styles.statCell, styles.statCellDivider]}>
+              <Text style={styles.statValue}>{record.rate}<Text style={styles.statUnit}>%</Text></Text>
+              <Text style={styles.statLabel}>{record.wins}승 {record.draws}무 {record.losses}패</Text>
+            </View>
+            <View style={[styles.statCell, styles.statCellDivider]}>
+              <Text style={styles.statValue}>{record.stadiums}<Text style={styles.statUnit}>곳</Text></Text>
+              <Text style={styles.statLabel}>다녀온 구장</Text>
+            </View>
+          </View>
         </View>
 
         {editMode && (
@@ -359,22 +370,30 @@ export default function MyPageScreen({
 
 const redesign = {
   scrollContainer: { padding: 16, paddingBottom: 40 },
-  headerCard: { borderRadius: 20 },
-  tile: { borderWidth: 1, borderRadius: 18, shadowOpacity: 0, elevation: 0 },
-  teamPill: { borderRadius: 999 },
+  headerCard: { borderRadius: 20 },
   titlePill: { borderRadius: 999 },
   headerCard: { borderRadius: 22, borderWidth: 1, padding: 18 },
   headerCardTitle: { fontSize: 15, fontWeight: '800', color: '#FFFFFF' },
   headerTopRight: { flexDirection: 'row', gap: 8 },
-  headerIconBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
-  titlePill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 5 },
+  headerIconBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
+  titlePill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 5, marginTop: 8, backgroundColor: 'rgba(255,255,255,0.12)' },
   titlePillText: { color: '#F5B301', fontSize: 12, fontWeight: '800' },
   statRow: { flexDirection: 'row', marginTop: 18, paddingTop: 14, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.14)' },
   statCell: { flex: 1, alignItems: 'center', gap: 2 },
   statCellDivider: { borderLeftWidth: 1, borderLeftColor: 'rgba(255,255,255,0.14)' },
-  statValue: { color: '#FFFFFF', fontSize: 18, fontWeight: '900' },
+  statValue: { color: '#FFFFFF', fontSize: 22, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  statUnit: { fontSize: 13, fontWeight: '700', color: '#C7D2E5' },
   statLabel: { color: '#C7D2E5', fontSize: 11, fontWeight: '600' },
   tileEmojiWrap: { width: 44, height: 44, borderRadius: 14 },
+  tile: { borderWidth: 1, borderRadius: 18, shadowOpacity: 0, elevation: 0, height: 78, marginBottom: 10 },
+  tileBar: { height: 4, borderRadius: 2, marginTop: 8, overflow: 'hidden' },
+  tileBarFill: { height: 4, borderRadius: 2 },
+  profileRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 4 },
+  avatarImg: { width: 64, height: 64, borderRadius: 32, borderWidth: 2, borderColor: 'rgba(255,255,255,0.35)' },
+  profileInfoCol: { flex: 1 },
+  nicknameText: { color: '#FFFFFF', fontSize: 20, fontWeight: '900' },
+  teamLine: { color: '#C7D2E5', fontSize: 13, fontWeight: '700', marginTop: 2 },
+  headerTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
   tileTitle: { fontSize: 15, fontWeight: '800' },
   tileSubtitle: { fontSize: 12, fontWeight: '600', marginTop: 2 },
 };
@@ -414,12 +433,7 @@ const baseStyles = {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-  },
-  avatarWrap: {
-    width: 64,
-    height: 64,
-    position: 'relative',
-  },
+  },
   avatarImg: {
     width: 64,
     height: 64,
@@ -431,60 +445,17 @@ const baseStyles = {
     backgroundColor: 'rgba(255,255,255,0.1)',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  teamBadge: {
-    position: 'absolute',
-    bottom: -2,
-    left: -4,
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-    borderRadius: 4,
-    borderWidth: 1.5,
-    borderColor: '#001C48',
-    maxWidth: 40,
-  },
-  teamBadgeText: {
-    color: '#ffffff',
-    fontSize: 8.5,
-    fontWeight: '900',
-  },
-  editAvatarBadge: {
-    position: 'absolute',
-    top: -2,
-    right: -4,
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  },
   profileInfoCol: {
     flex: 1,
     gap: 6,
-  },
-  nicknameRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
+  },
   nicknameText: {
     color: '#ffffff',
     fontSize: 17,
     fontWeight: '900',
     flexShrink: 1,
-  },
-  teamPill: {
-    backgroundColor: 'rgba(255,255,255,0.15)',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 10,
-  },
-  teamPillText: {
-    color: '#ffffff',
-    fontSize: 10.5,
-    fontWeight: '800',
-  },
+  },
   titlePill: {
     alignSelf: 'flex-start',
     paddingHorizontal: 10,
@@ -539,10 +510,7 @@ const baseStyles = {
     borderRadius: 21,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  tileEmoji: {
-    fontSize: 20,
-  },
+  },
   tileTitle: {
     fontSize: 14,
     fontWeight: '900',
