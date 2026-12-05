@@ -32,7 +32,7 @@ import { restyle } from '../utils/restyle';
 
 const { width, height } = Dimensions.get('window');
 
-const VIEW_MODE_KEY = 'kleague_diarylist_viewmode';
+const VIEW_MODE_KEY = 'kleague_diarylist_viewmode_v2';
 
 export default function DiaryListScreen({
   theme = 'light',
@@ -65,7 +65,7 @@ export default function DiaryListScreen({
   // Restore the last-chosen view mode so it survives switching tabs and back,
   // instead of always resetting to '기본모드' on remount.
   useEffect(() => {
-    storage.getItem(VIEW_MODE_KEY, 'large').then((saved) => {
+    storage.getItem(VIEW_MODE_KEY, 'ticket').then((saved) => {
       if (saved) setViewMode(saved);
     });
   }, []);
@@ -77,11 +77,11 @@ export default function DiaryListScreen({
   const [filterTeam, setFilterTeam] = useState('all');
   const [filterOutcome, setFilterOutcome] = useState('all'); // all, win, draw, lose
   const [sortOrder, setSortOrder] = useState('newest'); // newest, oldest
-  const [viewMode, setViewMode] = useState('large'); // simplified, large, feed
+  const [viewMode, setViewMode] = useState('ticket'); // ticket, large, simplified, feed
   const [filterLeagueTab, setFilterLeagueTab] = useState('K1'); // K1, K2
 
   // Temporary Modal Filter States
-  const [tempViewMode, setTempViewMode] = useState('large');
+  const [tempViewMode, setTempViewMode] = useState('ticket');
   const [tempFilterOutcome, setTempFilterOutcome] = useState('all');
   const [tempFilterTeam, setTempFilterTeam] = useState('all');
   const [tempFilterLeagueTab, setTempFilterLeagueTab] = useState('K1');
@@ -147,6 +147,16 @@ export default function DiaryListScreen({
   };
 
   const filteredLogs = getFilteredLogs();
+  const monthRecords = React.useMemo(() => {
+    const map = {};
+    filteredLogs.forEach((l) => {
+      const key = (l.date || '').slice(0, 7);
+      if (!map[key]) map[key] = { w: 0, d: 0, l: 0 };
+      const o = calculateOutcome(l, myTeam);
+      if (o === '승') map[key].w++; else if (o === '패') map[key].l++; else map[key].d++;
+    });
+    return map;
+  }, [filteredLogs, myTeam]);
 
   const isDark = theme === 'dark';
   const activeColor = isDark ? activeColors.brandRed : activeColors.brandNavy;
@@ -394,7 +404,72 @@ export default function DiaryListScreen({
               );
             }
 
-            // Default 'large' view: the DiaryCard photo card component.
+            // Ticket view: one stub per game, grouped by month. A photo is a
+            // thumbnail on the end, so a game without one leaves no hole.
+            if (viewMode === 'ticket') {
+              const ink = isDark ? '#F2F4F7' : activeColors.brandNavy;
+              const line = activeColors.borderColor;
+              const month = (log.date || '').slice(0, 7);
+              const prev = filteredLogs[logIndex - 1];
+              const showMonth = !prev || (prev.date || '').slice(0, 7) !== month;
+              const rec = monthRecords[month] || { w: 0, d: 0, l: 0 };
+              const recText = [rec.w && `${rec.w}승`, rec.d && `${rec.d}무`, rec.l && `${rec.l}패`].filter(Boolean).join(' ');
+              const thisYear = String(new Date().getFullYear());
+              const monthLabel = month.slice(0, 4) === thisYear ? `${Number(month.slice(5))}월` : `${month.slice(0, 4)}년 ${Number(month.slice(5))}월`;
+              const d = new Date(log.date);
+              const weekday = Number.isNaN(d.getTime()) ? '' : ['일', '월', '화', '수', '목', '금', '토'][d.getDay()];
+              const mine = myTeam === log.homeTeam ? 'home' : myTeam === log.awayTeam ? 'away' : null;
+              const title = mine ? `vs ${mine === 'home' ? log.awayTeam : log.homeTeam}` : `${log.homeTeam} vs ${log.awayTeam}`;
+              const score = mine === 'away' ? `${log.awayScore} : ${log.homeScore}` : `${log.homeScore} : ${log.awayScore}`;
+              const pill = outcome === '승'
+                ? { t: '승', bg: ink, fg: isDark ? '#0E1116' : '#FFFFFF' }
+                : outcome === '패'
+                  ? { t: '패', bg: isDark ? 'rgba(240, 68, 56, 0.18)' : '#FEF3F2', fg: isDark ? '#FDA29B' : '#B42318' }
+                  : { t: '무', bg: activeColors.bgTag, fg: activeColors.textBody };
+              const thumb = (log.photos && log.photos[0]) || log.photo || null;
+              return (
+                <View>
+                  {showMonth && (
+                    <View style={styles.tlMonth}>
+                      <Text style={[styles.tlMonthText, { color: ink }]}>{monthLabel}</Text>
+                      <Text style={[styles.tlMonthRec, { color: activeColors.textMuted }]}>{recText}</Text>
+                    </View>
+                  )}
+                  <PressableScale
+                    onPress={() => handleCardClick(log)}
+                    scaleTo={0.98}
+                    style={[styles.tl, { backgroundColor: activeColors.bgCard, borderColor: line }]}
+                    accessibilityLabel={`${log.date} ${title} ${score} ${pill.t}`}
+                  >
+                    <View style={styles.tlStub}>
+                      <Text style={[styles.tlDay, { color: ink }]}>{(log.date || '').slice(8, 10)}</Text>
+                      <Text style={[styles.tlWeekday, { color: activeColors.textMuted }]}>{weekday}</Text>
+                    </View>
+                    <View style={styles.tlPerf}>
+                      <View style={[styles.tlPerfLine, { borderColor: line }]} />
+                    </View>
+                    <View style={styles.tlMain}>
+                      <View style={styles.tlRow}>
+                        <Text style={[styles.tlTitle, { color: activeColors.textBody }]} numberOfLines={1}>{title}</Text>
+                        <View style={[styles.tlPill, { backgroundColor: pill.bg }]}>
+                          <Text style={[styles.tlPillText, { color: pill.fg }]}>{pill.t}</Text>
+                        </View>
+                      </View>
+                      <View style={styles.tlRow}>
+                        <Text style={[styles.tlScore, { color: ink }]}>{score}</Text>
+                        <Text style={styles.photoCardStars}>
+                          {'★'.repeat(log.rating || 0)}<Text style={{ color: line }}>{'★'.repeat(5 - (log.rating || 0))}</Text>
+                        </Text>
+                      </View>
+                      {log.stadium ? <Text style={[styles.tlMeta, { color: activeColors.textMuted }]} numberOfLines={1}>{log.stadium}</Text> : null}
+                    </View>
+                    {thumb && <Image source={{ uri: thumb }} style={styles.tlThumb} />}
+                  </PressableScale>
+                </View>
+              );
+            }
+
+            // 'large' view: the DiaryCard photo card component.
             const cardPhotos = log.photos && log.photos.length > 0 ? log.photos : (log.photo ? [log.photo] : []);
             const badge = outcome === '승'
               ? { bg: '#0B1F45', ink: '#FFFFFF', text: '승리' }
@@ -468,7 +543,8 @@ export default function DiaryListScreen({
               <Text style={[styles.filterLabel, { color: activeColors.textBody }]}>보기 모드 설정</Text>
               <View style={styles.chipsRow}>
                 {[
-                  { key: 'large', label: '기본모드', icon: 'albums-outline' },
+                  { key: 'ticket', label: '티켓', icon: 'ticket-outline' },
+                  { key: 'large', label: '사진 크게', icon: 'albums-outline' },
                   { key: 'simplified', label: '간단모드', icon: 'list-outline' },
                   { key: 'feed', label: '피드모드', icon: 'images-outline' }
                 ].map((modeOpt) => {
@@ -989,6 +1065,23 @@ const redesign = {
   detailOutcomeBadge: { borderRadius: 6 },
   writeBtn: { borderRadius: 14, minHeight: 52 },
   photoCard: { borderWidth: 1, borderRadius: 18, overflow: 'hidden', marginBottom: 12 },
+  tlMonth: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingHorizontal: 4, paddingTop: 12, paddingBottom: 8 },
+  tlMonthText: { fontSize: 17, fontWeight: '900' },
+  tlMonthRec: { fontSize: 13, fontWeight: '700' },
+  tl: { flexDirection: 'row', borderWidth: 1, borderRadius: 16, overflow: 'hidden', marginBottom: 8, minHeight: 88 },
+  tlStub: { width: 56, alignItems: 'center', justifyContent: 'center' },
+  tlDay: { fontSize: 22, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  tlWeekday: { fontSize: 12, fontWeight: '700', marginTop: 2 },
+  tlPerf: { width: 1, overflow: 'hidden', marginVertical: 10 },
+  tlPerfLine: { width: 3, flex: 1, borderWidth: 1, borderStyle: 'dashed', borderRadius: 1 },
+  tlMain: { flex: 1, paddingHorizontal: 14, paddingVertical: 12, gap: 4, justifyContent: 'center' },
+  tlRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  tlTitle: { fontSize: 15, fontWeight: '800', flexShrink: 1 },
+  tlPill: { borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2 },
+  tlPillText: { fontSize: 12, fontWeight: '900' },
+  tlScore: { fontSize: 20, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  tlMeta: { fontSize: 12, fontWeight: '600' },
+  tlThumb: { width: 72, alignSelf: 'stretch' },
   photoCardImage: { height: 180, alignItems: 'center', justifyContent: 'center' },
   photoCardImg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' },
   photoCardEmpty: { alignItems: 'center', gap: 6 },
