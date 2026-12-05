@@ -14,6 +14,7 @@ import { TEAM_COLORS } from '../constants/TeamData';
 import { sectionLabelBase } from '../constants/sharedStyles';
 import { showAlert } from '../utils/appAlert';
 import { showRewardedAd } from '../utils/ads';
+import { PREMIUM_ENABLED } from '../constants/devFlags';
 import { Ionicons } from '@expo/vector-icons';
 
 const APP_VERSION = require('../app.json').expo.version;
@@ -21,7 +22,6 @@ const APP_VERSION = require('../app.json').expo.version;
 // TEMP: premium upgrade isn't wired to a real IAP SDK yet - hide the upgrade
 // row until that ships in a future update. Flip back to true (or delete this
 // check) once it's ready. Ad-free below is a separate, already-shipped feature.
-const PREMIUM_ENABLED = false;
 
 const AD_FREE_DURATION_MS = 24 * 60 * 60 * 1000;
 

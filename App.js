@@ -27,7 +27,7 @@ import {
   listFriends,
 } from './utils/api';
 import { withTimeout } from './utils/async';
-import { USE_DUMMY_DATA, DUMMY_TEAM, PREVIEW_SCREEN } from './constants/devFlags';
+import { USE_DUMMY_DATA, DUMMY_TEAM, PREVIEW_SCREEN, PREMIUM_ENABLED } from './constants/devFlags';
 import { buildDummyData } from './utils/dummyData';
 import { createEditLog, upsertById, removeWhere } from './utils/localEdits';
 import { createOutbox, applyOps } from './utils/outbox';
@@ -127,7 +127,7 @@ export default function App() {
         const accent = typeof savedAccent === 'string' ? savedAccent : '';
         setCustomAccentState(accent);
         applyAccentColor(accent);
-        setIsPremiumState(savedIsPremium === true);
+        setIsPremiumState(PREMIUM_ENABLED && savedIsPremium === true);
         setAdFreeUntilState(Number(savedAdFreeUntil) || 0);
         // Keep the existing static/manual schedule policy.
         setSchedule(Array.isArray(cachedSchedule) ? cachedSchedule : require('./constants/schedule.json'));
