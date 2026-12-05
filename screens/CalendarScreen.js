@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   StyleSheet,
   Text,
@@ -22,6 +22,10 @@ import { Ionicons } from '@expo/vector-icons';
 import FadeInUp from '../components/ui/FadeInUp';
 import { Gold, Radius, statusColors } from '../constants/theme';
 import { restyle } from '../utils/restyle';
+import { storage } from '../utils/storage';
+import { recentUnloggedMatches, toAutofill } from '../utils/recentMatches';
+
+const NUDGE_DISMISSED_KEY = 'kleague_nudge_dismissed';
 
 const { height } = Dimensions.get('window');
 
@@ -56,6 +60,23 @@ export default function CalendarScreen({
   const activeColors = Colors[theme];
   const isDark = theme === 'dark';
   const cleanMyTeam = (myTeam || '').trim();
+
+  // Right after a game, ask whether the fan went: the moment a diary is most
+  // likely to be written. Dismissed games stay dismissed.
+  const [dismissed, setDismissed] = useState(null);
+  useEffect(() => {
+    storage.getItem(NUDGE_DISMISSED_KEY, []).then((ids) => setDismissed(Array.isArray(ids) ? ids : []));
+  }, []);
+  const nudge = useMemo(() => {
+    if (!dismissed) return null;
+    return recentUnloggedMatches(matchesSource, logs, cleanMyTeam, todayStr, { days: 3, limit: 5 })
+      .find((m) => !dismissed.includes(m.id)) || null;
+  }, [dismissed, matchesSource, logs, cleanMyTeam, todayStr]);
+  const dismissNudge = () => {
+    const next = [...(dismissed || []), nudge.id].slice(-50);
+    setDismissed(next);
+    storage.setItem(NUDGE_DISMISSED_KEY, next);
+  };
   // Light theme brand accent is navy, dark theme's is red - same swap used for the bottom tab bar in App.js
   const segmentActiveColor = isDark ? activeColors.brandRed : activeColors.brandNavy;
   const inkColor = isDark ? '#F2F4F7' : activeColors.brandNavy;
@@ -341,6 +362,32 @@ export default function CalendarScreen({
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
       <ScrollView contentContainerStyle={styles.scrollContainer}>
+
+        {nudge && (() => {
+          const isHome = nudge.home === cleanMyTeam;
+          const opponent = (isHome ? nudge.away : nudge.home).replace(/ FC.*$/, '');
+          const [y, mo, d] = todayStr.split('-').map(Number);
+          const yesterday = new Date(Date.UTC(y, mo - 1, d - 1)).toISOString().slice(0, 10);
+          const when = nudge.date === todayStr ? '오늘' : nudge.date === yesterday ? '어제' : nudge.date.slice(5).replace('-', '.');
+          return (
+            <View style={[styles.nudge, { backgroundColor: isDark ? '#222833' : activeColors.brandNavy }]}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.nudgeMeta}>{when} · {isHome ? '홈' : '원정'}</Text>
+                <Text style={styles.nudgeTitle} numberOfLines={1}>{opponent}전, 다녀오셨나요?</Text>
+              </View>
+              <TouchableOpacity
+                style={styles.nudgeBtn}
+                onPress={() => onWriteDiary({ matchId: nudge.id, ...toAutofill(nudge) })}
+                accessibilityRole="button"
+              >
+                <Text style={[styles.nudgeBtnText, { color: isDark ? '#0E1116' : activeColors.brandNavy }]}>기록하기</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={dismissNudge} style={styles.nudgeClose} accessibilityRole="button" accessibilityLabel="알림 닫기">
+                <Ionicons name="close" size={18} color="#C7D2E5" />
+              </TouchableOpacity>
+            </View>
+          );
+        })()}
 
         <View style={styles.monthHeader}>
           <View style={styles.monthTitleRow}>
@@ -755,6 +802,12 @@ export default function CalendarScreen({
 }
 
 const redesign = {
+  nudge: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 16, paddingLeft: 16, paddingRight: 4, paddingVertical: 10, marginBottom: 16 },
+  nudgeMeta: { color: '#C7D2E5', fontSize: 12, fontWeight: '700' },
+  nudgeTitle: { color: '#FFFFFF', fontSize: 16, fontWeight: '800', marginTop: 2 },
+  nudgeBtn: { backgroundColor: '#FFFFFF', borderRadius: 10, paddingHorizontal: 14, minHeight: 40, justifyContent: 'center' },
+  nudgeBtnText: { fontSize: 14, fontWeight: '800' },
+  nudgeClose: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   scrollContainer: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 32 },
   monthHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4, paddingTop: 8, paddingBottom: 10 },
   monthTitleRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
