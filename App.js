@@ -650,6 +650,14 @@ export default function App() {
               onSaveGoods={handleSaveGoodsItem}
               isPremium={isPremium}
               friends={friends}
+              schedule={schedule}
+              logs={logs}
+              myTeam={myTeam}
+              onViewLog={(logId) => {
+                setIsWriting(false);
+                setEditingLog(null);
+                setFocusedLogId(logId);
+              }}
             />
           ) : (
             <View style={{ flex: 1 }}>

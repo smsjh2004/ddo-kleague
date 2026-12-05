@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   StyleSheet,
   Text,
@@ -30,6 +30,7 @@ import { Ionicons } from '@expo/vector-icons';
 import PressableScale from '../components/ui/PressableScale';
 import { Accent } from '../constants/theme';
 import { restyle } from '../utils/restyle';
+import { recentUnloggedMatches, matchesOn, findLogForMatch, toAutofill } from '../utils/recentMatches';
 
 const { width } = Dimensions.get('window');
 
@@ -49,17 +50,50 @@ export default function DiaryWriteScreen({
   onSaveGoods,
   isPremium = false,
   friends = [],
+  schedule = [],
+  logs = [],
+  myTeam = '',
+  onViewLog,
 }) {
   const [step, setStep] = useState(1);
   const [newGoodsModalVisible, setNewGoodsModalVisible] = useState(false);
   
   // Form State
-  const [homeScore, setHomeScore] = useState('0');
-  const [awayScore, setAwayScore] = useState('0');
+  const [homeScore, setHomeScore] = useState('');
+  const [awayScore, setAwayScore] = useState('');
   const [homeTeam, setHomeTeam] = useState('');
   const [awayTeam, setAwayTeam] = useState('');
   const [date, setDate] = useState(getTodayString());
   const [stadium, setStadium] = useState('');
+
+  // A new diary starts by picking a recent game the fan has not written up;
+  // edits and games handed over from the schedule go straight to the form.
+  const recentGames = useMemo(
+    () => (editLogData || autofillData ? [] : recentUnloggedMatches(schedule, logs, myTeam, getTodayString())),
+    [], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const [entryMode, setEntryMode] = useState(recentGames.length > 0 ? 'pick' : 'form');
+  const dayGames = useMemo(() => (editLogData ? [] : matchesOn(schedule, date)), [schedule, date, editLogData]);
+  const existingLog = !editLogData && homeTeam && awayTeam
+    ? findLogForMatch(logs, { date, home: homeTeam, away: awayTeam })
+    : null;
+
+  const applyMatch = (match) => {
+    const a = toAutofill(match);
+    setDate(a.date);
+    setStadium(a.stadium);
+    setHomeTeam(a.homeTeam);
+    setAwayTeam(a.awayTeam);
+    setHomeScore(a.homeScore === null ? '' : String(a.homeScore));
+    setAwayScore(a.awayScore === null ? '' : String(a.awayScore));
+    setEntryMode('form');
+  };
+  // The chosen game first, then the fan's own team's, then the rest.
+  const dayRank = (m) => (m.home === homeTeam && m.away === awayTeam ? 2 : m.home === myTeam.trim() || m.away === myTeam.trim() ? 1 : 0);
+  const shortDay = (day) => {
+    const d = new Date(day);
+    return Number.isNaN(d.getTime()) ? day : `${day.slice(5).replace('-', '.')} ${['일', '월', '화', '수', '목', '금', '토'][d.getDay()]}`;
+  };
   const [rating, setRating] = useState(0);
   const [photos, setPhotos] = useState([]);
   const [review, setReview] = useState('');
@@ -225,8 +259,8 @@ export default function DiaryWriteScreen({
       setStadium(autofillData.stadium || '');
       setHomeTeam(autofillData.homeTeam || '');
       setAwayTeam(autofillData.awayTeam || '');
-      setHomeScore(autofillData.homeScore !== undefined && autofillData.homeScore !== null ? String(autofillData.homeScore) : '0');
-      setAwayScore(autofillData.awayScore !== undefined && autofillData.awayScore !== null ? String(autofillData.awayScore) : '0');
+      setHomeScore(autofillData.homeScore !== undefined && autofillData.homeScore !== null ? String(autofillData.homeScore) : '');
+      setAwayScore(autofillData.awayScore !== undefined && autofillData.awayScore !== null ? String(autofillData.awayScore) : '');
       clearAutofill(); // Clear it immediately after loading
     }
   }, [autofillData]);
@@ -298,7 +332,7 @@ export default function DiaryWriteScreen({
       const scoreH = homeScore.trim();
       const scoreA = awayScore.trim();
       if (scoreH === '' || scoreA === '') {
-        showAlert('알림', '홈팀과 원정팀 스코어를 모두 입력해주세요. (없으면 0 입력)');
+        showAlert('알림', '경기 점수를 입력해 주세요.');
         return false;
       }
       if (isNaN(parseInt(scoreH)) || isNaN(parseInt(scoreA))) {
@@ -307,6 +341,10 @@ export default function DiaryWriteScreen({
       }
       if (!date.trim()) {
         showAlert('알림', '직관 날짜를 선택해주세요.');
+        return false;
+      }
+      if (existingLog) {
+        showAlert('알림', '이미 기록한 경기예요. 그 일지를 수정해 주세요.');
         return false;
       }
     } else if (currentStep === 2) {
@@ -494,9 +532,80 @@ export default function DiaryWriteScreen({
       <ScrollView contentContainerStyle={styles.scrollContainer} keyboardShouldPersistTaps="handled">
         
         {/* Three steps: the match, the experience, then optional details. */}
-        {step === 1 && (
+        {step === 1 && entryMode === 'pick' && (
           <View style={styles.stepWrapper}>
             <Text style={[styles.stepTitleText, { color: ink }]}>어떤 경기였나요?</Text>
+            <Text style={[styles.pickLabel, { color: activeColors.textMuted }]}>다녀온 경기 · 아직 기록 안 함</Text>
+            {recentGames.map((m) => {
+              const isHome = m.home === myTeam.trim();
+              const opponent = isHome ? m.away : m.home;
+              return (
+                <PressableScale
+                  key={m.id}
+                  onPress={() => applyMatch(m)}
+                  scaleTo={0.98}
+                  style={[styles.pickCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}
+                  accessibilityLabel={`${shortDay(m.date)} ${opponent} ${isHome ? '홈' : '원정'} 경기 고르기`}
+                >
+                  <TeamBadge teamName={opponent} size={36} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.pickTitle, { color: ink }]} numberOfLines={1}>vs {opponent}</Text>
+                    <Text style={[styles.pickMeta, { color: activeColors.textMuted }]} numberOfLines={1}>
+                      {shortDay(m.date)} · {isHome ? '홈' : '원정'}{m.stadium ? ` · ${m.stadium}` : ''}
+                    </Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color={activeColors.textMuted} />
+                </PressableScale>
+              );
+            })}
+            <TouchableOpacity
+              style={[styles.pickFind, { borderColor: activeColors.borderColor }]}
+              onPress={() => { setEntryMode('form'); openDatePicker(); }}
+              accessibilityRole="button"
+            >
+              <Ionicons name="calendar-outline" size={18} color={activeColors.textBody} />
+              <Text style={[styles.pickFindText, { color: activeColors.textBody }]}>다른 경기 찾기</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.pickManual} onPress={() => setEntryMode('form')} accessibilityRole="button">
+              <Text style={[styles.pickManualText, { color: activeColors.textMuted }]}>직접 입력할게요</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {step === 1 && entryMode === 'form' && (
+          <View style={styles.stepWrapper}>
+            <View style={styles.formTitleRow}>
+              <Text style={[styles.stepTitleText, { color: ink, marginBottom: 0 }]}>어떤 경기였나요?</Text>
+              {recentGames.length > 0 && (
+                <TouchableOpacity onPress={() => setEntryMode('pick')} hitSlop={10} accessibilityRole="button">
+                  <Text style={[styles.pickBack, { color: ink }]}>최근 경기에서 고르기</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+
+            {dayGames.length > 0 && (
+              <View>
+                <Text style={[styles.pickLabel, { color: activeColors.textMuted }]}>{shortDay(date)} 경기</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dayGames}>
+                  {[...dayGames].sort((x, y) => dayRank(y) - dayRank(x)).map((m) => {
+                    const on = m.home === homeTeam && m.away === awayTeam;
+                    return (
+                      <TouchableOpacity
+                        key={m.id}
+                        onPress={() => applyMatch(m)}
+                        style={[styles.dayGame, { borderColor: on ? ink : activeColors.borderColor, backgroundColor: on ? inkFill : activeColors.bgCard }]}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: on }}
+                      >
+                        <Text style={[styles.dayGameText, { color: on ? ink : activeColors.textBody }]} numberOfLines={1}>
+                          {m.home.replace(/ FC.*$/, '')} vs {m.away.replace(/ FC.*$/, '')}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </ScrollView>
+              </View>
+            )}
 
             {/* Scoreboard Widget UI */}
             <View style={[styles.scoreBoardCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
@@ -518,12 +627,11 @@ export default function DiaryWriteScreen({
                 <TextInput
                   style={[styles.scoreInput, { backgroundColor: activeColors.bgInput, borderColor: activeColors.borderColor, color: activeColors.textBody }]}
                   keyboardType="numeric"
-                  placeholder="0"
+                  placeholder="-"
                   placeholderTextColor={activeColors.textMuted}
                   value={homeScore}
                   onChangeText={setHomeScore}
-                  onFocus={() => { if (homeScore === '0') setHomeScore(''); }}
-                  onBlur={() => { if (homeScore.trim() === '') setHomeScore('0'); }}
+                  accessibilityLabel={'홈팀 점수'}
                   maxLength={2}
                 />
               </View>
@@ -548,16 +656,29 @@ export default function DiaryWriteScreen({
                 <TextInput
                   style={[styles.scoreInput, { backgroundColor: activeColors.bgInput, borderColor: activeColors.borderColor, color: activeColors.textBody }]}
                   keyboardType="numeric"
-                  placeholder="0"
+                  placeholder="-"
                   placeholderTextColor={activeColors.textMuted}
                   value={awayScore}
                   onChangeText={setAwayScore}
-                  onFocus={() => { if (awayScore === '0') setAwayScore(''); }}
-                  onBlur={() => { if (awayScore.trim() === '') setAwayScore('0'); }}
+                  accessibilityLabel={'원정팀 점수'}
                   maxLength={2}
                 />
               </View>
             </View>
+
+            {homeTeam && awayTeam && homeScore === '' && awayScore === '' && (
+              <Text style={[styles.scoreHint, { color: activeColors.textMuted }]}>아직 결과가 안 들어왔어요. 점수를 입력해 주세요.</Text>
+            )}
+            {existingLog && (
+              <View style={[styles.dupNote, { backgroundColor: isDark ? 'rgba(245, 179, 1, 0.14)' : '#FFFAEB' }]}>
+                <Text style={[styles.dupText, { color: isDark ? '#FEC84B' : '#93370D' }]}>이미 기록한 경기예요</Text>
+                {onViewLog && (
+                  <TouchableOpacity onPress={() => onViewLog(existingLog.id)} hitSlop={10} accessibilityRole="button">
+                    <Text style={[styles.dupLink, { color: isDark ? '#FEC84B' : '#93370D' }]}>일지 보기</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            )}
 
             <View style={styles.inputGroup}>
               <Text style={[styles.inputLabel, { color: activeColors.textBody }]}>날짜</Text>
@@ -1224,7 +1345,7 @@ export default function DiaryWriteScreen({
             </TouchableOpacity>
           )}
 
-          {step < 3 ? (
+          {step === 1 && entryMode === 'pick' ? null : step < 3 ? (
             <TouchableOpacity
               style={[styles.nextBtn, { backgroundColor: activeColors.brandNavy, flex: 2 }]}
               onPress={handleNext}
@@ -1410,6 +1531,23 @@ export default function DiaryWriteScreen({
 }
 
 const redesign = {
+  pickLabel: { fontSize: 13, fontWeight: '700', marginTop: 4, marginBottom: 8 },
+  pickCard: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, minHeight: 68, marginBottom: 8 },
+  pickTitle: { fontSize: 16, fontWeight: '800' },
+  pickMeta: { fontSize: 13, fontWeight: '600', marginTop: 2 },
+  pickFind: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 52, borderWidth: 1, borderStyle: 'dashed', borderRadius: 14, marginTop: 4 },
+  pickFindText: { fontSize: 15, fontWeight: '700' },
+  pickManual: { alignSelf: 'center', minHeight: 48, justifyContent: 'center', paddingHorizontal: 12, marginTop: 4 },
+  pickManualText: { fontSize: 14, fontWeight: '700', textDecorationLine: 'underline' },
+  formTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
+  pickBack: { fontSize: 13, fontWeight: '800' },
+  dayGames: { gap: 8, paddingBottom: 12 },
+  dayGame: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 14, minHeight: 40, justifyContent: 'center' },
+  dayGameText: { fontSize: 13, fontWeight: '700' },
+  scoreHint: { fontSize: 13, fontWeight: '600', textAlign: 'center', marginTop: -4, marginBottom: 12 },
+  dupNote: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderRadius: 12, paddingHorizontal: 14, minHeight: 48, marginBottom: 12 },
+  dupText: { fontSize: 14, fontWeight: '700' },
+  dupLink: { fontSize: 14, fontWeight: '800', textDecorationLine: 'underline' },
   stepCircle: { borderWidth: 0 },
   scrollContainer: { padding: 16 },
   stepTitleText: { fontSize: 22, fontWeight: '900', letterSpacing: -0.3, marginBottom: 8 },
