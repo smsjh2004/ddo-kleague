@@ -34,9 +34,11 @@ export default function AchievementModal() {
     }
     badge.setValue(0); text.setValue(0); ring.setValue(0);
     const pulse = Animated.loop(Animated.timing(ring, { toValue: 1, duration: 1600, useNativeDriver: true }));
-    const entrance = Animated.sequence([
+    // The text rises alongside the badge: waiting for the spring to settle
+    // left the achievement name unreadable for about a second.
+    const entrance = Animated.parallel([
       Animated.spring(badge, { toValue: 1, damping: 9, stiffness: 180, useNativeDriver: true }),
-      Animated.timing(text, { toValue: 1, duration: 320, useNativeDriver: true }),
+      Animated.timing(text, { toValue: 1, duration: 150, useNativeDriver: true }),
     ]);
     entrance.start();
     pulse.start();
@@ -78,7 +80,7 @@ export default function AchievementModal() {
           </Animated.View>
 
           <PressableScale onPress={dismiss} containerStyle={styles.buttonWrap} style={styles.button}>
-            <Text style={styles.buttonText}>{queue.length > 1 ? `다음 (${queue.length - 1}개 더)` : '확인'}</Text>
+            <Text style={styles.buttonText}>{queue.length > 1 ? '다음' : '확인'}</Text>
           </PressableScale>
         </View>
       </View>
