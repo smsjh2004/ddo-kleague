@@ -54,6 +54,8 @@ export default function DiaryListScreen({
   const [filterVisible, setFilterVisible] = useState(false);
   const [menuVisible, setMenuVisible] = useState(false);
   const [photoIndex, setPhotoIndex] = useState(0);
+  // Height of the written review, so the ruled lines behind it match its length.
+  const [memoHeight, setMemoHeight] = useState(0);
 
   // Reset back to the first photo whenever a different log's detail view opens.
   useEffect(() => {
@@ -764,14 +766,12 @@ export default function DiaryListScreen({
                     const dashes = (color) => (
                       <Text numberOfLines={1} ellipsizeMode="clip" style={[styles.tkDash, { color }]}>{'- '.repeat(80)}</Text>
                     );
-                    const field = (label, value, wide) => (
-                      <View key={label} style={[styles.tkField, wide && styles.tkFieldWide]}>
-                        <Text style={[styles.tkLabel, { color: muted }]}>{label}</Text>
-                        {typeof value === 'string'
-                          ? <Text style={[styles.tkValue, { color: ink }]} numberOfLines={2}>{value}</Text>
-                          : value}
-                      </View>
-                    );
+                    const rule = isDark ? 'rgba(255, 255, 255, 0.08)' : '#EEF0F4';
+                    const MEMO_LINE = 28;
+                    const rules = (count) => Array.from({ length: count }).map((_, i) => (
+                      <View key={i} style={[styles.tkRule, { top: (i + 1) * MEMO_LINE - 1, backgroundColor: rule }]} />
+                    ));
+                    const meta = [selectedLog.stadium, selectedLog.companion || '혼관', plain(selectedLog.weather)].filter(Boolean).join(' · ');
                     return (
                       <>
                         {/* The record as an admission ticket: the match above the
@@ -779,7 +779,7 @@ export default function DiaryListScreen({
                         <View style={[styles.tk, hasPhoto && styles.tkAttached, { backgroundColor: activeColors.bgCard, borderColor: line }]}>
                           <View style={styles.tkTop}>
                             <View style={styles.tkHead}>
-                              <Text style={[styles.tkLeague, { color: muted }]}>{league}{side ? ` · ${side}` : ''}</Text>
+                              <Text style={[styles.tkLeague, { color: muted }]}>{league}{side ? ` · ${side}` : ''} · {shortDate}</Text>
                               <View style={[styles.dResult, { backgroundColor: result.bg }]}>
                                 <Text style={[styles.dResultText, { color: result.fg }]}>{result.label}</Text>
                               </View>
@@ -803,47 +803,47 @@ export default function DiaryListScreen({
                             <View style={[styles.tkNotch, { right: -12, backgroundColor: activeColors.bgBody, borderColor: line }]} />
                           </View>
 
-                          <View style={styles.tkGrid}>
-                            {field('날짜', shortDate)}
-                            {field('함께', selectedLog.companion || '혼관')}
-                            {field('날씨', plain(selectedLog.weather) || '맑음')}
-                            {field('경기장', selectedLog.stadium || '-', true)}
-                            {field('별점', (
-                              <View style={styles.dStars} accessibilityLabel={`별점 ${selectedLog.rating}점`}>
-                                {Array.from({ length: 5 }).map((_, i) => (
-                                  <Ionicons key={i} name="star" size={16} color={i < selectedLog.rating ? Accent.orange : line} />
-                                ))}
+                          {/* Below the perforation: the fan's own words on ruled paper. */}
+                          <View style={styles.tkMemo}>
+                            <Text style={[styles.tkLabel, { color: muted }]}>그날의 한 마디</Text>
+                            {selectedLog.review ? (
+                              <View onLayout={(e) => setMemoHeight(e.nativeEvent.layout.height)}>
+                                {rules(Math.max(1, Math.round(memoHeight / MEMO_LINE)))}
+                                <Text style={[styles.tkMemoText, { color: activeColors.textBody }]}>{selectedLog.review}</Text>
                               </View>
-                            ))}
-                            {referee && (
-                              <View style={[styles.tkField, styles.tkFieldFull]}>
-                                <Text style={[styles.tkLabel, { color: muted }]}>심판 판정</Text>
-                                <Text style={[styles.tkValue, { color: ink }]}>{selectedLog.refereeScore}점 · {plain(referee.text)}</Text>
-                              </View>
-                            )}
-                            {wornGoods.length > 0 && (
-                              <View style={[styles.tkField, styles.tkFieldFull]}>
-                                <Text style={[styles.tkLabel, { color: muted }]}>착용한 굿즈</Text>
-                                <Text style={[styles.tkValue, { color: ink }]}>{wornGoods.map((g) => g.name).join(', ')}</Text>
-                              </View>
+                            ) : (
+                              <TouchableOpacity
+                                onPress={() => { setSelectedLog(null); if (onEditLog) onEditLog(selectedLog); }}
+                                activeOpacity={0.6}
+                                accessibilityRole="button"
+                                accessibilityLabel="그날의 한 마디 쓰기"
+                                style={{ height: MEMO_LINE * 2 }}
+                              >
+                                {rules(2)}
+                                <View style={styles.tkMemoEmpty}>
+                                  <Ionicons name="create-outline" size={15} color={muted} />
+                                  <Text style={[styles.tkMemoEmptyText, { color: muted }]}>탭해서 한 마디 쓰기</Text>
+                                </View>
+                              </TouchableOpacity>
                             )}
                           </View>
-                        </View>
 
-                        <View style={styles.dReview}>
-                          {selectedLog.review ? (
-                            <Text style={[styles.dReviewText, { color: activeColors.textBody }]}>{selectedLog.review}</Text>
-                          ) : (
-                            <TouchableOpacity
-                              style={[styles.tkWrite, { borderColor: line }]}
-                              onPress={() => { setSelectedLog(null); if (onEditLog) onEditLog(selectedLog); }}
-                              activeOpacity={0.7}
-                              accessibilityRole="button"
-                            >
-                              <Ionicons name="create-outline" size={16} color={muted} />
-                              <Text style={[styles.tkWriteText, { color: muted }]}>그날의 소감 남기기</Text>
-                            </TouchableOpacity>
-                          )}
+                          <View style={[styles.tkFoot, { borderTopColor: line }]}>
+                            <View style={styles.tkFootRow}>
+                              <Text style={[styles.tkFootText, { color: muted }]} numberOfLines={1}>{meta}</Text>
+                              <View style={styles.dStars} accessibilityLabel={`별점 ${selectedLog.rating}점`}>
+                                {Array.from({ length: 5 }).map((_, i) => (
+                                  <Ionicons key={i} name="star" size={13} color={i < selectedLog.rating ? Accent.orange : line} />
+                                ))}
+                              </View>
+                            </View>
+                            {referee && (
+                              <Text style={[styles.tkFootText, { color: muted }]}>심판 {selectedLog.refereeScore}점 · {plain(referee.text)}</Text>
+                            )}
+                            {wornGoods.length > 0 && (
+                              <Text style={[styles.tkFootText, { color: muted }]}>굿즈 · {wornGoods.map((g) => g.name).join(', ')}</Text>
+                            )}
+                          </View>
                         </View>
 
                         {logExpenses.length > 0 && (
@@ -905,21 +905,22 @@ const redesign = {
   filterApplyBtn: { borderRadius: 14, minHeight: 52 },
   filterResetBtn: { borderRadius: 14, minHeight: 52 },
   detailCard: { borderWidth: 1, borderRadius: 18, shadowOpacity: 0, elevation: 0 },
-  tk: { borderWidth: 1, borderRadius: 18, overflow: 'hidden', marginTop: 4 },
+  tk: { borderWidth: 1, borderRadius: 18, overflow: 'hidden', marginTop: 4, marginBottom: 16 },
   tkTop: { padding: 18, paddingBottom: 16, gap: 14 },
   tkHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   tkLeague: { fontSize: 13, fontWeight: '700' },
   tkCut: { height: 20, justifyContent: 'center', paddingHorizontal: 14 },
   tkNotch: { position: 'absolute', top: -2, width: 24, height: 24, borderRadius: 12, borderWidth: 1 },
   tkDash: { fontSize: 12, letterSpacing: 1, lineHeight: 14 },
-  tkGrid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 18, paddingTop: 8, paddingBottom: 14 },
-  tkField: { width: '33.33%', paddingVertical: 8, paddingRight: 8, gap: 4 },
-  tkFieldWide: { width: '66.66%' },
-  tkFieldFull: { width: '100%' },
   tkLabel: { fontSize: 12, fontWeight: '700' },
-  tkValue: { fontSize: 15, fontWeight: '800' },
-  tkWrite: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 48, borderWidth: 1, borderStyle: 'dashed', borderRadius: 14 },
-  tkWriteText: { fontSize: 14, fontWeight: '700' },
+  tkMemo: { paddingHorizontal: 18, paddingTop: 10, paddingBottom: 16, gap: 2 },
+  tkRule: { position: 'absolute', left: 0, right: 0, height: 1 },
+  tkMemoText: { fontSize: 16, lineHeight: 28, fontWeight: '500' },
+  tkMemoEmpty: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 28 },
+  tkMemoEmptyText: { fontSize: 14, fontWeight: '700' },
+  tkFoot: { borderTopWidth: 1, paddingHorizontal: 18, paddingVertical: 12, gap: 4 },
+  tkFootRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  tkFootText: { fontSize: 13, fontWeight: '600', flexShrink: 1 },
   rc: { borderWidth: 1, borderRadius: 6, paddingHorizontal: 16, paddingVertical: 14, marginBottom: 12 },
   rcTitle: { fontSize: 12, fontWeight: '700', textAlign: 'center', letterSpacing: 2, marginBottom: 4 },
   rcLabel: { fontSize: 14, fontWeight: '600', flexShrink: 1 },
@@ -934,9 +935,6 @@ const redesign = {
   dScore: { fontSize: 40, fontWeight: '900', letterSpacing: -1, fontVariant: ['tabular-nums'], lineHeight: 46 },
   dResult: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 },
   dResultText: { fontSize: 13, fontWeight: '800' },
-  dReview: { paddingTop: 18, paddingBottom: 18, paddingHorizontal: 4 },
-  dReviewText: { fontSize: 16, lineHeight: 26, fontWeight: '500' },
-  dReviewEmpty: { fontSize: 14, fontWeight: '600' },
   dGroup: { borderWidth: 1, borderRadius: 18, paddingHorizontal: 16, marginBottom: 12 },
   dRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16, minHeight: 52, paddingVertical: 12 },
   dRowLabel: { fontSize: 14, fontWeight: '600', flexShrink: 1 },
