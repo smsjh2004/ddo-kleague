@@ -287,6 +287,9 @@ export default function WalletScreen({
     }
   }, [activeSubTab, visibleExpenses.length]);
 
+  const monthName = isThisMonth ? '이번 달' : `${currentMonth}월`;
+  const monthEmpty = monthlySpentTotal === 0 && totalSpent > 0;
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
       
@@ -329,9 +332,12 @@ export default function WalletScreen({
               </View>
             </View>
 
+            {/* A month with no spending (the off-season, mostly) leads with the
+                running total instead of a lone 0원 and a row of empty categories. */}
             <View style={[styles.balanceCard, { backgroundColor: theme === 'dark' ? '#222833' : activeColors.brandNavy }]}>
-              <Text style={styles.balanceLabel}>{isThisMonth ? '이번 달' : `${currentMonth}월`} 직관에 쓴 돈</Text>
-              <Text style={styles.balanceAmountText}>{formatWon(monthlySpentTotal)}</Text>
+              <Text style={styles.balanceLabel}>{monthEmpty ? '지금까지 직관에 쓴 돈' : `${monthName} 직관에 쓴 돈`}</Text>
+              <Text style={styles.balanceAmountText}>{formatWon(monthEmpty ? totalSpent : monthlySpentTotal)}</Text>
+              {!monthEmpty && (<>
               <View style={styles.splitBar} accessibilityLabel="카테고리별 지출 비율">
                 {monthlySpentTotal > 0
                   ? Object.keys(CATEGORIES).filter((key) => monthCatSums[key] > 0).map((key) => (
@@ -347,10 +353,11 @@ export default function WalletScreen({
                   </View>
                 ))}
               </View>
+              </>)}
               <View style={styles.balanceSubRow}>
                 <View style={styles.balanceSubItem}>
-                  <Text style={styles.balanceSubLabel}>누적 지출</Text>
-                  <Text style={styles.balanceSubVal}>{formatWon(totalSpent)}</Text>
+                  <Text style={styles.balanceSubLabel}>{monthEmpty ? monthName : '누적 지출'}</Text>
+                  <Text style={styles.balanceSubVal}>{formatWon(monthEmpty ? monthlySpentTotal : totalSpent)}</Text>
                 </View>
                 <View style={styles.balanceSubDivider} />
                 <View style={styles.balanceSubItem}>
