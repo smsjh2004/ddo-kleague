@@ -1,5 +1,5 @@
 import React from 'react';
-import { Appearance, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Appearance, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { reportError } from '../utils/reportError';
 
@@ -35,6 +35,7 @@ export default class ErrorBoundary extends React.Component {
       : { bg: '#F5F6F8', title: '#0B1F45', body: '#475467', btn: '#0B1F45', btnText: '#FFFFFF' };
     return (
       <SafeAreaView style={[styles.root, { backgroundColor: c.bg }]}>
+        <StatusBar barStyle={dark ? 'light-content' : 'dark-content'} />
         <View style={styles.box}>
           <Text style={[styles.title, { color: c.title }]}>화면을 그리다 문제가 생겼어요</Text>
           <Text style={[styles.body, { color: c.body }]}>

@@ -517,6 +517,7 @@ export default function App() {
   if (!configReady || isLoading || ['restoring', 'profile', 'error'].includes(auth.status)) {
     return (
       <>
+        <StatusBar barStyle={theme === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={statusBg} />
         <TouchableOpacity
           style={[styles.loadingCenter, { backgroundColor: activeColors.bgBody }]}
           activeOpacity={1}
