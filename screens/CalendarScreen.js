@@ -20,7 +20,7 @@ import { getTodayString, buildMonthGrid } from '../utils/date';
 import useSwipeDismissModal from '../hooks/useSwipeDismissModal';
 import { Ionicons } from '@expo/vector-icons';
 import FadeInUp from '../components/ui/FadeInUp';
-import { Gold, Radius, statusColors } from '../constants/theme';
+import { Radius, statusColors } from '../constants/theme';
 import { restyle } from '../utils/restyle';
 import { storage } from '../utils/storage';
 import { recentUnloggedMatches, toAutofill } from '../utils/recentMatches';
@@ -301,8 +301,8 @@ export default function CalendarScreen({
           accessibilityLabel={`${month + 1}월 ${i}일${favMatch ? `, ${opponent} ${badgeType === 'H' ? '홈' : '원정'} 경기` : ''}${dayHasLog ? ', 직관 기록 있음' : ''}`}
           accessibilityState={{ selected: isSelected }}
         >
-          <View style={[styles.dayCircle, dayHasLog && { backgroundColor: Gold, borderRadius: 999 }, isToday && !dayHasLog && { backgroundColor: primaryBg, borderRadius: 999 }]}>
-            <Text style={[styles.dayText, { color: dayHasLog ? '#1D1600' : isToday ? primaryInk : dayColor, fontWeight: isToday || favMatch || dayHasLog ? '900' : '600' }]}>{i}</Text>
+          <View style={[styles.dayCircle, dayHasLog && { backgroundColor: status.done.fg, borderRadius: 999 }, isToday && !dayHasLog && { backgroundColor: primaryBg, borderRadius: 999 }]}>
+            <Text style={[styles.dayText, { color: dayHasLog ? (isDark ? '#053321' : '#FFFFFF') : isToday ? primaryInk : dayColor, fontWeight: isToday || favMatch || dayHasLog ? '900' : '600' }]}>{i}</Text>
           </View>
           {viewMode === 'myteam' && favMatch ? (
             <>
@@ -485,7 +485,7 @@ export default function CalendarScreen({
 
         <View style={styles.legendRow}>
           <View style={styles.legendItem}>
-            <View style={[styles.legendMark, { backgroundColor: Gold }]} />
+            <View style={[styles.legendMark, { backgroundColor: status.done.fg }]} />
             <Text style={[styles.legendText, { color: activeColors.textMuted }]}>직관 기록</Text>
           </View>
           <View style={styles.legendItem}>
