@@ -526,64 +526,92 @@ export default function CalendarScreen({
               </Text>
             </View>
           ) : (
-            displayedMatches.map((match, idx) => {
-              const dday = getDDay(match.date);
-              const matchLog = logs.find((l) =>
-                l.date === match.date &&
-                ((l.homeTeam === match.home && l.awayTeam === match.away) ||
-                 (l.homeTeam === match.away && l.awayTeam === match.home))
-              );
-              return (
-                <FadeInUp key={`${match.date}-${idx}`} index={idx}>
-                <TouchableOpacity
-                  style={[styles.matchCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}
-                  onPress={() => handleCardClick(match)}
-                  activeOpacity={0.8}
-                >
-                  {(() => {
-                    const hasScore = match.homeScore !== undefined && match.homeScore !== null && match.awayScore !== undefined && match.awayScore !== null;
-                    const ended = match.date < todayStr || hasScore;
-                    const chip = matchLog
-                      ? { text: '기록 완료', ...status.done }
-                      : ended ? { text: '기록 전', ...status.todo } : { text: dday, bg: activeColors.bgTag, fg: activeColors.textBody };
-                    const isHomeFiltered = !!teamFilter && match.home.trim() === teamFilter;
-                    const isAwayFiltered = !!teamFilter && match.away.trim() === teamFilter;
-                    return (
-                      <>
-                        <View style={styles.cardMetaRow}>
-                          <Text style={[styles.kickoffText, { color: activeColors.textMuted }]} numberOfLines={1}>
-                            {match.league}리그 · {match.date.substring(5).replace('-', '.')} {match.time}{viewMode === 'all' && isMatchOfSelectedTeams(match) ? ' · MY팀' : ''}
+            // One sheet, one row per match: the opponent leads, the whole row is
+            // the button, and the right edge says what's left to do.
+            <View style={[styles.listSheet, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
+              {displayedMatches.map((match, idx) => {
+                const matchLog = logs.find((l) =>
+                  l.date === match.date &&
+                  ((l.homeTeam === match.home && l.awayTeam === match.away) ||
+                   (l.homeTeam === match.away && l.awayTeam === match.home))
+                );
+                const hasScore = match.homeScore !== undefined && match.homeScore !== null && match.awayScore !== undefined && match.awayScore !== null;
+                const ended = match.date < todayStr || hasScore;
+                const home = match.home.trim();
+                const away = match.away.trim();
+                const focus = teamFilter || cleanMyTeam;
+                const mine = focus && (home === focus || away === focus);
+                const isHome = mine && home === focus;
+                const opponent = mine ? (isHome ? away : home) : null;
+                const score = hasScore
+                  ? (mine && !isHome ? `${match.awayScore}:${match.homeScore}` : `${match.homeScore}:${match.awayScore}`)
+                  : null;
+                const [y, m, d] = match.date.split('-').map(Number);
+                const wd = new Date(y, m - 1, d).getDay();
+                const wdColor = wd === 0 ? '#D92D20' : wd === 6 ? (isDark ? '#7CA6F8' : '#2563EB') : activeColors.textMuted;
+                const goldInk = isDark ? '#F5C842' : '#8A6100';
+                // Several matches on one day: the date shows once, on the first row.
+                const sameDayAsPrev = idx > 0 && displayedMatches[idx - 1].date === match.date;
+                return (
+                  <FadeInUp key={`${match.date}-${idx}`} index={idx}>
+                    {idx > 0 && <View style={[styles.rowDivider, { backgroundColor: activeColors.dividerColor }]} />}
+                    <TouchableOpacity
+                      style={styles.matchRow}
+                      onPress={() => handleCardClick(match)}
+                      activeOpacity={0.6}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${m}월 ${d}일 ${mine ? `${opponent} ${isHome ? '홈' : '원정'}` : `${home} 대 ${away}`}${score ? `, ${score}` : ''}${matchLog ? ', 기록 완료' : ended ? ', 일지 쓰기' : ''}`}
+                    >
+                      <View style={styles.rowDate}>
+                        {!sameDayAsPrev && (<>
+                          <Text style={[styles.rowDay, { color: inkColor }]}>{String(d).padStart(2, '0')}</Text>
+                          <Text style={[styles.rowWeekday, { color: wdColor }]}>{['일', '월', '화', '수', '목', '금', '토'][wd]}</Text>
+                        </>)}
+                      </View>
+                      {mine ? (
+                        <TeamBadge teamName={opponent} size={24} />
+                      ) : (
+                        <View style={styles.rowBadgePair}>
+                          <TeamBadge teamName={home} size={20} />
+                          <View style={styles.rowBadgeBack}><TeamBadge teamName={away} size={20} /></View>
+                        </View>
+                      )}
+                      <View style={styles.rowMain}>
+                        <View style={styles.rowTitleLine}>
+                          <Text style={[styles.rowTitle, { color: activeColors.textBody }]} numberOfLines={1}>
+                            {mine ? opponent : `${home} vs ${away}`}
                           </Text>
-                          <View style={[styles.statusChip, { backgroundColor: chip.bg }]}>
-                            <Text style={[styles.statusChipText, { color: chip.fg }]}>{chip.text}</Text>
-                          </View>
+                          {mine && (
+                            <Text style={[styles.rowHA, { color: isHome ? inkColor : activeColors.textMuted }]}>{isHome ? '홈' : '원정'}</Text>
+                          )}
                         </View>
-                        <View style={styles.teamsGridRow}>
-                          <View style={styles.teamCol}>
-                            <TeamBadge teamName={match.home} size={28} />
-                            <Text style={[styles.teamNameLabel, { color: isHomeFiltered ? activeColors.brandRed : activeColors.textBody }]} numberOfLines={1}>{match.home}</Text>
+                        <Text style={[styles.rowMeta, { color: activeColors.textMuted }]} numberOfLines={1}>
+                          {viewMode === 'all' ? `${match.league}리그 · ` : ''}{match.stadium} · {match.time}
+                        </Text>
+                      </View>
+                      <View style={styles.rowEnd}>
+                        {score && <Text style={[styles.rowScore, { color: inkColor }]}>{score}</Text>}
+                        {matchLog ? (
+                          <View style={styles.rowState}>
+                            <View style={[styles.rowGoldDot, { backgroundColor: Gold }]} />
+                            <Text style={[styles.rowStateText, { color: goldInk }]}>기록</Text>
                           </View>
-                          <Text style={[styles.vsText, { color: hasScore ? inkColor : activeColors.textMuted }]}>
-                            {hasScore ? `${match.homeScore} : ${match.awayScore}` : 'vs'}
-                          </Text>
-                          <View style={[styles.teamCol, { justifyContent: 'flex-end' }]}>
-                            <Text style={[styles.teamNameLabel, { color: isAwayFiltered ? activeColors.brandRed : activeColors.textBody, textAlign: 'right' }]} numberOfLines={1}>{match.away}</Text>
-                            <TeamBadge teamName={match.away} size={28} />
+                        ) : ended && !mine ? (
+                          <Ionicons name="chevron-forward" size={14} color={activeColors.textMuted} />
+                        ) : ended ? (
+                          <View style={styles.rowState}>
+                            <Text style={[styles.rowStateText, { color: inkColor }]}>기록하기</Text>
+                            <Ionicons name="chevron-forward" size={13} color={inkColor} />
                           </View>
-                        </View>
-                        <View style={[styles.cardFooterRow, { borderTopColor: activeColors.borderColor }]}>
-                          <Text style={[styles.stadiumText, { color: activeColors.textMuted, flex: 1 }]} numberOfLines={1}>{match.stadium}</Text>
-                          <View style={[styles.cardAction, { backgroundColor: primaryBg }]}>
-                            <Text style={[styles.cardActionText, { color: primaryInk }]}>{matchLog ? '일지 보기' : ended ? '일지 쓰기' : '경기 정보'}</Text>
-                          </View>
-                        </View>
-                      </>
-                    );
-                  })()}
-                </TouchableOpacity>
-                </FadeInUp>
-              );
-            })
+                        ) : (
+                          <Text style={[styles.rowStateText, { color: activeColors.textMuted }]}>{getDDay(match.date)}</Text>
+                        )}
+                      </View>
+                    </TouchableOpacity>
+                  </FadeInUp>
+                );
+              })}
+            </View>
           )}
         </View>
       </ScrollView>
@@ -849,6 +877,24 @@ const redesign = {
   resetBtn: { borderRadius: Radius.pill, minHeight: 30, justifyContent: 'center' },
   emptyCard: { borderRadius: Radius.card },
   matchCard: { borderWidth: 1, borderRadius: Radius.card, paddingVertical: 14, paddingHorizontal: 16, marginBottom: 10 },
+  listSheet: { borderWidth: 1, borderRadius: Radius.card, overflow: 'hidden' },
+  matchRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 12, paddingHorizontal: 14 },
+  rowDivider: { height: 1, marginLeft: 66 },
+  rowDate: { width: 28, alignItems: 'center' },
+  rowDay: { fontSize: 16, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  rowWeekday: { fontSize: 11, fontWeight: '700', marginTop: 1 },
+  rowBadgePair: { width: 24, height: 24 },
+  rowBadgeBack: { position: 'absolute', right: -6, bottom: -4 },
+  rowMain: { flex: 1, minWidth: 0 },
+  rowTitleLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  rowTitle: { fontSize: 15, fontWeight: '800', flexShrink: 1 },
+  rowHA: { fontSize: 11, fontWeight: '800' },
+  rowMeta: { fontSize: 12, fontWeight: '600', marginTop: 2 },
+  rowEnd: { alignItems: 'flex-end', gap: 2, minWidth: 56 },
+  rowScore: { fontSize: 16, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  rowState: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  rowGoldDot: { width: 6, height: 6, borderRadius: 3 },
+  rowStateText: { fontSize: 12, fontWeight: '800' },
   cardMetaRow: { marginBottom: 12, gap: 8 },
   kickoffText: { flex: 1, fontSize: 12, fontWeight: '600' },
   statusChip: { height: 24, paddingHorizontal: 8, borderRadius: 6, justifyContent: 'center' },
