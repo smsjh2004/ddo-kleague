@@ -52,7 +52,15 @@
           "iosAppId": "ca-app-pub-3940256099942544~1458002511"
         }
       ],
-      "./plugins/withKotlinSkipMetadataCheck.js"
+      "./plugins/withKotlinSkipMetadataCheck.js",
+      [
+        "@sentry/react-native/expo",
+        {
+          "url": "https://sentry.io/",
+          "organization": "4a4577ebef10",
+          "project": "ddo-kleague"
+        }
+      ]
     ],
     "owner": "saminyong",
     "extra": {
