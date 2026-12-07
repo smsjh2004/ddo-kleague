@@ -4,7 +4,6 @@ import {
   View,
   TouchableOpacity,
   ScrollView,
-  SafeAreaView,
   Linking,
   StyleSheet,
 } from 'react-native';
@@ -519,7 +518,7 @@ export default function SettingsScreen({
   if (detailKey) {
     const detail = DETAIL_CONTENT[detailKey];
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
+      <View style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
         <View style={[styles.header, { backgroundColor: activeColors.bgApp, borderBottomColor: activeColors.borderColor }]}>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로 가기" onPress={() => setDetailKey(null)} style={styles.headerBtn} activeOpacity={0.7}>
             <Ionicons name="arrow-back" size={22} color={activeColors.textBody} />
@@ -528,12 +527,12 @@ export default function SettingsScreen({
           <View style={styles.headerBtn} />
         </View>
         <ScrollView contentContainerStyle={styles.scrollContainer} keyboardShouldPersistTaps="handled">{detail.render()}</ScrollView>
-      </SafeAreaView>
+      </View>
     );
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
+    <View style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
       <View style={[styles.header, { backgroundColor: activeColors.bgApp, borderBottomColor: activeColors.borderColor }]}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로 가기" onPress={onBack} style={styles.headerBtn} activeOpacity={0.7}>
           <Ionicons name="arrow-back" size={22} color={activeColors.textBody} />
@@ -674,7 +673,7 @@ export default function SettingsScreen({
           />
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 

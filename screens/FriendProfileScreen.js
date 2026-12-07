@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Text, View, Image, TouchableOpacity, ScrollView, SafeAreaView, ActivityIndicator, StyleSheet } from 'react-native';
+import { Text, View, Image, TouchableOpacity, ScrollView, ActivityIndicator, StyleSheet } from 'react-native';
 import { Colors } from '../constants/Colors';
 import useBack from '../hooks/useBack';
 import { sectionLabelBase } from '../constants/sharedStyles';
@@ -79,7 +79,7 @@ export default function FriendProfileScreen({ theme = 'light', friend, onBack, m
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
+    <View style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
       <View style={[styles.header, { backgroundColor: activeColors.bgApp, borderBottomColor: activeColors.borderColor }]}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로 가기" onPress={onBack} style={styles.headerBtn} activeOpacity={0.7}>
           <Ionicons name="arrow-back" size={22} color={activeColors.textBody} />
@@ -189,7 +189,7 @@ export default function FriendProfileScreen({ theme = 'light', friend, onBack, m
           </>
         )}
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 

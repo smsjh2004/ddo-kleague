@@ -5,7 +5,6 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
-  SafeAreaView,
   Image,
   StyleSheet,
 } from 'react-native';
@@ -34,14 +33,9 @@ export default function ProfileEditScreen({
   const [activeDivision, setActiveDivision] = useState('k1');
 
   const pickAvatar = async () => {
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== 'granted') {
-      showAlert('권한 필요', '프로필 사진을 변경하려면 사진 라이브러리 접근 권한이 필요합니다.');
-      return;
-    }
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        mediaTypes: ['images'],
         allowsEditing: true,
         aspect: [1, 1],
         quality: 0.7,
@@ -106,7 +100,7 @@ export default function ProfileEditScreen({
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
+    <View style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
       <View style={[styles.header, { backgroundColor: activeColors.bgApp, borderBottomColor: activeColors.borderColor }]}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로 가기" onPress={onBack} style={styles.headerBtn} activeOpacity={0.7}>
           <Ionicons name="arrow-back" size={22} color={activeColors.textBody} />
@@ -169,7 +163,7 @@ export default function ProfileEditScreen({
           {(activeDivision === 'k1' ? LEAGUE_TEAMS.K1 : LEAGUE_TEAMS.K2).map((name) => renderTeamCard(name))}
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 

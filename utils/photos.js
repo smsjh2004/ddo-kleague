@@ -1,6 +1,6 @@
 // Device side of photo storage: keeping picked files, shrinking, uploading.
 import { Platform } from 'react-native';
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import * as ImageManipulator from 'expo-image-manipulator';
 import { supabase } from './supabaseClient';
 import { storage } from './storage';

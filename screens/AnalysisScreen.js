@@ -4,12 +4,12 @@ import {
   Text,
   View,
   ScrollView,
-  SafeAreaView,
   Dimensions,
   Modal,
   TouchableOpacity,
   Animated,
 } from 'react-native';
+import BottomInset from '../components/BottomInset';
 import { Colors } from '../constants/Colors';
 import ProgressRing from '../components/ui/ProgressRing';
 import { Accent } from '../constants/theme';
@@ -718,7 +718,7 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
+    <View style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
       <ScrollView contentContainerStyle={styles.scrollContainer}>
 
         {/* 마이팀/전체 기록 필터 (마이팀 아닌 경기 기록이 있을 때만) + 통계 구성 진입점 */}
@@ -812,6 +812,7 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
                 </Animated.View>
               ))}
             </ScrollView>
+            <BottomInset />
           </View>
         </View>
       </Modal>
@@ -846,6 +847,7 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
             <ScrollView contentContainerStyle={styles.sheetList}>
               {renderSheetRows(leaderboard, leadTeam)}
             </ScrollView>
+            <BottomInset />
           </Animated.View>
         </View>
       </Modal>
@@ -880,6 +882,7 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
             <ScrollView contentContainerStyle={styles.sheetList}>
               {renderSheetRows(companionStatsList, leadMate)}
             </ScrollView>
+            <BottomInset />
           </Animated.View>
         </View>
       </Modal>
@@ -914,10 +917,11 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
             <ScrollView contentContainerStyle={styles.sheetList}>
               {renderSheetRows(stadiumStatsList, leadStadium)}
             </ScrollView>
+            <BottomInset />
           </Animated.View>
         </View>
       </Modal>
-    </SafeAreaView>
+    </View>
   );
 }
 

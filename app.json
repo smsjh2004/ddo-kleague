@@ -7,11 +7,6 @@
     "icon": "./assets/icon.png",
     "scheme": "kleaguediary",
     "userInterfaceStyle": "automatic",
-    "splash": {
-      "image": "./assets/splash.png",
-      "resizeMode": "cover",
-      "backgroundColor": "#031024"
-    },
     "assetBundlePatterns": [
       "**/*"
     ],
@@ -30,8 +25,14 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#031024"
       },
-      "permissions": [
-        "android.permission.RECORD_AUDIO"
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.CAMERA",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
       ]
     },
     "web": {
@@ -39,10 +40,19 @@
     },
     "plugins": [
       [
+        "expo-splash-screen",
+        {
+          "image": "./assets/adaptive-icon.png",
+          "imageWidth": 200,
+          "backgroundColor": "#031024"
+        }
+      ],
+      [
         "expo-image-picker",
         {
           "photosPermission": "직관 사진을 일지에 첨부하기 위해 사진 라이브러리 접근 권한이 필요합니다.",
-          "cameraPermission": "직관 현장 사진을 촬영해 일지에 첨부하기 위해 카메라 접근 권한이 필요합니다."
+          "cameraPermission": false,
+          "microphonePermission": false
         }
       ],
       [
@@ -52,7 +62,6 @@
           "iosAppId": "ca-app-pub-3940256099942544~1458002511"
         }
       ],
-      "./plugins/withKotlinSkipMetadataCheck.js",
       [
         "@sentry/react-native/expo",
         {

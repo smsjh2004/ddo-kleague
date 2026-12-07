@@ -9,7 +9,8 @@ export default function AdBanner({ hidden = false }) {
   if (hidden) return null;
   return (
     <View style={styles.wrap}>
-      <BannerAd unitId={AD_UNIT_IDS.banner} size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER} />
+      {/* Fixed 320x50: since v17 the adaptive size resolves to the much taller "large" one. */}
+      <BannerAd unitId={AD_UNIT_IDS.banner} size={BannerAdSize.BANNER} />
     </View>
   );
 }

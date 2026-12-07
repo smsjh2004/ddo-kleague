@@ -1,5 +1,6 @@
 import React from 'react';
-import { Appearance, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Appearance, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { reportError } from '../utils/reportError';
 
 // Catches a render error anywhere below it and shows a way back instead of a

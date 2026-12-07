@@ -6,7 +6,6 @@ import {
   TouchableOpacity,
   ScrollView,
   FlatList,
-  SafeAreaView,
   Modal,
   Image,
   Dimensions,
@@ -14,6 +13,8 @@ import {
   Animated,
   TouchableWithoutFeedback,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import BottomInset from '../components/BottomInset';
 import { Colors } from '../constants/Colors';
 import { webContentWidth } from '../constants/sharedStyles';
 import TeamBadge from '../components/TeamBadge';
@@ -191,7 +192,7 @@ export default function DiaryListScreen({
   const allTeams = [...LEAGUE_TEAMS.K1, ...LEAGUE_TEAMS.K2];
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
+    <View style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
       {/* List Header Filter bar */}
       <View style={[styles.filterBar, { backgroundColor: activeColors.bgApp, borderBottomColor: activeColors.borderColor }]}>
         <TouchableOpacity accessibilityRole="button" hitSlop={6} accessibilityLabel="필터"
@@ -632,6 +633,7 @@ export default function DiaryListScreen({
                 </Text>
               </TouchableOpacity>
             </View>
+            <BottomInset />
           </Animated.View>
           </TouchableWithoutFeedback>
         </TouchableOpacity>
@@ -644,10 +646,10 @@ export default function DiaryListScreen({
         visible={selectedLog !== null}
         onRequestClose={() => setSelectedLog(null)}
       >
-        <View style={[styles.detailOverlay, { backgroundColor: activeColors.bgBody }]}>
+        <View style={[styles.detailOverlay, { backgroundColor: activeColors.bgApp }]}>
           <SafeAreaView style={[webContentWidth, { flex: 1 }]}>
             {selectedLog && (
-              <View style={{ flex: 1 }}>
+              <View style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
                 {/* Header Row */}
                 <View style={[styles.detailHeader, { backgroundColor: activeColors.bgApp, borderBottomColor: activeColors.borderColor }]}>
                   <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로 가기"
@@ -903,7 +905,7 @@ export default function DiaryListScreen({
       >
         <Ionicons name="add" size={32} color="#ffffff" />
       </TouchableOpacity>
-    </SafeAreaView>
+    </View>
   );
 }
 

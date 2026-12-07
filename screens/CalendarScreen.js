@@ -5,13 +5,13 @@ import {
   View,
   TouchableOpacity,
   ScrollView,
-  SafeAreaView,
   Modal,
   Dimensions,
   Animated,
   PanResponder,
   TouchableWithoutFeedback,
 } from 'react-native';
+import BottomInset from '../components/BottomInset';
 import MOCK_SCHEDULE from '../constants/schedule.json';
 import { Colors } from '../constants/Colors';
 import { webContentWidth } from '../constants/sharedStyles';
@@ -360,7 +360,7 @@ export default function CalendarScreen({
   );
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
+    <View style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
       <ScrollView contentContainerStyle={styles.scrollContainer}>
 
         {nudge && (() => {
@@ -734,6 +734,7 @@ export default function CalendarScreen({
                 })()}
               </View>
             )}
+            <BottomInset />
           </Animated.View>
           </TouchableWithoutFeedback>
         </TouchableOpacity>
@@ -820,11 +821,12 @@ export default function CalendarScreen({
                   })}
                 </View>
               </ScrollView>
+              <BottomInset />
             </Animated.View>
           </TouchableWithoutFeedback>
         </TouchableOpacity>
       </Modal>
-    </SafeAreaView>
+    </View>
   );
 }
 

@@ -7,7 +7,6 @@ import {
   PanResponder,
   Pressable,
   ScrollView,
-  SafeAreaView,
   TextInput,
   Modal,
   Dimensions,
@@ -15,7 +14,9 @@ import {
   Animated,
   Switch,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
+import BottomInset from '../components/BottomInset';
 import { LEAGUE_TEAMS, TEAM_STADIUMS } from '../constants/TeamData';
 import { Colors } from '../constants/Colors';
 import { webContentWidth } from '../constants/sharedStyles';
@@ -404,18 +405,12 @@ export default function DiaryWriteScreen({
   const addPhotoFromGallery = async () => {
     if (photos.length >= MAX_PHOTOS) return;
 
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== 'granted') {
-      showAlert('권한 필요', '사진 갤러리에 접근하려면 사진 라이브러리 접근 권한이 필요합니다.');
-      return;
-    }
-
     try {
       // Multi-select so users can pick several photos in one go instead of
       // re-opening the picker per photo - allowsEditing/aspect are dropped
       // since the crop UI only supports single-selection picks.
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        mediaTypes: ['images'],
         allowsMultipleSelection: true,
         selectionLimit: MAX_PHOTOS - photos.length,
         quality: 0.7,
@@ -530,7 +525,7 @@ export default function DiaryWriteScreen({
   const showK2 = pickerDivision === 'all' || pickerDivision === 'k2';
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
+    <View style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
       {renderStepper()}
 
       <ScrollView contentContainerStyle={styles.scrollContainer} keyboardShouldPersistTaps="handled">
@@ -1102,7 +1097,7 @@ export default function DiaryWriteScreen({
               animationType="slide"
               onRequestClose={() => setGoodsPickerVisible(false)}
             >
-              <SafeAreaView style={[webContentWidth, { flex: 1, backgroundColor: activeColors.bgBody }]}>
+              <SafeAreaView style={[webContentWidth, { flex: 1, backgroundColor: activeColors.bgApp }]}>
                 <View style={[styles.goodsPickerHeader, { backgroundColor: activeColors.bgApp, borderBottomColor: activeColors.borderColor }]}>
                   <View style={styles.goodsPickerHeaderBtn} />
                   <Text style={[styles.goodsPickerHeaderTitle, { color: activeColors.brandNavy }]}>굿즈 보관함</Text>
@@ -1113,7 +1108,7 @@ export default function DiaryWriteScreen({
                     <Ionicons name="close" size={22} color={activeColors.textBody} />
                   </TouchableOpacity>
                 </View>
-                <ScrollView contentContainerStyle={{ padding: 16 }}>
+                <ScrollView style={{ backgroundColor: activeColors.bgBody }} contentContainerStyle={{ padding: 16 }}>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
                     {goods.map((item) => {
                       const isActive = selectedGoodsIds.includes(item.id);
@@ -1150,7 +1145,7 @@ export default function DiaryWriteScreen({
                     })}
                   </View>
                 </ScrollView>
-                <View style={{ padding: 16 }}>
+                <View style={{ padding: 16, backgroundColor: activeColors.bgBody }}>
                   <TouchableOpacity
                     style={[styles.nextBtn, { backgroundColor: activeColors.brandNavy }]}
                     onPress={() => setGoodsPickerVisible(false)}
@@ -1461,6 +1456,7 @@ export default function DiaryWriteScreen({
             >
               <Text style={[styles.modalCloseBtnText, { color: activeColors.textBody }]}>닫기</Text>
             </TouchableOpacity>
+            <BottomInset />
           </Animated.View>
         </View>
       </Modal>
@@ -1528,10 +1524,11 @@ export default function DiaryWriteScreen({
             >
               <Text style={[styles.modalCloseBtnText, { color: activeColors.textBody }]}>닫기</Text>
             </TouchableOpacity>
+            <BottomInset />
           </Animated.View>
         </View>
       </Modal>
-    </SafeAreaView>
+    </View>
   );
 }
 

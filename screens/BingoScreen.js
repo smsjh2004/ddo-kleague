@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Text, View, TouchableOpacity, ScrollView, SafeAreaView, StyleSheet, useWindowDimensions } from 'react-native';
+import { Text, View, TouchableOpacity, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { Colors } from '../constants/Colors';
 import { storage } from '../utils/storage';
 import { getTodayString } from '../utils/date';
@@ -69,7 +69,7 @@ export default function BingoScreen({ theme = 'light', logs = [], myTeam, onBack
   const divisionHistory = history.filter((h) => h.division === division);
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
+    <View style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
       <View style={[styles.header, { backgroundColor: activeColors.bgApp, borderBottomColor: activeColors.borderColor }]}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로 가기" onPress={onBack} style={styles.headerBtn} activeOpacity={0.7}>
           <Ionicons name="arrow-back" size={22} color={activeColors.textBody} />
@@ -178,7 +178,7 @@ export default function BingoScreen({ theme = 'light', logs = [], myTeam, onBack
           )
         )}
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 

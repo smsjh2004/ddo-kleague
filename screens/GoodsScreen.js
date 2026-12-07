@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Text, View, Image, TouchableOpacity, ScrollView, SafeAreaView, StyleSheet } from 'react-native';
+import { Text, View, Image, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
 import { Colors } from '../constants/Colors';
 import { calculateOutcome } from '../utils/achievements';
 import { Ionicons } from '@expo/vector-icons';
@@ -47,7 +47,7 @@ export default function GoodsScreen({
   // overlay while GoodsDetailScreen is showing (editing from the detail
   // screen's "..." menu needs the modal available in both branches).
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
+    <View style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
       {viewingGoods ? (
         <GoodsDetailScreen
           theme={theme}
@@ -140,7 +140,7 @@ export default function GoodsScreen({
           setGoodsModalVisible(false);
         }}
       />
-    </SafeAreaView>
+    </View>
   );
 }
 

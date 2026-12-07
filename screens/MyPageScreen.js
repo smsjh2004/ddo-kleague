@@ -6,7 +6,6 @@ import {
   Image,
   TouchableOpacity,
   ScrollView,
-  SafeAreaView,
   Animated,
 } from 'react-native';
 import { Colors } from '../constants/Colors';
@@ -293,7 +292,7 @@ export default function MyPageScreen({
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
+    <View style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         {/* Profile Header Card */}
         <View style={[styles.headerCard, { backgroundColor: isDark ? '#171B22' : activeColors.brandNavy, borderColor: isDark ? activeColors.borderColor : 'transparent' }]}>
@@ -364,7 +363,7 @@ export default function MyPageScreen({
 
         {sectionOrder.map((key) => (SECTION_RENDERERS[key] ? SECTION_RENDERERS[key]() : null))}
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 

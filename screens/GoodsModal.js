@@ -10,6 +10,8 @@ import {
   StyleSheet,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import BottomInset from '../components/BottomInset';
+import KeyboardSpace from '../components/KeyboardSpace';
 import { Colors } from '../constants/Colors';
 import { webContentWidth } from '../constants/sharedStyles';
 import { showAlert } from '../utils/appAlert';
@@ -47,14 +49,9 @@ export default function GoodsModal({
   }, [visible, editingGoods]);
 
   const pickPhoto = async () => {
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== 'granted') {
-      showAlert('권한 필요', '사진 라이브러리 접근 권한이 필요합니다.');
-      return;
-    }
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        mediaTypes: ['images'],
         allowsEditing: true,
         aspect: [1, 1],
         quality: 0.7,
@@ -84,7 +81,7 @@ export default function GoodsModal({
 
   return (
     <Modal animationType="slide" transparent={true} visible={visible} onRequestClose={onClose}>
-      <View style={styles.overlay}>
+      <KeyboardSpace padsBottomInset style={styles.overlay}>
         <View style={[styles.sheet, { backgroundColor: activeColors.bgApp }]}>
           <ScrollView contentContainerStyle={{ paddingBottom: 20 }} keyboardShouldPersistTaps="handled">
             <Text style={[styles.title, { color: activeColors.brandNavy }]}>
@@ -141,8 +138,9 @@ export default function GoodsModal({
               </TouchableOpacity>
             </View>
           </ScrollView>
+          <BottomInset />
         </View>
-      </View>
+      </KeyboardSpace>
     </Modal>
   );
 }

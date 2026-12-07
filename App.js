@@ -5,13 +5,13 @@ import {
   Text,
   View,
   TouchableOpacity,
-  SafeAreaView,
   StatusBar,
   Image,
   useColorScheme,
   Linking,
   ActivityIndicator,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { storage } from './utils/storage';
 import {
   saveProfileForSession,
@@ -583,7 +583,7 @@ export default function App() {
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: activeColors.bgBody }]}>
+    <SafeAreaView style={[styles.container, { backgroundColor: activeColors.bgApp }]}>
       <StatusBar barStyle={theme === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={statusBg} />
       
       {/* Dynamic Header (hidden on My Page so its own navy card sits at the very top) */}
@@ -613,7 +613,7 @@ export default function App() {
       )}
 
       {/* Main View Port Container */}
-      <View style={styles.mainViewport}>
+      <View style={[styles.mainViewport, { backgroundColor: activeColors.bgBody }]}>
         {activeTab === 'schedule' && (
           <CalendarScreen
             theme={theme}
