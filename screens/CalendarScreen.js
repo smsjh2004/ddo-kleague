@@ -549,7 +549,6 @@ export default function CalendarScreen({
                 const [y, m, d] = match.date.split('-').map(Number);
                 const wd = new Date(y, m - 1, d).getDay();
                 const wdColor = wd === 0 ? '#D92D20' : wd === 6 ? (isDark ? '#7CA6F8' : '#2563EB') : activeColors.textMuted;
-                const goldInk = isDark ? '#F5C842' : '#8A6100';
                 // Several matches on one day: the date shows once, on the first row.
                 const sameDayAsPrev = idx > 0 && displayedMatches[idx - 1].date === match.date;
                 return (
@@ -593,8 +592,8 @@ export default function CalendarScreen({
                         {score && <Text style={[styles.rowScore, { color: inkColor }]}>{score}</Text>}
                         {matchLog ? (
                           <View style={styles.rowState}>
-                            <View style={[styles.rowGoldDot, { backgroundColor: Gold }]} />
-                            <Text style={[styles.rowStateText, { color: goldInk }]}>기록</Text>
+                            <View style={[styles.rowDoneDot, { backgroundColor: status.done.fg }]} />
+                            <Text style={[styles.rowStateText, { color: status.done.fg }]}>기록 완료</Text>
                           </View>
                         ) : ended && !mine ? (
                           <Ionicons name="chevron-forward" size={14} color={activeColors.textMuted} />
@@ -893,7 +892,7 @@ const redesign = {
   rowEnd: { alignItems: 'flex-end', gap: 2, minWidth: 56 },
   rowScore: { fontSize: 16, fontWeight: '900', fontVariant: ['tabular-nums'] },
   rowState: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  rowGoldDot: { width: 6, height: 6, borderRadius: 3 },
+  rowDoneDot: { width: 6, height: 6, borderRadius: 3 },
   rowStateText: { fontSize: 12, fontWeight: '800' },
   cardMetaRow: { marginBottom: 12, gap: 8 },
   kickoffText: { flex: 1, fontSize: 12, fontWeight: '600' },

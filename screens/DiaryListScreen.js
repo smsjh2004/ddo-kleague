@@ -54,8 +54,6 @@ export default function DiaryListScreen({
   const [filterVisible, setFilterVisible] = useState(false);
   const [menuVisible, setMenuVisible] = useState(false);
   const [photoIndex, setPhotoIndex] = useState(0);
-  // Per-card photo index for the feed view, keyed by log id (each card cycles independently).
-  const [feedPhotoIndex, setFeedPhotoIndex] = useState({});
 
   // Reset back to the first photo whenever a different log's detail view opens.
   useEffect(() => {
@@ -66,7 +64,7 @@ export default function DiaryListScreen({
   // instead of always resetting to '기본모드' on remount.
   useEffect(() => {
     storage.getItem(VIEW_MODE_KEY, 'ticket').then((saved) => {
-      if (saved) setViewMode(saved);
+      if (saved && saved !== 'feed') setViewMode(saved);
     });
   }, []);
 
@@ -77,7 +75,7 @@ export default function DiaryListScreen({
   const [filterTeam, setFilterTeam] = useState('all');
   const [filterOutcome, setFilterOutcome] = useState('all'); // all, win, draw, lose
   const [sortOrder, setSortOrder] = useState('newest'); // newest, oldest
-  const [viewMode, setViewMode] = useState('ticket'); // ticket, large, simplified, feed
+  const [viewMode, setViewMode] = useState('ticket'); // ticket, large, simplified
   const [filterLeagueTab, setFilterLeagueTab] = useState('K1'); // K1, K2
 
   // Temporary Modal Filter States
@@ -295,115 +293,6 @@ export default function DiaryListScreen({
               );
             }
 
-            if (viewMode === 'feed') {
-              // Feed View (Instagram-style - Image 2 layout)
-              const isWin = outcome === '승';
-              const isLose = outcome === '패';
-              return (
-                <TouchableOpacity
-                  key={log.id}
-                  style={[styles.feedCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}
-                  onPress={() => handleCardClick(log)}
-                  activeOpacity={0.8}
-                >
-                  {/* Photo (Square aspect ratio 1:1) - slideshow when the log has multiple photos */}
-                  <View style={styles.feedPhotoContainer}>
-                    {(() => {
-                      const photoList = log.photos && log.photos.length > 0
-                        ? log.photos
-                        : (log.photo ? [log.photo] : []);
-                      if (photoList.length === 0) {
-                        return (
-                          <View style={[styles.feedPhotoPlaceholder, { backgroundColor: isDark ? activeColors.brandRed : '#001C48' }]}>
-                            <Ionicons name="football-outline" size={40} color="rgba(255,255,255,0.2)" />
-                            <Text style={styles.feedPlaceholderText}>⚽ 직관의 순간</Text>
-                          </View>
-                        );
-                      }
-                      const safeIndex = Math.min(feedPhotoIndex[log.id] || 0, photoList.length - 1);
-                      return (
-                        <>
-                          <Image source={{ uri: photoList[safeIndex] }} style={styles.feedImage} />
-                          {photoList.length > 1 && (
-                            <>
-                              <TouchableOpacity accessibilityRole="button" accessibilityLabel="이전"
-                                style={[styles.feedPhotoNavBtn, styles.feedPhotoNavBtnLeft]}
-                                onPress={(e) => {
-                                  // Stop the press from bubbling to the card's onPress (RN Web
-                                  // dispatches nested Touchables as real DOM clicks, which bubble
-                                  // unlike native's exclusive gesture responder) - without this,
-                                  // tapping the arrow also opens the diary detail behind it.
-                                  e.stopPropagation && e.stopPropagation();
-                                  setFeedPhotoIndex((prev) => ({
-                                    ...prev,
-                                    [log.id]: (safeIndex - 1 + photoList.length) % photoList.length,
-                                  }));
-                                }}
-                                activeOpacity={0.7}
-                              >
-                                <Ionicons name="chevron-back" size={16} color="#ffffff" />
-                              </TouchableOpacity>
-                              <TouchableOpacity accessibilityRole="button" accessibilityLabel="다음"
-                                style={[styles.feedPhotoNavBtn, styles.feedPhotoNavBtnRight]}
-                                onPress={(e) => {
-                                  e.stopPropagation && e.stopPropagation();
-                                  setFeedPhotoIndex((prev) => ({
-                                    ...prev,
-                                    [log.id]: (safeIndex + 1) % photoList.length,
-                                  }));
-                                }}
-                                activeOpacity={0.7}
-                              >
-                                <Ionicons name="chevron-forward" size={16} color="#ffffff" />
-                              </TouchableOpacity>
-                              <View style={styles.feedPhotoDotsRow}>
-                                {photoList.map((_, i) => (
-                                  <View key={i} style={[styles.feedPhotoDot, i === safeIndex && styles.feedPhotoDotActive]} />
-                                ))}
-                              </View>
-                            </>
-                          )}
-                        </>
-                      );
-                    })()}
-                  </View>
-
-                  <View style={styles.feedBodyContainer}>
-                    {/* Outcome Badge */}
-                    <View style={[
-                      styles.feedOutcomeBadge,
-                      isWin ? { backgroundColor: '#10B981' } : isLose ? { backgroundColor: '#EE3224' } : { backgroundColor: '#64748B' }
-                    ]}>
-                      <Text style={styles.feedOutcomeText}>
-                        {isWin ? '승리' : isLose ? '패배' : '무승부'}
-                      </Text>
-                    </View>
-
-                    {/* Matchup row */}
-                    <View style={styles.feedMatchupRow}>
-                      <TeamBadge teamName={log.homeTeam} size={18} />
-                      <Text style={[styles.feedMatchupText, { color: activeColors.textBody }]} numberOfLines={1}>
-                        {log.homeTeam} {log.homeScore} VS {log.awayScore} {log.awayTeam}
-                      </Text>
-                      <TeamBadge teamName={log.awayTeam} size={18} />
-                    </View>
-
-                    {/* Meta location/date */}
-                    <Text style={[styles.feedMetaText, { color: activeColors.textMuted }]}>
-                      {log.date} | {log.stadium}
-                    </Text>
-
-                    {/* Review text box */}
-                    <View style={[styles.feedThoughtsBox, { backgroundColor: activeColors.bgTag }]}>
-                      <Text style={[styles.feedThoughtsText, { color: activeColors.textBody }]} numberOfLines={3}>
-                        {log.review || '작성된 소감이 없습니다.'}
-                      </Text>
-                    </View>
-                  </View>
-                </TouchableOpacity>
-              );
-            }
-
             // Ticket view: one stub per game, grouped by month. A photo is a
             // thumbnail on the end, so a game without one leaves no hole.
             if (viewMode === 'ticket') {
@@ -545,8 +434,7 @@ export default function DiaryListScreen({
                 {[
                   { key: 'ticket', label: '티켓', icon: 'ticket-outline' },
                   { key: 'large', label: '사진 크게', icon: 'albums-outline' },
-                  { key: 'simplified', label: '간단모드', icon: 'list-outline' },
-                  { key: 'feed', label: '피드모드', icon: 'images-outline' }
+                  { key: 'simplified', label: '간단모드', icon: 'list-outline' }
                 ].map((modeOpt) => {
                   const isActive = tempViewMode === modeOpt.key;
                   const chipColor = isActive
@@ -1011,9 +899,6 @@ const redesign = {
   listScoreBox: { borderRadius: 10 },
   simplifiedCard: { borderWidth: 1, borderRadius: 18, shadowOpacity: 0, elevation: 0 },
   simOutcomeBadge: { borderRadius: 6 },
-  feedCard: { borderWidth: 1, borderRadius: 18, shadowOpacity: 0, elevation: 0, overflow: 'hidden', marginBottom: 12 },
-  feedOutcomeBadge: { borderRadius: 6 },
-  feedThoughtsBox: { borderRadius: 12 },
   modalSheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24 },
   modalHeaderDrag: { width: 36, height: 4, borderRadius: 2, backgroundColor: '#D0D5DD' },
   chipBtn: { borderRadius: 999, minHeight: 36 },
@@ -1639,116 +1524,6 @@ const baseStyles = {
     fontSize: 10.5,
     fontWeight: '800',
     color: '#FBC02D',
-  },
-  feedCard: {
-    borderWidth: 1.5,
-    borderRadius: 16,
-    overflow: 'hidden',
-    marginBottom: 16,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  feedPhotoContainer: {
-    width: '100%',
-    aspectRatio: 1,
-    position: 'relative',
-  },
-  feedImage: {
-    width: '100%',
-    height: '100%',
-    resizeMode: 'cover',
-  },
-  feedPhotoPlaceholder: {
-    width: '100%',
-    height: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
-  feedPlaceholderText: {
-    color: 'rgba(255,255,255,0.4)',
-    fontSize: 11,
-    fontWeight: '800',
-  },
-  feedPhotoNavBtn: {
-    position: 'absolute',
-    top: '50%',
-    marginTop: -14,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: 'rgba(0,0,0,0.4)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  feedPhotoNavBtnLeft: {
-    left: 8,
-  },
-  feedPhotoNavBtnRight: {
-    right: 8,
-  },
-  feedPhotoDotsRow: {
-    position: 'absolute',
-    bottom: 8,
-    left: 0,
-    right: 0,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 5,
-  },
-  feedPhotoDot: {
-    width: 5,
-    height: 5,
-    borderRadius: 2.5,
-    backgroundColor: 'rgba(255,255,255,0.5)',
-  },
-  feedPhotoDotActive: {
-    backgroundColor: '#ffffff',
-    width: 14,
-  },
-  feedBodyContainer: {
-    padding: 16,
-  },
-  feedOutcomeBadge: {
-    alignSelf: 'flex-start',
-    borderRadius: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    marginBottom: 8,
-  },
-  feedOutcomeText: {
-    color: '#ffffff',
-    fontSize: 9.5,
-    fontWeight: '900',
-  },
-  feedMatchupRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-    gap: 6,
-    marginVertical: 4,
-  },
-  feedMatchupText: {
-    fontSize: 13.5,
-    fontWeight: '900',
-  },
-  feedMetaText: {
-    fontSize: 10.5,
-    fontWeight: '700',
-    marginTop: 2,
-  },
-  feedThoughtsBox: {
-    borderRadius: 8,
-    padding: 10,
-    marginTop: 10,
-  },
-  feedThoughtsText: {
-    fontSize: 11.5,
-    fontWeight: '600',
-    lineHeight: 16,
   },
   leagueSubTab: {
     flex: 1,
