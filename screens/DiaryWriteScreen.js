@@ -59,8 +59,9 @@ export default function DiaryWriteScreen({
   const [newGoodsModalVisible, setNewGoodsModalVisible] = useState(false);
   
   // Form State
-  const [homeScore, setHomeScore] = useState('');
-  const [awayScore, setAwayScore] = useState('');
+  // A game starts at 0:0; the fan only types the goals.
+  const [homeScore, setHomeScore] = useState('0');
+  const [awayScore, setAwayScore] = useState('0');
   const [homeTeam, setHomeTeam] = useState('');
   const [awayTeam, setAwayTeam] = useState('');
   const [date, setDate] = useState(getTodayString());
@@ -73,6 +74,9 @@ export default function DiaryWriteScreen({
     [], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const [entryMode, setEntryMode] = useState(recentGames.length > 0 ? 'pick' : 'form');
+  // A game handed over from the schedule is already chosen, so the form skips
+  // the "which game" header and the same-day game chips.
+  const [fromSchedule] = useState(Boolean(autofillData));
   const dayGames = useMemo(() => (editLogData ? [] : matchesOn(schedule, date)), [schedule, date, editLogData]);
   const existingLog = !editLogData && homeTeam && awayTeam
     ? findLogForMatch(logs, { date, home: homeTeam, away: awayTeam })
@@ -84,8 +88,8 @@ export default function DiaryWriteScreen({
     setStadium(a.stadium);
     setHomeTeam(a.homeTeam);
     setAwayTeam(a.awayTeam);
-    setHomeScore(a.homeScore === null ? '' : String(a.homeScore));
-    setAwayScore(a.awayScore === null ? '' : String(a.awayScore));
+    setHomeScore(a.homeScore === null ? '0' : String(a.homeScore));
+    setAwayScore(a.awayScore === null ? '0' : String(a.awayScore));
     setEntryMode('form');
   };
   // The chosen game first, then the fan's own team's, then the rest.
@@ -259,8 +263,8 @@ export default function DiaryWriteScreen({
       setStadium(autofillData.stadium || '');
       setHomeTeam(autofillData.homeTeam || '');
       setAwayTeam(autofillData.awayTeam || '');
-      setHomeScore(autofillData.homeScore !== undefined && autofillData.homeScore !== null ? String(autofillData.homeScore) : '');
-      setAwayScore(autofillData.awayScore !== undefined && autofillData.awayScore !== null ? String(autofillData.awayScore) : '');
+      setHomeScore(autofillData.homeScore !== undefined && autofillData.homeScore !== null ? String(autofillData.homeScore) : '0');
+      setAwayScore(autofillData.awayScore !== undefined && autofillData.awayScore !== null ? String(autofillData.awayScore) : '0');
       clearAutofill(); // Clear it immediately after loading
     }
   }, [autofillData]);
@@ -574,6 +578,7 @@ export default function DiaryWriteScreen({
 
         {step === 1 && entryMode === 'form' && (
           <View style={styles.stepWrapper}>
+            {!fromSchedule && (
             <View style={styles.formTitleRow}>
               <Text style={[styles.stepTitleText, { color: ink, marginBottom: 0 }]}>어떤 경기였나요?</Text>
               {recentGames.length > 0 && (
@@ -582,8 +587,9 @@ export default function DiaryWriteScreen({
                 </TouchableOpacity>
               )}
             </View>
+            )}
 
-            {dayGames.length > 0 && (
+            {!fromSchedule && dayGames.length > 0 && (
               <View>
                 <Text style={[styles.pickLabel, { color: activeColors.textMuted }]}>{shortDay(date)} 경기</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dayGames}>
@@ -633,6 +639,7 @@ export default function DiaryWriteScreen({
                   onChangeText={setHomeScore}
                   accessibilityLabel={'홈팀 점수'}
                   maxLength={2}
+                  selectTextOnFocus
                 />
               </View>
 
@@ -662,13 +669,11 @@ export default function DiaryWriteScreen({
                   onChangeText={setAwayScore}
                   accessibilityLabel={'원정팀 점수'}
                   maxLength={2}
+                  selectTextOnFocus
                 />
               </View>
             </View>
 
-            {homeTeam && awayTeam && homeScore === '' && awayScore === '' && (
-              <Text style={[styles.scoreHint, { color: activeColors.textMuted }]}>아직 결과가 안 들어왔어요. 점수를 입력해 주세요.</Text>
-            )}
             {existingLog && (
               <View style={[styles.dupNote, { backgroundColor: isDark ? 'rgba(245, 179, 1, 0.14)' : '#FFFAEB' }]}>
                 <Text style={[styles.dupText, { color: isDark ? '#FEC84B' : '#93370D' }]}>이미 기록한 경기예요</Text>
@@ -1544,7 +1549,6 @@ const redesign = {
   dayGames: { gap: 8, paddingBottom: 12 },
   dayGame: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 14, minHeight: 40, justifyContent: 'center' },
   dayGameText: { fontSize: 13, fontWeight: '700' },
-  scoreHint: { fontSize: 13, fontWeight: '600', textAlign: 'center', marginTop: -4, marginBottom: 12 },
   dupNote: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderRadius: 12, paddingHorizontal: 14, minHeight: 48, marginBottom: 12 },
   dupText: { fontSize: 14, fontWeight: '700' },
   dupLink: { fontSize: 14, fontWeight: '800', textDecorationLine: 'underline' },
