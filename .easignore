@@ -1,2 +1,44 @@
+# When this file exists, EAS CLI reads it instead of .gitignore,
+# so the .gitignore rules have to be repeated here.
+
+# tools and local notes, not part of the app
 .claude/
 .agents/
+.idea/
+.impeccable/
+design-before/
+
+# dependencies and build output
+node_modules/
+.expo/
+dist/
+web-build/
+builds/
+android/.gradle/
+android/build/
+android/app/build/
+android/app/.cxx/
+
+# secrets and local config
+.env
+.env.local
+*.jks
+*.keystore
+*.p8
+*.p12
+*.key
+*.mobileprovision
+credentials.json
+supabase/.temp/
+
+# misc
+*.orig.*
+npm-debug.*
+*.log
+.DS_Store
+local.properties
+*.iml
+*.hprof
+*.jsbundle
+# the standard Android debug key (not a secret); debug builds on EAS need it
+!android/app/debug.keystore
