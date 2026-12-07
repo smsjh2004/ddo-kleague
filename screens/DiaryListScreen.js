@@ -744,18 +744,19 @@ export default function DiaryListScreen({
                     ].filter((t) => t && t !== '#').join(' ');
                     const name = nickname || '나의 직관';
                     const openEdit = () => { setSelectedLog(null); if (onEditLog) onEditLog(selectedLog); };
-                    const infoRow = (icon, label, value, extra) => (
-                      <View key={label} style={[styles.postInfoRow, { borderTopColor: line }]}>
-                        <Ionicons name={icon} size={18} color={muted} />
-                        <Text style={[styles.postInfoLabel, { color: muted }]}>{label}</Text>
-                        <View style={styles.postInfoValueWrap}>
-                          {typeof value === 'string'
-                            ? <Text style={[styles.postInfoValue, { color: activeColors.textBody }]} numberOfLines={2}>{value}</Text>
-                            : value}
-                        </View>
-                        {extra}
+                    // 과/와 by whether the companion word ends in a final consonant.
+                    const withJosa = (word) => {
+                      const code = word.charCodeAt(word.length - 1) - 0xac00;
+                      return code >= 0 && code <= 11171 && code % 28 === 0 ? '와' : '과';
+                    };
+                    const companion = selectedLog.companion || '혼관';
+                    const fact = (icon, children, key) => (
+                      <View key={key || icon} style={styles.postFact}>
+                        <Ionicons name={icon} size={16} color={muted} style={styles.postFactIcon} />
+                        <Text style={[styles.postFactText, { color: muted }]}>{children}</Text>
                       </View>
                     );
+                    const strong = (text) => <Text style={[styles.postFactStrong, { color: activeColors.textBody }]}>{text}</Text>;
                     return (
                       <>
                         <View style={styles.postHead}>
@@ -844,23 +845,14 @@ export default function DiaryListScreen({
                             </TouchableOpacity>
                           )}
                           {!!hashtags && <Text style={[styles.postTags, { color: isDark ? '#84ADFF' : '#2E5AAC' }]}>{hashtags}</Text>}
-                          <Text style={[styles.postDate, { color: muted }]}>{longDate}</Text>
-                        </View>
-
-                        {/* Everything else recorded that day, one fact per row. */}
-                        <View style={styles.postInfo}>
-                          <Text style={[styles.postInfoTitle, { color: activeColors.textBody }]}>이날의 기록</Text>
-                          <View style={[styles.postInfoCard, { backgroundColor: activeColors.bgCard, borderColor: line }]}>
-                            {infoRow('location-outline', '경기장', selectedLog.stadium || '-')}
-                            {infoRow('people-outline', '함께', selectedLog.companion || '혼관')}
-                            {infoRow('partly-sunny-outline', '날씨', plain(selectedLog.weather) || '-')}
-                            {referee && infoRow('flag-outline', '심판 판정', (
-                              <View style={styles.postReferee}>
-                                <Text style={[styles.postInfoValue, { color: activeColors.textBody }]}>{selectedLog.refereeScore}점</Text>
-                                <Text style={[styles.postInfoSub, { color: muted }]} numberOfLines={2}>{plain(referee.text)}</Text>
-                              </View>
-                            ))}
-                            {wornGoods.length > 0 && infoRow('shirt-outline', '착용 굿즈', wornGoods.map((g) => g.name).join(', '))}
+                          {/* The rest of the day reads as part of the caption, one line each. */}
+                          <View style={styles.postFacts}>
+                            {fact('people-outline', companion === '혼관'
+                              ? <>{strong('혼관')}, 혼자 직관</>
+                              : <>{strong(companion)}{withJosa(companion)} 함께</>)}
+                            {!!plain(selectedLog.weather) && fact('partly-sunny-outline', <>날씨 {strong(plain(selectedLog.weather))}</>)}
+                            {referee && fact('flag-outline', <>심판 판정 {strong(`${selectedLog.refereeScore}점`)} · {plain(referee.text)}</>)}
+                            {wornGoods.length > 0 && fact('shirt-outline', <>{strong(wornGoods.map((g) => g.name).join(', '))} 착용</>)}
                             {logExpenses.length > 0 ? (
                               <>
                                 <TouchableOpacity
@@ -868,17 +860,15 @@ export default function DiaryListScreen({
                                   activeOpacity={0.6}
                                   accessibilityRole="button"
                                   accessibilityState={{ expanded: receiptOpen }}
-                                  accessibilityLabel={`쓴 돈 ${formatWon(totalSpent)}, 내역 ${receiptOpen ? '접기' : '펼치기'}`}
+                                  accessibilityLabel={`이날 ${formatWon(totalSpent)} 썼어요, 내역 ${receiptOpen ? '접기' : '보기'}`}
                                 >
-                                  {infoRow('wallet-outline', '쓴 돈', (
-                                    <Text style={[styles.postInfoValue, styles.postSpent, { color: ink }]}>{formatWon(totalSpent)}</Text>
-                                  ), <Ionicons name={receiptOpen ? 'chevron-up' : 'chevron-down'} size={16} color={muted} />)}
+                                  {fact('wallet-outline', <>이날 {strong(formatWon(totalSpent))} 썼어요  <Text style={[styles.postFactMore, { color: activeColors.textBody }]}>{receiptOpen ? '내역 접기' : '내역 보기'}</Text></>)}
                                 </TouchableOpacity>
                                 {receiptOpen && (
-                                  <View style={[styles.postReceipt, { backgroundColor: activeColors.bgTag }]}>
+                                  <View style={[styles.postReceipt, { borderLeftColor: line }]}>
                                     {logExpenses.map((e) => (
                                       <View key={e.id} style={styles.postReceiptRow}>
-                                        <Text style={[styles.postReceiptLabel, { color: activeColors.textBody }]} numberOfLines={1}>
+                                        <Text style={[styles.postReceiptLabel, { color: muted }]} numberOfLines={1}>
                                           {categoryLabel[e.category] || '기타'}{e.memo ? ` · ${e.memo}` : ''}
                                         </Text>
                                         <Text style={[styles.postReceiptAmount, { color: activeColors.textBody }]}>{formatWon(e.amount)}</Text>
@@ -887,8 +877,9 @@ export default function DiaryListScreen({
                                   </View>
                                 )}
                               </>
-                            ) : infoRow('wallet-outline', '쓴 돈', '기록 없음')}
+                            ) : fact('wallet-outline', <>쓴 돈은 기록하지 않았어요</>)}
                           </View>
+                          <Text style={[styles.postDate, { color: muted }]}>{longDate}</Text>
                         </View>
                       </>
                     );
@@ -951,19 +942,15 @@ const redesign = {
   postCaptionText: { fontSize: 15, lineHeight: 23, fontWeight: '500' },
   postCaptionName: { fontWeight: '800' },
   postTags: { fontSize: 14, fontWeight: '600' },
-  postDate: { fontSize: 12, fontWeight: '600', marginTop: 2 },
-  postInfo: { paddingHorizontal: 16, marginTop: 28, gap: 10 },
-  postInfoTitle: { fontSize: 16, fontWeight: '900' },
-  postInfoCard: { borderWidth: 1, borderRadius: 18, overflow: 'hidden', paddingHorizontal: 16 },
-  postInfoRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingVertical: 12, borderTopWidth: 1, marginTop: -1 },
-  postInfoLabel: { fontSize: 14, fontWeight: '700', width: 64 },
-  postInfoValueWrap: { flex: 1, alignItems: 'flex-end' },
-  postInfoValue: { fontSize: 15, fontWeight: '800', textAlign: 'right' },
-  postInfoSub: { fontSize: 12, fontWeight: '600', textAlign: 'right', marginTop: 2 },
-  postReferee: { alignItems: 'flex-end' },
-  postSpent: { fontSize: 16, fontVariant: ['tabular-nums'] },
-  postReceipt: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 6, marginBottom: 12 },
-  postReceiptRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 6 },
+  postDate: { fontSize: 12, fontWeight: '600', marginTop: 6 },
+  postFacts: { marginTop: 8, gap: 9 },
+  postFact: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  postFactIcon: { marginTop: 2 },
+  postFactText: { flex: 1, fontSize: 14, lineHeight: 20, fontWeight: '500' },
+  postFactStrong: { fontWeight: '800' },
+  postFactMore: { fontWeight: '800', textDecorationLine: 'underline' },
+  postReceipt: { marginLeft: 7, paddingLeft: 17, borderLeftWidth: 1, gap: 2, marginTop: -3 },
+  postReceiptRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 3 },
   postReceiptLabel: { fontSize: 13, fontWeight: '600', flexShrink: 1 },
   postReceiptAmount: { fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
   dScoreRow: { flexDirection: 'row', alignItems: 'center' },
