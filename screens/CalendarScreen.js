@@ -306,7 +306,7 @@ export default function CalendarScreen({
           </View>
           {viewMode === 'myteam' && favMatch ? (
             <>
-              <TeamBadge teamName={opponent} size={20} />
+              <TeamBadge teamName={opponent} size={18} />
               <Text style={[styles.haText, { color: badgeType === 'H' ? inkColor : activeColors.textMuted }]}>{badgeType === 'H' ? '홈' : '원정'}</Text>
             </>
           ) : showAllModeDot ? (
@@ -832,10 +832,11 @@ const redesign = {
   calendarCard: { borderWidth: 1, borderRadius: Radius.calendar, paddingHorizontal: 8, paddingTop: 12, paddingBottom: 8, shadowOpacity: 0, elevation: 0 },
   weekdaysRow: { borderBottomWidth: 0, paddingBottom: 6, marginBottom: 0 },
   weekdayText: { fontSize: 11, fontWeight: '700' },
-  dayCellContainer: { height: 64, borderRadius: 12, justifyContent: 'flex-start', alignItems: 'center', paddingTop: 6, gap: 3, marginVertical: 1 },
+  // 5 top + 28 day + 2 + 18 badge + 2 + 12 label = 67, so the label stays inside the selected fill.
+  dayCellContainer: { height: 70, borderRadius: 12, justifyContent: 'flex-start', alignItems: 'center', paddingTop: 5, gap: 2, marginVertical: 1 },
   dayCircle: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   dayText: { fontSize: 13 },
-  haText: { fontSize: 10, fontWeight: '800', marginTop: -1 },
+  haText: { fontSize: 10, lineHeight: 12, fontWeight: '800' },
   dotIndicator: { position: 'relative', bottom: 0, marginTop: 4 },
   legendRow: { flexDirection: 'row', gap: 16, paddingHorizontal: 8, paddingTop: 12 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
