@@ -673,6 +673,8 @@ export default function App() {
                   onOpenWriteForm={() => setIsWriting(true)}
                   focusedLogId={focusedLogId}
                   clearFocusedLogId={() => setFocusedLogId(null)}
+                  nickname={nickname}
+                  avatarUrl={avatarUrl}
                   onEditLog={(log) => {
                     setEditingLog(log);
                     setIsWriting(true);
