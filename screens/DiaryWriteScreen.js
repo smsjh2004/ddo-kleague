@@ -220,11 +220,11 @@ export default function DiaryWriteScreen({
     etc: '기타 지출',
   };
   const EXPENSE_CATEGORY_META = [
-    { key: 'ticket', label: '티켓', icon: 'ticket-outline', memoPlaceholder: '예: E석 예매' },
-    { key: 'food', label: '식음료', icon: 'fast-food-outline', memoPlaceholder: '예: 닭강정, 맥주' },
-    { key: 'transport', label: '교통/주차', icon: 'bus-outline', memoPlaceholder: '예: KTX 왕복' },
-    { key: 'goods', label: '굿즈', icon: 'shirt-outline', memoPlaceholder: '예: 유니폼 마킹' },
-    { key: 'etc', label: '기타', icon: 'wallet-outline', memoPlaceholder: '예: 팬미팅 참가비' },
+    { key: 'ticket', label: '티켓', icon: 'ticket-outline' },
+    { key: 'food', label: '식음료', icon: 'fast-food-outline' },
+    { key: 'transport', label: '교통/주차', icon: 'bus-outline' },
+    { key: 'goods', label: '굿즈', icon: 'shirt-outline' },
+    { key: 'etc', label: '기타', icon: 'wallet-outline' },
   ];
 
   const addExpenseEntry = (category) => {
@@ -497,6 +497,21 @@ export default function DiaryWriteScreen({
   };
 
   const STEPS = ['경기', '직관', '그날 기록'];
+  // A goods item registered mid-diary is also marked as worn that day.
+  const goodsForm = (
+    <GoodsModal
+      visible={newGoodsModalVisible}
+      onClose={() => setNewGoodsModalVisible(false)}
+      theme={theme}
+      editingGoods={null}
+      onSave={(goodsItem) => {
+        if (onSaveGoods) onSaveGoods(goodsItem, []);
+        setSelectedGoodsIds((prev) => [...prev, goodsItem.id]);
+        setNewGoodsModalVisible(false);
+      }}
+    />
+  );
+
   const renderStepper = () => (
     <View style={[styles.stepperContainer, { borderBottomColor: activeColors.dividerColor }]}>
       <View style={styles.stepSegRow} accessibilityRole="tablist">
@@ -1110,6 +1125,20 @@ export default function DiaryWriteScreen({
                 </View>
                 <ScrollView style={{ backgroundColor: activeColors.bgBody }} contentContainerStyle={{ padding: 16 }}>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+                    <TouchableOpacity
+                      style={styles.goodsGridItem}
+                      activeOpacity={0.8}
+                      onPress={() => setNewGoodsModalVisible(true)}
+                      accessibilityRole="button"
+                      accessibilityLabel="새 굿즈 등록"
+                    >
+                      <View style={[styles.goodsGridImageWrap, styles.goodsImagePlaceholder, { borderStyle: 'dashed', borderColor: activeColors.borderColor, backgroundColor: activeColors.bgTag }]}>
+                        <Ionicons name="add" size={28} color={ink} />
+                      </View>
+                      <Text style={{ fontSize: 12, fontWeight: '700', color: ink, marginTop: 4, textAlign: 'center' }} numberOfLines={1}>
+                        새 굿즈 등록
+                      </Text>
+                    </TouchableOpacity>
                     {goods.map((item) => {
                       const isActive = selectedGoodsIds.includes(item.id);
                       return (
@@ -1154,19 +1183,11 @@ export default function DiaryWriteScreen({
                   </TouchableOpacity>
                 </View>
               </SafeAreaView>
+              {/* Inside the picker so the form opens above it (iOS cannot show a sibling modal). */}
+              {goodsPickerVisible && goodsForm}
             </Modal>
 
-            <GoodsModal
-              visible={newGoodsModalVisible}
-              onClose={() => setNewGoodsModalVisible(false)}
-              theme={theme}
-              editingGoods={null}
-              onSave={(goodsItem) => {
-                if (onSaveGoods) onSaveGoods(goodsItem, []);
-                setSelectedGoodsIds((prev) => [...prev, goodsItem.id]);
-                setNewGoodsModalVisible(false);
-              }}
-            />
+            {!goodsPickerVisible && goodsForm}
 
             {/* Referee Evaluation Slider */}
             <View style={styles.inputGroup}>
@@ -1264,7 +1285,7 @@ export default function DiaryWriteScreen({
                         <Text style={[styles.ledgerCat, { color: activeColors.textMuted }]}>{cat.label}</Text>
                         <TextInput
                           style={[styles.ledgerMemo, { color: activeColors.textBody }]}
-                          placeholder={cat.memoPlaceholder.replace('예: ', '')}
+                          placeholder="메모 입력"
                           placeholderTextColor={activeColors.textMuted}
                           value={entry.memo}
                           onChangeText={(t) => updateExpenseEntry(entry.id, 'memo', t)}
