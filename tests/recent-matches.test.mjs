@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sameMatch, findLogForMatch, isMatchOver, recentUnloggedMatches, matchesOn, toAutofill } from '../utils/recentMatches.js';
+import { sameMatch, findLogForMatch, isMatchOver, recentUnloggedMatches, matchesOn, toAutofill, offScheduleHomeTeams } from '../utils/recentMatches.js';
 
 const m = (id, date, home, away, extra = {}) => ({ id, date, time: '14:00', home, away, stadium: 'S', homeScore: null, awayScore: null, ...extra });
 const schedule = [
@@ -47,4 +47,12 @@ test('autofill leaves a missing score empty, not zero', () => {
   assert.equal(toAutofill(schedule[0]).homeScore, null);
   assert.equal(toAutofill(schedule[6]).homeScore, 2);
   assert.equal(toAutofill(schedule[6]).homeTeam, '화성 FC');
+});
+
+test('only diary days missing from the schedule get a home mark', () => {
+  const marks = offScheduleHomeTeams(schedule, [
+    { date: '2026-11-29', homeTeam: '화성 FC', awayTeam: '김포 FC' },
+    { date: '2026-12-05', homeTeam: '수원 삼성', awayTeam: '화성 FC' },
+  ]);
+  assert.deepEqual([...marks], [['2026-12-05', '수원 삼성']]);
 });

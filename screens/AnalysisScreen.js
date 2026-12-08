@@ -21,29 +21,13 @@ import { getTodayString } from '../utils/date';
 import { storage } from '../utils/storage';
 import { calculateOutcome } from '../utils/achievements';
 import useSwipeDismissModal from '../hooks/useSwipeDismissModal';
-import useDragReorder from '../hooks/useDragReorder';
-import { Ionicons, MaterialIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { restyle } from '../utils/restyle';
 
 const { width } = Dimensions.get('window');
 
-const CONFIG_ROW_HEIGHT = 56;
-
-const DEFAULT_CARD_ORDER = ['overall', 'form', 'monthly', 'opponent', 'stadium', 'companion', 'weather', 'referee'];
-const CARD_ORDER_KEY = 'kleague_analysis_card_order';
-const HIDDEN_CARDS_KEY = 'kleague_analysis_hidden_cards';
+const CARD_ORDER = ['overall', 'form', 'monthly', 'opponent', 'stadium', 'companion', 'weather', 'referee'];
 const STATS_FILTER_KEY = 'kleague_analysis_stats_filter';
-
-const CARD_LABELS = {
-  overall: '요약',
-  form: '최근 흐름',
-  monthly: '월별 직관 횟수',
-  opponent: '상대 구단별 전적',
-  stadium: '경기장별 승률',
-  companion: '직관 메이트',
-  weather: '날씨별 승률',
-  referee: '심판 판정',
-};
 
 export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
   const activeColors = Colors[theme];
@@ -54,26 +38,12 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
   const [companionModalVisible, setCompanionModalVisible] = useState(false);
   const [stadiumModalVisible, setStadiumModalVisible] = useState(false);
 
-  // "통계 구성" - lets the user reorder the stat cards and hide the ones they don't care about
-  const [cardOrder, setCardOrder] = useState(DEFAULT_CARD_ORDER);
-  const [hiddenCards, setHiddenCards] = useState([]);
-  const [configVisible, setConfigVisible] = useState(false);
-
   // Filter toggle - 'all' shows every attended match, 'my' narrows every stat
   // card down to matches where myTeam actually played (attended-but-neutral
   // matches otherwise dilute a fan's own team stats).
   const [statsFilter, setStatsFilter] = useState('all'); // 'all' | 'my'
 
   useEffect(() => {
-    storage.getItem(CARD_ORDER_KEY, DEFAULT_CARD_ORDER).then((saved) => {
-      const isValid = Array.isArray(saved) &&
-        saved.length === DEFAULT_CARD_ORDER.length &&
-        DEFAULT_CARD_ORDER.every((k) => saved.includes(k));
-      setCardOrder(isValid ? saved : DEFAULT_CARD_ORDER);
-    });
-    storage.getItem(HIDDEN_CARDS_KEY, []).then((saved) => {
-      setHiddenCards(Array.isArray(saved) ? saved : []);
-    });
     storage.getItem(STATS_FILTER_KEY, 'all').then((saved) => {
       setStatsFilter(saved === 'my' ? 'my' : 'all');
     });
@@ -94,29 +64,6 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
     ? logs.filter((log) => log.homeTeam.trim() === cleanMyTeamForFilter || log.awayTeam.trim() === cleanMyTeamForFilter)
     : logs;
 
-  const moveCard = (key, direction) => {
-    const index = cardOrder.indexOf(key);
-    const swapIndex = direction === 'up' ? index - 1 : index + 1;
-    if (swapIndex < 0 || swapIndex >= cardOrder.length) return;
-    const next = [...cardOrder];
-    [next[index], next[swapIndex]] = [next[swapIndex], next[index]];
-    setCardOrder(next);
-    storage.setItem(CARD_ORDER_KEY, next);
-  };
-
-  const toggleCardHidden = (key) => {
-    const next = hiddenCards.includes(key)
-      ? hiddenCards.filter((k) => k !== key)
-      : [...hiddenCards, key];
-    setHiddenCards(next);
-    storage.setItem(HIDDEN_CARDS_KEY, next);
-  };
-
-  // Drag-to-reorder for the "통계 구성" list, via the "⋮" handle on each row.
-  const { dragKey, dragY, getDragResponder } = useDragReorder(
-    cardOrder, setCardOrder, CONFIG_ROW_HEIGHT, CARD_ORDER_KEY
-  );
-
   const { translateY: opponentTranslateY, panResponder: opponentPanResponder } =
     useSwipeDismissModal(() => setOpponentModalVisible(false));
 
@@ -127,8 +74,8 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
     useSwipeDismissModal(() => setStadiumModalVisible(false));
 
   // All match-outcome-derived stats below are recomputed from filteredLogs via
-  // 7+ separate passes - memoized so dragging a card handle (which only
-  // changes cardOrder state) doesn't re-run every pass on every frame.
+  // 7+ separate passes - memoized so opening a detail sheet doesn't re-run
+  // every pass.
   const derivedStats = useMemo(() => {
     // 1. Overall Stats calculations
     const totalMatches = filteredLogs.length;
@@ -322,38 +269,6 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
   // Lowest win rate; with a tie, the one seen more often.
   const worstOf = (list) => (list.length > 1 ? [...list].sort((a, b) => a.winRate - b.winRate || b.total - a.total)[0] : null);
   const visitedStadiums = new Set(filteredLogs.map((l) => l.stadium).filter(Boolean)).size;
-
-  const renderConfigControls = (key) => (
-    <View style={styles.reorderControls}>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="위로 이동"
-        onPress={() => moveCard(key, 'up')}
-        disabled={cardOrder.indexOf(key) === 0}
-        style={styles.moveBtn}
-        hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-      >
-        <Ionicons name="chevron-up" size={16} color={cardOrder.indexOf(key) === 0 ? activeColors.borderColor : activeColors.textBody} />
-      </TouchableOpacity>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="아래로 이동"
-        onPress={() => moveCard(key, 'down')}
-        disabled={cardOrder.indexOf(key) === cardOrder.length - 1}
-        style={styles.moveBtn}
-        hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-      >
-        <Ionicons name="chevron-down" size={16} color={cardOrder.indexOf(key) === cardOrder.length - 1 ? activeColors.borderColor : activeColors.textBody} />
-      </TouchableOpacity>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel={hiddenCards.includes(key) ? '카드 보이기' : '카드 숨기기'}
-        onPress={() => toggleCardHidden(key)}
-        style={styles.moveBtn}
-        hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-      >
-        <Ionicons
-          name={hiddenCards.includes(key) ? 'eye-off-outline' : 'eye-outline'}
-          size={16}
-          color={hiddenCards.includes(key) ? activeColors.brandRed : activeColors.textBody}
-        />
-      </TouchableOpacity>
-    </View>
-  );
 
   const renderOverallCard = () => (
     <View key="overall" style={[styles.statsCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
@@ -721,9 +636,9 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
     <View style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
       <ScrollView contentContainerStyle={styles.scrollContainer}>
 
-        {/* 마이팀/전체 기록 필터 (마이팀 아닌 경기 기록이 있을 때만) + 통계 구성 진입점 */}
-        <View style={styles.topBarRow}>
-          {hasNeutralMatch && (
+        {/* 마이팀/전체 기록 필터 (마이팀 아닌 경기 기록이 있을 때만) */}
+        {hasNeutralMatch && (
+          <View style={styles.topBarRow}>
             <View style={[styles.filterToggle, { borderColor: activeColors.borderColor }]}>
               <TouchableOpacity
                 style={[styles.filterToggleBtn, statsFilter === 'all' && [styles.filterToggleBtnActive, { backgroundColor: activeColors.bgCard }]]}
@@ -744,78 +659,12 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
                 </Text>
               </TouchableOpacity>
             </View>
-          )}
+          </View>
+        )}
 
-          <TouchableOpacity
-            style={[styles.configChip, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}
-            onPress={() => setConfigVisible(true)}
-            activeOpacity={0.7}
-            accessibilityRole="button"
-            accessibilityLabel="통계 구성 편집"
-          >
-            <Ionicons name="options-outline" size={16} color={activeColors.textBody} />
-            <Text style={[styles.configBarText, { color: activeColors.textBody }]}>구성</Text>
-          </TouchableOpacity>
-        </View>
-
-        {cardOrder
-          .filter((key) => !hiddenCards.includes(key))
-          .map((key) => (CARD_RENDERERS[key] ? CARD_RENDERERS[key]() : null))}
+        {CARD_ORDER.map((key) => (CARD_RENDERERS[key] ? CARD_RENDERERS[key]() : null))}
 
       </ScrollView>
-
-      {/* 0. Stats Configuration Modal */}
-      <Modal
-        animationType="slide"
-        transparent={true}
-        visible={configVisible}
-        onRequestClose={() => setConfigVisible(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={[styles.configModalContent, { backgroundColor: activeColors.bgCard }]}>
-            <View style={[styles.modalHeader, { borderBottomColor: activeColors.borderColor }]}>
-              <Text style={[styles.modalTitle, { color: ink }]}>
-                통계 구성
-              </Text>
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel="닫기" onPress={() => setConfigVisible(false)} style={{ padding: 4 }}>
-                <Ionicons name="close" size={24} color={activeColors.textBody} />
-              </TouchableOpacity>
-            </View>
-            <Text style={[styles.configHintText, { color: activeColors.textMuted }]}>
-              ⋮ 손잡이를 드래그하거나 화살표로 순서를 바꾸고, 눈 아이콘으로 보이거나 숨길 카드를 골라보세요.
-            </Text>
-            <ScrollView contentContainerStyle={{ paddingBottom: 20 }} scrollEnabled={dragKey === null}>
-              {cardOrder.map((key) => (
-                <Animated.View
-                  key={key}
-                  style={[
-                    styles.configRow,
-                    { borderBottomColor: activeColors.borderColor },
-                    hiddenCards.includes(key) && { opacity: 0.4 },
-                    dragKey === key && [
-                      styles.configRowDragging,
-                      { backgroundColor: activeColors.bgTag, transform: [{ translateY: dragY }] },
-                    ],
-                  ]}
-                >
-                  <View
-                    style={styles.dragHandle}
-                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                    {...getDragResponder(key).panHandlers}
-                  >
-                    <MaterialIcons name="drag-indicator" size={20} color={activeColors.textMuted} />
-                  </View>
-                  <Text style={[styles.configRowLabel, { color: activeColors.textBody }]}>
-                    {CARD_LABELS[key] || key}
-                  </Text>
-                  {renderConfigControls(key)}
-                </Animated.View>
-              ))}
-            </ScrollView>
-            <BottomInset />
-          </View>
-        </View>
-      </Modal>
 
       {/* 1. Opponent Team Detailed Modal */}
       <Modal
@@ -929,7 +778,6 @@ const redesign = {
   scrollContainer: { padding: 16, paddingBottom: 40 },
   statsCard: { borderWidth: 1, borderRadius: 18, shadowOpacity: 0, elevation: 0, padding: 18, marginBottom: 12 },
   cardTitle: { fontSize: 16, fontWeight: '900', marginBottom: 4 },
-  configBar: { borderRadius: 14 },
   filterToggle: { borderRadius: 999 },
   filterToggleBtn: { borderRadius: 999 },
   leaderboardRow: { borderRadius: 14 },
@@ -979,7 +827,6 @@ const redesign = {
   rankRate: { fontSize: 17, fontWeight: '900', fontVariant: ['tabular-nums'] },
   rankBar: { width: 64, height: 4, borderRadius: 2, overflow: 'hidden' },
   sheetList: { paddingHorizontal: 20, paddingBottom: 32 },
-  configChip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, marginLeft: 'auto' },
   weatherRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
   weatherCell: { flex: 1, alignItems: 'center', borderRadius: 14, paddingVertical: 12, gap: 4 },
   refMessage: { fontSize: 14, fontWeight: '700', marginTop: 2 },
@@ -1027,15 +874,6 @@ const baseStyles = {
     gap: 8,
     marginBottom: 16,
   },
-  configBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    borderWidth: 1.5,
-    borderRadius: 10,
-    paddingVertical: 10,
-  },
   filterToggle: {
     flexDirection: 'row',
     borderWidth: 1,
@@ -1059,56 +897,9 @@ const baseStyles = {
     fontSize: 12.5,
     fontWeight: '800',
   },
-  configBarText: {
-    fontSize: 12.5,
-    fontWeight: '800',
-  },
-  configModalContent: {
-    ...webContentWidth,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    maxHeight: '75%',
-    width: '100%',
-  },
-  configHintText: {
-    fontSize: 11.5,
-    fontWeight: '600',
-    paddingHorizontal: 16,
-    paddingBottom: 10,
-    lineHeight: 16,
-  },
-  configRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    height: CONFIG_ROW_HEIGHT,
-    paddingHorizontal: 16,
-    borderBottomWidth: 1,
-  },
-  configRowDragging: {
-    borderBottomWidth: 0,
-    borderRadius: 8,
-    zIndex: 10,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.15,
-    shadowRadius: 6,
-    elevation: 6,
-  },
-  dragHandle: {
-    paddingRight: 10,
-    paddingVertical: 10,
-  },
-  configRowLabel: {
-    flex: 1,
-    fontSize: 13,
-    fontWeight: '800',
-  },
   reorderControls: {
     flexDirection: 'row',
     gap: 10,
-  },
-  moveBtn: {
-    padding: 3,
   },
   statsCard: {
     borderWidth: 1.5,

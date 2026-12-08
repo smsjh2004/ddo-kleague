@@ -49,6 +49,17 @@ export function matchesOn(schedule, day) {
     .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
 }
 
+// Home team of each diary day whose game is not on the schedule, by date, so the
+// calendar can still mark it. The first such log of a day wins.
+export function offScheduleHomeTeams(schedule, logs) {
+  const marks = new Map();
+  (logs || []).forEach((log) => {
+    if (!log.homeTeam || marks.has(log.date)) return;
+    if (!(schedule || []).some((m) => sameMatch(log, m))) marks.set(log.date, log.homeTeam);
+  });
+  return marks;
+}
+
 // What the write form needs from a schedule row.
 export function toAutofill(match) {
   return {

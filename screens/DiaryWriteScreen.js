@@ -5,6 +5,7 @@ import {
   View,
   TouchableOpacity,
   PanResponder,
+  Keyboard,
   Pressable,
   ScrollView,
   TextInput,
@@ -107,20 +108,26 @@ export default function DiaryWriteScreen({
   // Each slot is either a friend picked from the selector or a manually-typed
   // name - { id, mode: 'friend'|'custom', friendId, customText }.
   const [companionSlots, setCompanionSlots] = useState([]);
-  const [openSlotId, setOpenSlotId] = useState(null);
-
+  // Two ways in: pick a friend from the app (the list opens under the buttons),
+  // or type a name. A typed row is focused right away.
+  const [friendListOpen, setFriendListOpen] = useState(false);
+  const [focusSlotId, setFocusSlotId] = useState(null);
+  const newSlotId = () => 'slot-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
   const addCompanionSlot = () => {
-    setCompanionSlots((prev) => [
-      ...prev,
-      { id: 'slot-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), mode: 'friend', friendId: null, customText: '' },
-    ]);
+    const id = newSlotId();
+    setCompanionSlots((prev) => [...prev, { id, mode: 'custom', friendId: null, customText: '' }]);
+    setFocusSlotId(id);
+    setFriendListOpen(false);
+  };
+  const addFriendSlot = (friendId) => {
+    setCompanionSlots((prev) => [...prev, { id: newSlotId(), mode: 'friend', friendId, customText: '' }]);
+    setFriendListOpen(false);
   };
   const updateCompanionSlot = (id, patch) => {
     setCompanionSlots((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)));
   };
   const removeCompanionSlot = (id) => {
     setCompanionSlots((prev) => prev.filter((s) => s.id !== id));
-    setOpenSlotId((prev) => (prev === id ? null : prev));
   };
   const [weather, setWeather] = useState('☀️맑음');
   const [selectedGoodsIds, setSelectedGoodsIds] = useState([]);
@@ -128,15 +135,23 @@ export default function DiaryWriteScreen({
   const [refereeScore, setRefereeScore] = useState(50);
   const sliderWidthRef = useRef(250);
   const scoreAt = (x) => Math.round(Math.max(0, Math.min(1, (x - 12) / sliderWidthRef.current)) * 100);
+  // Where the finger went down, and whether this touch became a horizontal drag.
+  // Later positions come from the gesture distance, not from locationX.
+  const sliderTouchRef = useRef({ x: 0, dragging: false });
   const sliderResponder = useRef(PanResponder.create({
     onStartShouldSetPanResponder: () => true,
-    // Give a vertical swipe back to the ScrollView.
-    onPanResponderTerminationRequest: (_, g) => Math.abs(g.dy) > Math.abs(g.dx),
-    onPanResponderRelease: (e, g) => {
-      if (Math.abs(g.dx) < 6 && Math.abs(g.dy) < 6) setRefereeScore(scoreAt(e.nativeEvent.locationX));
+    onPanResponderGrant: (e) => {
+      sliderTouchRef.current = { x: e.nativeEvent.locationX, dragging: false };
     },
-    onPanResponderMove: (e, g) => {
-      if (Math.abs(g.dx) > Math.abs(g.dy)) setRefereeScore(scoreAt(e.nativeEvent.locationX));
+    // Give a vertical swipe back to the ScrollView, but keep a drag already under way.
+    onPanResponderTerminationRequest: (_, g) => !sliderTouchRef.current.dragging && Math.abs(g.dy) > Math.abs(g.dx),
+    onPanResponderMove: (_, g) => {
+      const touch = sliderTouchRef.current;
+      if (!touch.dragging && Math.abs(g.dx) > 4 && Math.abs(g.dx) > Math.abs(g.dy)) touch.dragging = true;
+      if (touch.dragging) setRefereeScore(scoreAt(touch.x + g.dx));
+    },
+    onPanResponderRelease: (_, g) => {
+      if (Math.abs(g.dx) < 6 && Math.abs(g.dy) < 6) setRefereeScore(scoreAt(sliderTouchRef.current.x));
     },
   })).current;
   const [datePickerVisible, setDatePickerVisible] = useState(false);
@@ -894,7 +909,7 @@ export default function DiaryWriteScreen({
                         }
                         if (cOpt !== '친구') {
                           setCompanionSlots([]);
-                          setOpenSlotId(null);
+                          setFriendListOpen(false);
                         }
                       }}
                     >
@@ -911,124 +926,105 @@ export default function DiaryWriteScreen({
               </View>
 
               {companionChip === '친구' && (
-                <View style={{ marginTop: 10 }}>
+                <View style={{ marginTop: 10, gap: 8 }}>
                   {companionSlots.map((slot) => {
-                    const selectedFriend = friends.find((f) => f.id === slot.friendId);
-                    const isOpen = openSlotId === slot.id;
-                    const label = slot.mode === 'custom'
-                      ? (slot.customText.trim() || '이름 직접 입력')
-                      : (selectedFriend ? selectedFriend.nickname : '친구 선택');
-                    const hasValue = slot.mode === 'custom' ? !!slot.customText.trim() : !!selectedFriend;
-                    // A friend already picked in another slot can't be picked again here.
-                    const pickedElsewhere = companionSlots
-                      .filter((s) => s.id !== slot.id && s.mode === 'friend' && s.friendId)
-                      .map((s) => s.friendId);
-                    const availableFriends = friends.filter((f) => !pickedElsewhere.includes(f.id));
+                    const friend = slot.mode === 'friend' ? friends.find((f) => f.id === slot.friendId) : null;
                     return (
-                      <View key={slot.id} style={{ marginBottom: 8 }}>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                          <View style={{
-                            flex: 1,
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            height: 44,
-                            paddingLeft: 14,
-                            paddingRight: 8,
-                            borderRadius: 10,
-                            borderWidth: 1.5,
-                            borderColor: isOpen ? activeColors.brandRed : activeColors.borderColor,
-                            backgroundColor: activeColors.bgInput,
-                          }}>
-                            {slot.mode === 'custom' ? (
-                              <TextInput
-                                style={{ flex: 1, fontSize: 13, fontWeight: '700', color: activeColors.textBody, padding: 0 }}
-                                placeholder="이름을 입력해주세요"
-                                placeholderTextColor={activeColors.textMuted}
-                                value={slot.customText}
-                                onChangeText={(t) => updateCompanionSlot(slot.id, { customText: t })}
-                                maxLength={20}
-                              />
-                            ) : (
-                              <TouchableOpacity style={{ flex: 1 }} onPress={() => setOpenSlotId(isOpen ? null : slot.id)}>
-                                <Text style={{ fontSize: 13, fontWeight: '700', color: hasValue ? activeColors.textBody : activeColors.textMuted }}>
-                                  {label}
-                                </Text>
-                              </TouchableOpacity>
-                            )}
-                            <TouchableOpacity accessibilityRole="button" accessibilityLabel={isOpen ? '접기' : '펼치기'}
-                              onPress={() => setOpenSlotId(isOpen ? null : slot.id)}
-                              style={{ padding: 6 }}
-                              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                            >
-                              <Ionicons name={isOpen ? 'chevron-up' : 'chevron-down'} size={16} color={activeColors.textMuted} />
-                            </TouchableOpacity>
-                          </View>
-                          <TouchableOpacity accessibilityRole="button" accessibilityLabel="삭제" onPress={() => removeCompanionSlot(slot.id)} style={{ padding: 4 }}>
-                            <Ionicons name="close-circle" size={20} color={activeColors.textMuted} />
-                          </TouchableOpacity>
+                      <View key={slot.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                        <View style={{
+                          flex: 1,
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 8,
+                          height: 44,
+                          paddingHorizontal: 14,
+                          borderRadius: 10,
+                          borderWidth: 1.5,
+                          borderColor: activeColors.borderColor,
+                          backgroundColor: friend ? activeColors.bgTag : activeColors.bgInput,
+                        }}>
+                          <Ionicons name={friend ? 'person' : 'create-outline'} size={15} color={friend ? ink : activeColors.textMuted} />
+                          {friend ? (
+                            <>
+                              <Text style={{ flex: 1, fontSize: 13, fontWeight: '800', color: activeColors.textBody }} numberOfLines={1}>{friend.nickname}</Text>
+                              <Text style={{ fontSize: 11, fontWeight: '700', color: activeColors.textMuted }}>앱 친구</Text>
+                            </>
+                          ) : (
+                            <TextInput
+                              style={{ flex: 1, fontSize: 13, fontWeight: '700', color: activeColors.textBody, padding: 0 }}
+                              placeholder="함께 간 사람 이름 (예: 김철수)"
+                              placeholderTextColor={activeColors.textMuted}
+                              value={slot.customText}
+                              onChangeText={(t) => updateCompanionSlot(slot.id, { customText: t })}
+                              autoFocus={slot.id === focusSlotId}
+                              // The keyboard's enter key opens the next name row.
+                              returnKeyType="next"
+                              submitBehavior="submit"
+                              onSubmitEditing={() => (slot.customText.trim() ? addCompanionSlot() : Keyboard.dismiss())}
+                              maxLength={20}
+                              accessibilityLabel="동행 이름"
+                            />
+                          )}
                         </View>
-
-                        {isOpen && (
-                          <View style={{ padding: 6, marginTop: 6, borderRadius: 8, borderWidth: 1.5, backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }}>
-                            {friends.length === 0 && (
-                              <View style={{ paddingVertical: 10, paddingHorizontal: 8 }}>
-                                <Text style={{ fontSize: 12, fontWeight: '700', color: activeColors.textMuted, lineHeight: 17 }}>
-                                  아직 추가된 친구가 없어요.{'\n'}마이페이지에서 친구를 추가해보세요!
-                                </Text>
-                              </View>
-                            )}
-                            {availableFriends.map((f) => (
-                              <TouchableOpacity
-                                key={f.id}
-                                style={{ paddingVertical: 10, paddingHorizontal: 8 }}
-                                onPress={() => {
-                                  updateCompanionSlot(slot.id, { mode: 'friend', friendId: f.id, customText: '' });
-                                  setOpenSlotId(null);
-                                }}
-                              >
-                                <Text style={{ fontSize: 13, fontWeight: '700', color: slot.friendId === f.id ? activeColors.brandRed : activeColors.textBody }}>
-                                  {f.nickname}
-                                </Text>
-                              </TouchableOpacity>
-                            ))}
-                            <TouchableOpacity
-                              style={{ paddingVertical: 10, paddingHorizontal: 8, borderTopWidth: availableFriends.length > 0 ? 1 : 0, borderTopColor: activeColors.borderColor }}
-                              onPress={() => {
-                                updateCompanionSlot(slot.id, { mode: 'custom', friendId: null });
-                                setOpenSlotId(null);
-                              }}
-                            >
-                              <Text style={{ fontSize: 13, fontWeight: '700', color: activeColors.brandRed }}>
-                                ✏️ 목록에 없는 친구 (직접 입력)
-                              </Text>
-                            </TouchableOpacity>
-                          </View>
-                        )}
+                        <TouchableOpacity accessibilityRole="button" accessibilityLabel="삭제" onPress={() => removeCompanionSlot(slot.id)} style={{ padding: 4 }}>
+                          <Ionicons name="close-circle" size={20} color={activeColors.textMuted} />
+                        </TouchableOpacity>
                       </View>
                     );
                   })}
 
-                  <TouchableOpacity
-                    onPress={addCompanionSlot}
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 6,
-                      height: 44,
-                      borderRadius: 10,
-                      borderWidth: 1.5,
-                      borderStyle: 'dashed',
-                      borderColor: activeColors.brandRed,
-                      backgroundColor: 'rgba(238, 50, 36, 0.05)',
-                    }}
-                    activeOpacity={0.7}
-                  >
-                    <Ionicons name="person-add-outline" size={16} color={activeColors.brandRed} />
-                    <Text style={{ fontSize: 13, fontWeight: '800', color: activeColors.brandRed }}>
-                      동행 친구 추가
-                    </Text>
-                  </TouchableOpacity>
+                  {/* Picking an app friend and typing a name are two separate, labelled buttons. */}
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    {[
+                      { key: 'friend', icon: 'people-outline', label: '친구 불러오기', onPress: () => { Keyboard.dismiss(); setFriendListOpen((v) => !v); }, active: friendListOpen },
+                      { key: 'type', icon: 'create-outline', label: '이름 직접 입력', onPress: addCompanionSlot, active: false },
+                    ].map((b) => (
+                      <TouchableOpacity
+                        key={b.key}
+                        onPress={b.onPress}
+                        style={{
+                          flex: 1,
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 6,
+                          height: 44,
+                          borderRadius: 10,
+                          borderWidth: 1.5,
+                          borderStyle: b.active ? 'solid' : 'dashed',
+                          borderColor: activeColors.brandRed,
+                          backgroundColor: 'rgba(238, 50, 36, 0.05)',
+                        }}
+                        activeOpacity={0.7}
+                        accessibilityRole="button"
+                        accessibilityState={b.key === 'friend' ? { expanded: friendListOpen } : undefined}
+                      >
+                        <Ionicons name={b.icon} size={16} color={activeColors.brandRed} />
+                        <Text style={{ fontSize: 13, fontWeight: '800', color: activeColors.brandRed }}>{b.label}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+
+                  {friendListOpen && (() => {
+                    const picked = companionSlots.filter((s) => s.mode === 'friend').map((s) => s.friendId);
+                    const available = friends.filter((f) => !picked.includes(f.id));
+                    return (
+                      <View style={{ padding: 6, borderRadius: 8, borderWidth: 1.5, backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }}>
+                        {available.length === 0 ? (
+                          <Text style={{ paddingVertical: 10, paddingHorizontal: 8, fontSize: 12, fontWeight: '700', color: activeColors.textMuted, lineHeight: 17 }}>
+                            {friends.length === 0
+                              ? '아직 추가된 친구가 없어요.\n마이페이지 > 친구에서 추가하거나, 이름을 직접 입력하세요.'
+                              : '불러올 친구를 모두 추가했어요.'}
+                          </Text>
+                        ) : available.map((f) => (
+                          <TouchableOpacity key={f.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 8 }} onPress={() => addFriendSlot(f.id)}>
+                            <Ionicons name="person-add-outline" size={15} color={ink} />
+                            <Text style={{ fontSize: 13, fontWeight: '700', color: activeColors.textBody }}>{f.nickname}</Text>
+                          </TouchableOpacity>
+                        ))}
+                      </View>
+                    );
+                  })()}
                 </View>
               )}
 
@@ -1236,7 +1232,8 @@ export default function DiaryWriteScreen({
                 accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
                 onAccessibilityAction={(e) => setRefereeScore((v) => Math.max(0, Math.min(100, v + (e.nativeEvent.actionName === 'increment' ? 10 : -10))))}
               >
-                <View style={styles.sliderTrackArea}>
+                {/* Not touchable, so the touch position is always measured from sliderTouch. */}
+                <View style={styles.sliderTrackArea} pointerEvents="none">
                   <View style={[styles.sliderTrack, { backgroundColor: activeColors.bgTag }]} />
                   <View style={[styles.sliderTrack, { position: 'absolute', left: 0, width: `${refereeScore}%`, backgroundColor: ink }]} />
                   <View style={[styles.sliderThumb, { left: `${refereeScore}%`, backgroundColor: activeColors.bgCard, borderColor: ink }]} />

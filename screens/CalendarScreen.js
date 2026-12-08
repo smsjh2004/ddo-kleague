@@ -23,7 +23,7 @@ import FadeInUp from '../components/ui/FadeInUp';
 import { Radius, statusColors } from '../constants/theme';
 import { restyle } from '../utils/restyle';
 import { storage } from '../utils/storage';
-import { recentUnloggedMatches, toAutofill } from '../utils/recentMatches';
+import { offScheduleHomeTeams, recentUnloggedMatches, toAutofill } from '../utils/recentMatches';
 
 const NUDGE_DISMISSED_KEY = 'kleague_nudge_dismissed';
 
@@ -36,6 +36,10 @@ const DIVISION_OPTIONS = [
   { key: '코리아컵', label: '코리아컵' },
 ];
 
+// The calendar unmounts when another tab opens. Its month, picked day and filters
+// are kept here so coming back shows the same view (until the app restarts).
+let savedView = null;
+
 export default function CalendarScreen({
   theme = 'light',
   logs = [],
@@ -47,14 +51,17 @@ export default function CalendarScreen({
 }) {
   const matchesSource = schedule && schedule.length > 0 ? schedule : MOCK_SCHEDULE;
   const todayStr = getTodayString();
-  const [currentDate, setCurrentDate] = useState(new Date()); // Root baseline date
-  const [selectedDay, setSelectedDay] = useState(null);
+  const [currentDate, setCurrentDate] = useState(() => savedView?.currentDate || new Date()); // Root baseline date
+  const [selectedDay, setSelectedDay] = useState(() => (savedView ? savedView.selectedDay : null));
   const [sheetVisible, setSheetVisible] = useState(false);
   const [activeMatch, setActiveMatch] = useState(null);
   // No myTeam yet -> default to showing everyone's schedule instead of an empty "my team" view
-  const [viewMode, setViewMode] = useState(() => (myTeam && myTeam.trim() !== '' ? 'myteam' : 'all'));
-  const [divisionFilter, setDivisionFilter] = useState('all'); // 'all' | 'K1' | 'K2' | '코리아컵'
-  const [teamFilter, setTeamFilter] = useState(''); // '' = every team
+  const [viewMode, setViewMode] = useState(() => savedView?.viewMode || (myTeam && myTeam.trim() !== '' ? 'myteam' : 'all'));
+  const [divisionFilter, setDivisionFilter] = useState(() => savedView?.divisionFilter || 'all'); // 'all' | 'K1' | 'K2' | '코리아컵'
+  const [teamFilter, setTeamFilter] = useState(() => savedView?.teamFilter || ''); // '' = every team
+  useEffect(() => {
+    savedView = { currentDate, selectedDay, viewMode, divisionFilter, teamFilter };
+  }, [currentDate, selectedDay, viewMode, divisionFilter, teamFilter]);
   const [filterSheetVisible, setFilterSheetVisible] = useState(false);
 
   const activeColors = Colors[theme];
@@ -166,6 +173,7 @@ export default function CalendarScreen({
   }, [matchesSource, monthStr]);
 
   const logDatesSet = useMemo(() => new Set(logs.map((l) => l.date)), [logs]);
+  const offScheduleMarks = useMemo(() => offScheduleHomeTeams(matchesSource, logs), [matchesSource, logs]);
 
   // Filter visible list based on day click selection
   const dayFilteredMatches = selectedDay
@@ -284,6 +292,7 @@ export default function CalendarScreen({
       const isToday = cellDayStr === todayStr;
       const isSelected = selectedDay === i;
       const dayHasLog = logDatesSet.has(cellDayStr);
+      const offScheduleHome = offScheduleMarks.get(cellDayStr);
 
       // Priority when a day is more than one thing at once: tapped selection
       // always wins (clearest, most immediate state), then "today", then a
@@ -298,7 +307,7 @@ export default function CalendarScreen({
           style={[styles.dayCellContainer, isSelected && { backgroundColor: activeColors.bgTag }]}
           onPress={() => handleCellClick(i, true)}
           activeOpacity={0.7}
-          accessibilityLabel={`${month + 1}월 ${i}일${favMatch ? `, ${opponent} ${badgeType === 'H' ? '홈' : '원정'} 경기` : ''}${dayHasLog ? ', 직관 기록 있음' : ''}`}
+          accessibilityLabel={`${month + 1}월 ${i}일${favMatch ? `, ${opponent} ${badgeType === 'H' ? '홈' : '원정'} 경기` : ''}${offScheduleHome ? `, ${offScheduleHome} 홈 경기` : ''}${dayHasLog ? ', 직관 기록 있음' : ''}`}
           accessibilityState={{ selected: isSelected }}
         >
           <View style={[styles.dayCircle, dayHasLog && { backgroundColor: status.done.fg, borderRadius: 999 }, isToday && !dayHasLog && { backgroundColor: primaryBg, borderRadius: 999 }]}>
@@ -309,6 +318,9 @@ export default function CalendarScreen({
               <TeamBadge teamName={opponent} size={18} />
               <Text style={[styles.haText, { color: badgeType === 'H' ? inkColor : activeColors.textMuted }]}>{badgeType === 'H' ? '홈' : '원정'}</Text>
             </>
+          ) : offScheduleHome ? (
+            // A game the diary has but the schedule does not: show its home side.
+            <TeamBadge teamName={offScheduleHome} size={18} />
           ) : showAllModeDot ? (
             <View style={[styles.dotIndicator, { backgroundColor: showFavDot ? activeColors.brandRed : activeColors.textMuted }]} />
           ) : null}
