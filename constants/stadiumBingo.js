@@ -87,3 +87,23 @@ export function countCompletedBingoLines(stampedKeys, stadiumList) {
     line.every((i) => stampedKeys.has(stadiumList[i].key))
   ).length;
 }
+
+// Completed lines on every board the fan has reached: board 0, and each next
+// board once the one before is full (one pass through the stadium pool).
+// Used for character points, so it only
+// depends on the diary (not on which board the bingo screen last showed).
+export function totalBingoLines(logs, myTeam) {
+  let total = 0;
+  ['k1', 'k2'].forEach((division) => {
+    // Boards repeat stadiums after the pool is used up; count each pass once.
+    const pool = (division === 'k1' ? ALL_STADIUMS_K1 : ALL_STADIUMS_K2).filter((t) => t.teamName !== (myTeam || '').trim()).length;
+    const rounds = Math.max(1, Math.ceil(pool / (division === 'k1' ? 9 : 16)));
+    for (let round = 0; round < rounds; round += 1) {
+      const grid = getBingoGrid(division, myTeam, round);
+      const stamped = getStampedStadiumKeys(logs || [], grid);
+      total += countCompletedBingoLines(stamped, grid);
+      if (!grid.every((s) => stamped.has(s.key))) break;
+    }
+  });
+  return total;
+}

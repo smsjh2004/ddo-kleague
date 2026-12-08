@@ -184,7 +184,9 @@ async function saveCharacter(c) {
     p_animal: c.animal || null,
     p_owned: c.owned,
     p_equipped: c.equipped,
-    p_marking: c.marking || { name: '', number: '' },
+    // The saved markings ride along inside the marking json.
+    p_marking: { ...(c.marking || { name: '', number: '' }), saved: c.savedMarkings || [] },
+    p_ad: c.ad || { points: 0, watched: 0, day: '', count: 0 },
     p_spent: c.spent,
     p_points: c.points,
     p_level: c.level,

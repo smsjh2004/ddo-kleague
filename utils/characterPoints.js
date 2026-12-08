@@ -7,7 +7,15 @@ export const POINTS = {
   detail: 30,      // the entry has a photo or a written review
   newStadium: 100, // first visit to a stadium
   achievement: 50, // each unlocked achievement
+  goods: 50,       // each goods item registered in 굿즈 보관함
+  bingoLine: 200,  // each completed line on the away-stadium bingo boards
 };
+
+// A rewarded ad watched to the end pays a random amount in steps of 10.
+export const AD_REWARD = { min: 30, max: 100, step: 10 };
+
+// Rewarded ads count at most this many times a day.
+export const AD_DAILY_LIMIT = 5;
 
 // 직관 경험치(=counted diary entries) needed for each level.
 export const LEVELS = [
@@ -31,6 +39,11 @@ const TEAM_ANIMAL = {
   '성남 FC': 'magpie',
   '천안 시티 FC': 'squirrel',
   '전남 드래곤즈': 'dragon',
+  '강원 FC': 'bear',
+  '대전 하나 시티즌': 'bear',
+  '김천 상무 FC': 'bear',
+  '대구 FC': 'hedgehog',
+  '서울 이랜드 FC': 'leopard',
 };
 
 export const ANIMALS = [
@@ -40,10 +53,54 @@ export const ANIMALS = [
   { key: 'magpie', name: '까치', persona: '응원단장' },
   { key: 'squirrel', name: '다람쥐', persona: '기록왕' },
   { key: 'dragon', name: '용', persona: '장난꾸러기' },
+  { key: 'bear', name: '반달곰', persona: '든든한 골키퍼' },
+  { key: 'hedgehog', name: '고슴도치', persona: '수줍은 막내' },
+  { key: 'leopard', name: '표범', persona: '날쌘 윙어' },
 ];
 
 export function defaultAnimal(myTeam) {
   return TEAM_ANIMAL[(myTeam || '').trim()] || 'tiger';
+}
+
+/* ---------- animals: two free, the rest bought with points ---------- */
+
+export const ANIMAL_PRICE = 1000;
+// A bought animal is kept in `owned` as animal_<key>, next to the items.
+export const animalItemId = (key) => `animal_${key}`;
+
+// Free for everyone: the tiger and the animal of the fan's own club.
+export function isFreeAnimal(key, myTeam) {
+  return key === 'tiger' || key === defaultAnimal(myTeam);
+}
+
+export function isAnimalUnlocked(closet, key, myTeam) {
+  return isFreeAnimal(key, myTeam) || (closet?.owned || []).includes(animalItemId(key));
+}
+
+// owned | free | buyable | short (not enough points).
+export function animalStatus(closet, key, balance, myTeam) {
+  if (isFreeAnimal(key, myTeam)) return 'free';
+  if ((closet?.owned || []).includes(animalItemId(key))) return 'owned';
+  return balance >= ANIMAL_PRICE ? 'buyable' : 'short';
+}
+
+// Pick an animal; a locked one is refused (the closet comes back unchanged).
+export function chooseAnimal(closet, key, myTeam) {
+  if (!ANIMALS.some((a) => a.key === key) || !isAnimalUnlocked(closet, key, myTeam)) return closet;
+  return { ...closet, animal: key, updatedAt: Date.now() };
+}
+
+// Buying an animal also switches to it.
+export function buyAnimal(closet, key, balance, myTeam) {
+  const status = animalStatus(closet, key, balance, myTeam);
+  if (!ANIMALS.some((a) => a.key === key)) return { ok: false, status: 'unknown', closet };
+  if (status === 'short') return { ok: false, status, closet };
+  if (status !== 'buyable') return { ok: true, status, closet: chooseAnimal(closet, key, myTeam) };
+  return {
+    ok: true,
+    status: 'bought',
+    closet: { ...closet, animal: key, owned: [...closet.owned, animalItemId(key)], spent: (closet.spent || 0) + ANIMAL_PRICE, updatedAt: Date.now() },
+  };
 }
 
 const matchKey = (log) => {
@@ -70,7 +127,8 @@ export function countedLogs(logs, today) {
   return out;
 }
 
-export function earnings(logs, today, unlockedAchievements = 0) {
+// extra: { goods, bingoLines, adPoints } - counts kept outside the diary.
+export function earnings(logs, today, unlockedAchievements = 0, extra = {}) {
   const counted = countedLogs(logs, today);
   const stadiums = new Set(counted.map((l) => (l.stadium || '').trim()).filter(Boolean));
   const details = counted.filter(hasDetail).length;
@@ -79,6 +137,9 @@ export function earnings(logs, today, unlockedAchievements = 0) {
     { key: 'detail', label: '사진·소감 작성', count: details, amount: details * POINTS.detail },
     { key: 'newStadium', label: '새 구장 첫 방문', count: stadiums.size, amount: stadiums.size * POINTS.newStadium },
     { key: 'achievement', label: '업적 달성', count: unlockedAchievements, amount: unlockedAchievements * POINTS.achievement },
+    { key: 'goods', label: '굿즈 등록', count: extra.goods || 0, amount: (extra.goods || 0) * POINTS.goods },
+    { key: 'bingo', label: '원정 구장 빙고', count: extra.bingoLines || 0, amount: (extra.bingoLines || 0) * POINTS.bingoLine },
+    { key: 'ad', label: '광고 보고 받기', count: extra.adWatched || 0, amount: extra.adPoints || 0 },
   ];
   return { rows, total: rows.reduce((s, r) => s + r.amount, 0), xp: counted.length };
 }
@@ -140,15 +201,20 @@ export function closetCatalog(colors) {
 
 export const SLOTS = [
   { key: 'jersey', label: '유니폼' },
+  { key: 'marking', label: '마킹' }, // not an item slot: the marking editor
   { key: 'scarf', label: '머플러' },
   { key: 'hat', label: '모자' },
   { key: 'cheer', label: '응원도구' },
   { key: 'bg', label: '배경' },
 ];
 
-// 최애 마킹: bought once, then the name and number can be changed freely.
+// 최애 마킹: every new name and number costs points once. Paid markings stay
+// in a list (newest first) for good and can be worn again for free. The worn
+// marking is always one of them. Older copies had a one-off 'marking' unlock
+// instead; the marking they wear is kept as paid.
 export const MARKING = { id: 'marking', name: '최애 마킹', price: 300 };
 export const EMPTY_MARKING = { name: '', number: '' };
+export const MAX_SAVED_MARKINGS = 50;
 
 export function cleanMarking(m) {
   const name = String(m?.name ?? '').replace(/[\u0000-\u001f<>&"]/g, '').trim().slice(0, 6);
@@ -156,17 +222,45 @@ export function cleanMarking(m) {
   return { name, number: digits === '' ? '' : String(Number(digits)).slice(0, 2) };
 }
 
-export const EMPTY_CLOSET = { animal: null, owned: ['jersey_home'], equipped: { jersey: 'jersey_home', scarf: null, hat: null, cheer: null, bg: null }, marking: EMPTY_MARKING, spent: 0, updatedAt: 0 };
+const sameMarking = (a, b) => a.name === b.name && a.number === b.number;
+const isBlank = (m) => !m.name && m.number === '';
+
+export function cleanSavedMarkings(list, worn = null) {
+  const out = [];
+  [...(Array.isArray(list) ? list : []), ...(worn ? [worn] : [])].forEach((m) => {
+    const c = cleanMarking(m);
+    if (!isBlank(c) && !out.some((o) => sameMarking(o, c))) out.push(c);
+  });
+  return out.slice(0, MAX_SAVED_MARKINGS);
+}
+
+// points: running total; watched: ads watched in all; day and count: today's
+// count for the daily limit. Rows saved before `watched` existed paid 50 each.
+export const EMPTY_AD = { points: 0, watched: 0, day: '', count: 0 };
+export function cleanAd(ad) {
+  const points = Number.isFinite(ad?.points) && ad.points > 0 ? Math.floor(ad.points) : 0;
+  const watched = Number.isFinite(ad?.watched) && ad.watched > 0 ? Math.floor(ad.watched) : Math.round(points / 50);
+  const day = typeof ad?.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(ad.day) ? ad.day : '';
+  const count = day && Number.isFinite(ad?.count) ? Math.min(AD_DAILY_LIMIT, Math.max(0, Math.floor(ad.count))) : 0;
+  return { points, watched, day, count };
+}
+
+export const EMPTY_CLOSET = { animal: null, owned: ['jersey_home'], equipped: { jersey: 'jersey_home', scarf: null, hat: null, cheer: null, bg: null }, marking: EMPTY_MARKING, savedMarkings: [], ad: EMPTY_AD, spent: 0, updatedAt: 0 };
 
 export function normalizeCloset(saved) {
-  if (!saved || typeof saved !== 'object') return { ...EMPTY_CLOSET, equipped: { ...EMPTY_CLOSET.equipped }, marking: { ...EMPTY_MARKING } };
+  if (!saved || typeof saved !== 'object') return { ...EMPTY_CLOSET, equipped: { ...EMPTY_CLOSET.equipped }, marking: { ...EMPTY_MARKING }, savedMarkings: [], ad: { ...EMPTY_AD } };
   const owned = Array.isArray(saved.owned) ? saved.owned.filter((x) => typeof x === 'string') : [];
   if (!owned.includes('jersey_home')) owned.unshift('jersey_home');
+  const animal = typeof saved.animal === 'string' ? saved.animal : null;
+  // Animals were all free before they had a price: the one in use stays theirs.
+  if (animal && !owned.includes(`animal_${animal}`)) owned.push(`animal_${animal}`);
   return {
-    animal: typeof saved.animal === 'string' ? saved.animal : null,
+    animal,
     owned,
     equipped: { ...EMPTY_CLOSET.equipped, ...(saved.equipped || {}) },
     marking: cleanMarking(saved.marking),
+    savedMarkings: cleanSavedMarkings(saved.savedMarkings, saved.marking),
+    ad: cleanAd(saved.ad),
     spent: Number.isFinite(saved.spent) && saved.spent > 0 ? saved.spent : 0,
     updatedAt: Number.isFinite(saved.updatedAt) && saved.updatedAt > 0 ? saved.updatedAt : 0,
   };
@@ -180,6 +274,8 @@ export function closetFromRow(row) {
     owned: row.owned,
     equipped: row.equipped,
     marking: row.marking,
+    savedMarkings: row.marking?.saved,
+    ad: row.ad,
     spent: row.spent,
     updatedAt: Date.parse(row.updated_at) || 0,
   });
@@ -202,15 +298,26 @@ export function mergeCloset(a, b) {
     owned,
     equipped,
     marking: cleanMarking(newer.marking),
+    savedMarkings: cleanSavedMarkings([...(newer.savedMarkings || []), ...((newer === a ? b : a).savedMarkings || [])], newer.marking),
+    ad: mergeAd(a.ad, b.ad),
     spent: Math.max(a.spent || 0, b.spent || 0),
     updatedAt: Math.max(a.updatedAt || 0, b.updatedAt || 0),
   };
 }
 
+// Ad rewards: total points never shrink; today's count is the later day's
+// (or the larger count on the same day).
+export function mergeAd(a, b) {
+  const x = cleanAd(a), y = cleanAd(b);
+  const day = x.day > y.day ? x.day : y.day;
+  const count = x.day === y.day ? Math.max(x.count, y.count) : (x.day > y.day ? x.count : y.count);
+  return { points: Math.max(x.points, y.points), watched: Math.max(x.watched, y.watched), day, count };
+}
+
 // True when both copies would save the same row.
 export function sameCloset(a, b) {
   if (!a || !b) return false;
-  const key = (c) => JSON.stringify([c.animal || null, [...c.owned].sort(), { ...EMPTY_CLOSET.equipped, ...c.equipped }, cleanMarking(c.marking), c.spent]);
+  const key = (c) => JSON.stringify([c.animal || null, [...c.owned].sort(), { ...EMPTY_CLOSET.equipped, ...c.equipped }, cleanMarking(c.marking), cleanSavedMarkings(c.savedMarkings), cleanAd(c.ad), c.spent]);
   return key(a) === key(b);
 }
 
@@ -243,14 +350,64 @@ export function buyItem(closet, item, balance, level) {
   };
 }
 
-export function buyMarking(closet, balance) {
-  if (closet.owned.includes(MARKING.id) || balance < MARKING.price) return { closet, ok: false };
-  return { ok: true, closet: { ...closet, owned: [...closet.owned, MARKING.id], spent: closet.spent + MARKING.price, updatedAt: Date.now() } };
+export const isSavedMarking = (closet, marking) => {
+  const m = cleanMarking(marking);
+  return (closet.savedMarkings || []).some((o) => sameMarking(o, m));
+};
+
+// Price of the next new marking. Someone who paid for the old one-off unlock
+// and never saved a marking gets their first one free.
+export const markingPrice = (closet) =>
+  (closet.owned || []).includes(MARKING.id) && !(closet.savedMarkings || []).length ? 0 : MARKING.price;
+
+// 확인 on a typed marking. A new one costs MARKING.price and is kept; one
+// already paid for is just worn. reason: 'blank' | 'short' when not done.
+export function registerMarking(closet, marking, balance) {
+  const m = cleanMarking(marking);
+  if (isBlank(m)) return { ok: false, reason: 'blank', closet };
+  const rest = (closet.savedMarkings || []).filter((o) => !sameMarking(o, m));
+  if (isSavedMarking(closet, m)) {
+    return { ok: true, paid: 0, closet: { ...closet, marking: m, savedMarkings: cleanSavedMarkings([m, ...rest]), updatedAt: Date.now() } };
+  }
+  const price = markingPrice(closet);
+  if (!(balance >= price)) return { ok: false, reason: 'short', closet };
+  return {
+    ok: true,
+    paid: price,
+    closet: { ...closet, marking: m, savedMarkings: cleanSavedMarkings([m, ...rest]), spent: (closet.spent || 0) + price, updatedAt: Date.now() },
+  };
 }
 
+// Wear a paid marking again, or take it off (blank). Unpaid ones are refused.
 export function setMarking(closet, marking) {
-  if (!closet.owned.includes(MARKING.id)) return closet;
-  return { ...closet, marking: cleanMarking(marking), updatedAt: Date.now() };
+  const m = cleanMarking(marking);
+  if (!isBlank(m) && !isSavedMarking(closet, m)) return closet;
+  return { ...closet, marking: m, updatedAt: Date.now() };
+}
+
+export const isWornMarking = (closet, marking) => sameMarking(cleanMarking(closet.marking), cleanMarking(marking));
+
+// Rewarded ads left today.
+export function adsLeft(closet, today) {
+  const ad = cleanAd(closet?.ad);
+  return ad.day === today ? Math.max(0, AD_DAILY_LIMIT - ad.count) : AD_DAILY_LIMIT;
+}
+
+// Points for one ad: min..max in steps (30, 40, ... 100). `rand` is in [0, 1).
+export function adRewardAmount(rand = Math.random()) {
+  const { min, max, step } = AD_REWARD;
+  const steps = Math.floor((max - min) / step) + 1;
+  const r = Number.isFinite(rand) ? Math.min(Math.max(rand, 0), 0.999999) : 0;
+  return min + Math.floor(r * steps) * step;
+}
+
+// One ad watched to the end; `amount` is what it paid.
+export function claimAd(closet, today, rand = Math.random()) {
+  if (adsLeft(closet, today) <= 0) return { closet, ok: false, amount: 0 };
+  const ad = cleanAd(closet.ad);
+  const count = ad.day === today ? ad.count + 1 : 1;
+  const amount = adRewardAmount(rand);
+  return { ok: true, amount, closet: { ...closet, ad: { points: ad.points + amount, watched: ad.watched + 1, day: today, count }, updatedAt: Date.now() } };
 }
 
 // Tapping a worn scarf/hat/background takes it off; the jersey always stays.
@@ -268,7 +425,7 @@ export function lookFor(closet, catalog, myTeam) {
   const jersey = (byId[eq.jersey] || byId.jersey_home).jersey;
   const hatItem = eq.hat && byId[eq.hat];
   const cheerItem = eq.cheer && byId[eq.cheer];
-  const marking = closet.owned.includes(MARKING.id) ? cleanMarking(closet.marking) : EMPTY_MARKING;
+  const marking = isSavedMarking(closet, closet.marking) ? cleanMarking(closet.marking) : EMPTY_MARKING;
   return {
     animal: closet.animal || defaultAnimal(myTeam),
     jersey,
@@ -291,6 +448,9 @@ const LINES = {
   magpie: { idle: '응원 준비 끝! 목 풀어 둬!', win: '승리의 함성 한 번 더!', draw: '목소리가 조금 모자랐나!', lose: '괜찮아! 다음엔 더 크게 응원하자!' },
   squirrel: { idle: '첫 기록을 남겨 볼까?', win: '오늘 승리, 꼼꼼히 적어 뒀어!', draw: '무승부도 소중한 기록이야.', lose: '패배도 기록해 둬야 다음에 이기지.' },
   dragon: { idle: '심심해~ 경기장 가자!', win: '메롱~ 우리가 이겼지롱!', draw: '에이, 비겼잖아~', lose: '흥! 다음엔 안 봐준다!' },
+  bear: { idle: '골문은 내가 지킬게. 든든하게 가자.', win: '무실점! 오늘 잘 막았다!', draw: '한 골은 아쉽지만… 잘 버텼어.', lose: '내가 더 막았어야 했는데… 미안해.' },
+  hedgehog: { idle: '저… 같이 직관 가도 돼요?', win: '이겼어요…! 사과 먹으면서 축하해요!', draw: '비겼네요… 그래도 재밌었어요.', lose: '흑… 안 볼래요… 아니, 다음에도 갈래요.' },
+  leopard: { idle: '경기장까지 누가 먼저 가나 시합!', win: '측면 돌파 성공! 오늘 최고였지?', draw: '한 발만 더 빨랐으면 됐는데!', lose: '공이 바람 빠진 것 같은 기분이야…' },
 };
 
 export function speechFor(animal, mood, rain) {

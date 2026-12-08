@@ -38,16 +38,20 @@ create policy "owner and friends read character" on characters
 -- No insert/update/delete policy: writes go through save_character only.
 -- The row is removed with the profile (on delete cascade).
 
--- Earlier drafts had no marking parameter.
+-- Earlier drafts had fewer parameters.
 drop function if exists save_character(text, text[], jsonb, integer, integer, integer);
+drop function if exists save_character(text, text[], jsonb, jsonb, integer, integer, integer);
 
 alter table characters add column if not exists marking jsonb not null default '{"name": "", "number": ""}';
+-- Rewarded-ad points: running total and ads watched, plus the day and count for the daily limit (5).
+alter table characters add column if not exists ad jsonb not null default '{"points": 0, "day": "", "count": 0}';
 
 create or replace function save_character(
   p_animal text,
   p_owned text[],
   p_equipped jsonb,
   p_marking jsonb,
+  p_ad jsonb,
   p_spent integer,
   p_points integer,
   p_level integer
@@ -57,11 +61,33 @@ language plpgsql security definer set search_path = public
 as $$
 declare
   result characters;
+  v_saved jsonb;
+  v_ad jsonb;
+  v_day text;
 begin
   if auth.uid() is null then
     raise exception 'not signed in' using errcode = '42501';
   end if;
-  insert into characters as c (user_id, animal, owned, equipped, marking, spent, points, level, updated_at)
+
+  -- Paid markings (newest first, kept for good): at most 50, each name 6 / number 2 chars.
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'name', left(coalesce(e->>'name', ''), 6),
+           'number', left(coalesce(e->>'number', ''), 2)) order by i), '[]'::jsonb)
+    into v_saved
+    from jsonb_array_elements(
+           case when jsonb_typeof(p_marking->'saved') = 'array' then p_marking->'saved' else '[]'::jsonb end
+         ) with ordinality as t(e, i)
+   where i <= 50;
+
+  v_day := case when coalesce(p_ad->>'day', '') ~ '^\d{4}-\d{2}-\d{2}$' then p_ad->>'day' else '' end;
+  v_ad := jsonb_build_object(
+    'points', case when coalesce(p_ad->>'points', '') ~ '^\d{1,9}$' then (p_ad->>'points')::integer else 0 end,
+    'watched', case when coalesce(p_ad->>'watched', '') ~ '^\d{1,6}$' then (p_ad->>'watched')::integer else 0 end,
+    'day', v_day,
+    'count', case when v_day <> '' and coalesce(p_ad->>'count', '') ~ '^\d{1,3}$' then least((p_ad->>'count')::integer, 5) else 0 end
+  );
+
+  insert into characters as c (user_id, animal, owned, equipped, marking, ad, spent, points, level, updated_at)
   values (
     auth.uid(),
     p_animal,
@@ -69,8 +95,10 @@ begin
     coalesce(p_equipped, '{}'::jsonb),
     jsonb_build_object(
       'name', left(coalesce(p_marking->>'name', ''), 6),
-      'number', left(coalesce(p_marking->>'number', ''), 2)
+      'number', left(coalesce(p_marking->>'number', ''), 2),
+      'saved', v_saved
     ),
+    v_ad,
     greatest(coalesce(p_spent, 0), 0),
     greatest(coalesce(p_points, 0), 0),
     least(greatest(coalesce(p_level, 1), 1), 99),
@@ -81,6 +109,17 @@ begin
     owned = array(select distinct unnest(c.owned || excluded.owned)),
     equipped = excluded.equipped,
     marking = excluded.marking,
+    -- Ad points never go down; the later day's count wins (same day: the larger).
+    ad = jsonb_build_object(
+      'points', greatest(coalesce((c.ad->>'points')::integer, 0), (excluded.ad->>'points')::integer),
+      'watched', greatest(coalesce((c.ad->>'watched')::integer, 0), (excluded.ad->>'watched')::integer),
+      'day', greatest(coalesce(c.ad->>'day', ''), excluded.ad->>'day'),
+      'count', case
+        when coalesce(c.ad->>'day', '') = excluded.ad->>'day' then greatest(coalesce((c.ad->>'count')::integer, 0), (excluded.ad->>'count')::integer)
+        when excluded.ad->>'day' > coalesce(c.ad->>'day', '') then (excluded.ad->>'count')::integer
+        else coalesce((c.ad->>'count')::integer, 0)
+      end
+    ),
     spent = greatest(c.spent, excluded.spent),
     points = excluded.points,
     level = excluded.level,
@@ -89,5 +128,5 @@ begin
   return result;
 end;
 $$;
-revoke all on function save_character(text, text[], jsonb, jsonb, integer, integer, integer) from public, anon;
-grant execute on function save_character(text, text[], jsonb, jsonb, integer, integer, integer) to authenticated;
+revoke all on function save_character(text, text[], jsonb, jsonb, jsonb, integer, integer, integer) from public, anon;
+grant execute on function save_character(text, text[], jsonb, jsonb, jsonb, integer, integer, integer) to authenticated;

@@ -57,7 +57,8 @@ import AchievementModal from './components/AchievementModal';
 import RewardSheet, { showReward } from './components/RewardSheet';
 import useCharacter, { localToday } from './hooks/useCharacter';
 import { calculateOutcome } from './utils/achievements';
-import { earnings, earningsGained, levelFor } from './utils/characterPoints';
+import { earnings, earningsGained, levelFor, POINTS, cleanAd } from './utils/characterPoints';
+import { totalBingoLines } from './constants/stadiumBingo';
 import { Ionicons } from '@expo/vector-icons';
 import { restyle } from './utils/restyle';
 
@@ -394,8 +395,9 @@ export default function App() {
     // Points are recomputed from the diary; show what this save added, then
     // the achievement popups once the sheet closes.
     const today = localToday();
-    const before = earnings(logs, today, prevUnlocked.size);
-    const after = earnings(nextLogs, today, prevUnlocked.size + newlyUnlocked.length);
+    const extra = (list) => ({ goods: goods.length, bingoLines: totalBingoLines(list, myTeam), adPoints: character.closet.ad?.points || 0, adWatched: cleanAd(character.closet.ad).watched });
+    const before = earnings(logs, today, prevUnlocked.size, extra(logs));
+    const after = earnings(nextLogs, today, prevUnlocked.size + newlyUnlocked.length, extra(nextLogs));
     const gain = earningsGained(before, after);
     if (gain.total > 0) {
       const lvBefore = levelFor(before.xp);
@@ -451,6 +453,7 @@ export default function App() {
   // managed from the diary write flow (see handleSaveLog).
   const handleSaveGoodsItem = async (draft, linkedLogIds) => {
     const goodsItem = { ...draft, photoUrl: draft.photoUrl ? await keepLocalCopy(draft.photoUrl) : draft.photoUrl };
+    const isNewGoods = !goods.some((g) => g.id === goodsItem.id);
     editList('goods', setGoods, (rows) => rows.some((g) => g.id === goodsItem.id)
       ? rows.map((g) => (g.id === goodsItem.id ? { ...g, name: goodsItem.name, category: goodsItem.category, photo_url: goodsItem.photoUrl } : g))
       : [{ id: goodsItem.id, name: goodsItem.name, category: goodsItem.category, photo_url: goodsItem.photoUrl }, ...rows]);
@@ -466,6 +469,16 @@ export default function App() {
       { type: 'upsertGoods', id: goodsItem.id, item: goodsItem },
       ...(linkedLogIds !== undefined ? [{ type: 'goodsLinks', id: goodsItem.id, logIds: linkedLogIds }] : []),
     );
+    // Points come from the number of goods (see earnings), so only a new item adds some.
+    if (isNewGoods) {
+      showReward({
+        gain: { rows: [{ key: 'goods', label: '굿즈 등록', count: 1, amount: POINTS.goods }], total: POINTS.goods },
+        look: character.look,
+        mood: 'win',
+        title: '굿즈 등록 완료!',
+        subtitle: goodsItem.name || '',
+      });
+    }
   };
 
   const handleDeleteGoodsItem = async (goodsId) => {

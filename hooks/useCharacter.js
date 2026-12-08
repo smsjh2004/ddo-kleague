@@ -2,9 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { storage } from '../utils/storage';
 import { TEAM_COLORS } from '../constants/TeamData';
 import { calculateOutcome, getAchievements } from '../utils/achievements';
+import { totalBingoLines } from '../constants/stadiumBingo';
 import {
   earnings, levelFor, moodFor, closetCatalog, normalizeCloset, balanceOf, lookFor,
-  closetFromRow, mergeCloset, sameCloset,
+  closetFromRow, mergeCloset, sameCloset, cleanAd,
 } from '../utils/characterPoints';
 
 export const localToday = () => {
@@ -40,8 +41,13 @@ export default function useCharacter({ userId, logs, myTeam, goods, goodsLogLink
 
   const today = localToday();
   const earned = useMemo(
-    () => earnings(logs, today, unlockedCount(logs, myTeam, goods, goodsLogLinks)),
-    [logs, today, myTeam, goods, goodsLogLinks]
+    () => earnings(logs, today, unlockedCount(logs, myTeam, goods, goodsLogLinks), {
+      goods: (goods || []).length,
+      bingoLines: totalBingoLines(logs, myTeam),
+      adPoints: closet.ad?.points || 0,
+      adWatched: cleanAd(closet.ad).watched,
+    }),
+    [logs, today, myTeam, goods, goodsLogLinks, closet.ad?.points]
   );
   const level = useMemo(() => levelFor(earned.xp), [earned.xp]);
   const statsRef = useRef({ points: 0, level: 1 });
@@ -56,7 +62,7 @@ export default function useCharacter({ userId, logs, myTeam, goods, goodsLogLink
   const push = () => {
     const c = closetRef.current;
     const snapshot = { ...c, ...statsRef.current };
-    const sig = JSON.stringify([c.animal, [...c.owned].sort(), c.equipped, c.marking, c.spent, snapshot.points, snapshot.level]);
+    const sig = JSON.stringify([c.animal, [...c.owned].sort(), c.equipped, c.marking, c.savedMarkings, c.ad, c.spent, snapshot.points, snapshot.level]);
     if (sig === lastSent.current) return;
     lastSent.current = sig;
     sendRef.current?.({ type: 'upsertCharacter', id: 'me', item: snapshot });
@@ -104,5 +110,5 @@ export default function useCharacter({ userId, logs, myTeam, goods, goodsLogLink
   const look = useMemo(() => lookFor(closet, catalog, myTeam), [closet, catalog, myTeam]);
   const balance = balanceOf(earned.total, closet);
 
-  return { closet, setCloset, applyRemote, earned, level, mood, catalog, look, balance };
+  return { closet, closetRef, setCloset, applyRemote, earned, level, mood, catalog, look, balance };
 }
