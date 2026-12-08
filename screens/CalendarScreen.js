@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   StyleSheet,
   Text,
@@ -20,6 +20,8 @@ import { getTodayString, buildMonthGrid } from '../utils/date';
 import useSwipeDismissModal from '../hooks/useSwipeDismissModal';
 import { Ionicons } from '@expo/vector-icons';
 import FadeInUp from '../components/ui/FadeInUp';
+import CoachMarks from '../components/CoachMarks';
+import { busyMonth } from '../utils/coachMarks';
 import { Radius, statusColors } from '../constants/theme';
 import { restyle } from '../utils/restyle';
 import { storage } from '../utils/storage';
@@ -63,6 +65,7 @@ export default function CalendarScreen({
     savedView = { currentDate, selectedDay, viewMode, divisionFilter, teamFilter };
   }, [currentDate, selectedDay, viewMode, divisionFilter, teamFilter]);
   const [filterSheetVisible, setFilterSheetVisible] = useState(false);
+  const coach = { scroll: useRef(null), calendar: useRef(null), list: useRef(null), scope: useRef(null), restore: useRef(null) };
 
   const activeColors = Colors[theme];
   const isDark = theme === 'dark';
@@ -373,7 +376,7 @@ export default function CalendarScreen({
 
   return (
     <View style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
-      <ScrollView contentContainerStyle={styles.scrollContainer}>
+      <ScrollView ref={coach.scroll} contentContainerStyle={styles.scrollContainer}>
 
         {nudge && (() => {
           const isHome = nudge.home === cleanMyTeam;
@@ -422,7 +425,7 @@ export default function CalendarScreen({
         {/* Scope is one choice (my team or everything); league and team only
             narrow "everything", so they live behind a single filter button. */}
         <View style={styles.filterBar}>
-          <View style={[styles.segment, { borderColor: activeColors.borderColor, backgroundColor: activeColors.bgCard }]} accessibilityRole="tablist">
+          <View ref={coach.scope} collapsable={false} style={[styles.segment, { borderColor: activeColors.borderColor, backgroundColor: activeColors.bgCard }]} accessibilityRole="tablist">
             {[['myteam', '내 팀'], ['all', '전체']].map(([key, label], index) => {
               const selected = viewMode === key;
               return (
@@ -475,6 +478,8 @@ export default function CalendarScreen({
 
         {/* Premium Calendar Card */}
         <View
+          ref={coach.calendar}
+          collapsable={false}
           style={[styles.calendarCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}
           {...swipePanResponder.panHandlers}
         >
@@ -513,7 +518,7 @@ export default function CalendarScreen({
         </View>
 
         {/* Selected Matches List Section */}
-        <View style={styles.listSection}>
+        <View ref={coach.list} collapsable={false} style={styles.listSection}>
           <View style={styles.listHeaderRow}>
             <Text style={[styles.listHeaderTitle, { color: activeColors.textBody }]}>
               {selectedDay ? `${month + 1}월 ${selectedDay}일 ${['일', '월', '화', '수', '목', '금', '토'][new Date(year, month, selectedDay).getDay()]}요일` : `${month + 1}월 전체 일정`}
@@ -838,6 +843,37 @@ export default function CalendarScreen({
           </TouchableWithoutFeedback>
         </TouchableOpacity>
       </Modal>
+      <CoachMarks
+        id="schedule"
+        theme={theme}
+        onFinish={() => {
+          const back = coach.restore.current;
+          if (!back) return;
+          coach.restore.current = null;
+          setCurrentDate(back.currentDate);
+          setSelectedDay(back.selectedDay);
+        }}
+        steps={[
+          { target: coach.calendar, scrollRef: coach.scroll, scrollOffset: 160, title: '달력에서 경기 일정을 봐요', body: '내 팀 경기가 날짜마다 홈·원정으로 표시돼요. 날짜를 누르면 그날 경기만 모아 볼 수 있어요.' },
+          {
+            target: coach.list,
+            scrollRef: coach.scroll,
+            scrollOffset: 24,
+            // Off-season (no matches this month): show a busy month while
+            // explaining the list, then go back when the guide ends.
+            before: () => {
+              if (monthMatches.length > 0) return false;
+              const busy = busyMonth(matchesSource, (m) => viewMode !== 'myteam' || isMatchOfSelectedTeams(m));
+              if (!busy) return false;
+              coach.restore.current = { currentDate, selectedDay };
+              setSelectedDay(null);
+              setCurrentDate(new Date(busy.year, busy.month, 1));
+              return true;
+            },
+            title: '여기서 직관 일지를 써요', body: '아래 경기 목록에서 다녀온 경기를 누르면 바로 직관 일지를 쓸 수 있어요.' },
+          { target: coach.scope, scrollRef: coach.scroll, scrollOffset: 0, title: '다른 팀 일정도 볼 수 있어요', body: '위쪽 ‘전체’를 누르면 K리그 모든 팀의 일정을 한눈에 볼 수 있어요.' },
+        ]}
+      />
     </View>
   );
 }

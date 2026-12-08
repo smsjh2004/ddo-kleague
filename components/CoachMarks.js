@@ -1,0 +1,178 @@
+// First-visit coach marks: dims the screen, lights up one part at a time and
+// explains it in a speech bubble. Each screen passes its own steps; once the
+// last step (or 건너뛰기) is pressed the screen is remembered and never shown
+// again on this phone.
+import React, { useEffect, useRef, useState } from 'react';
+import { Modal, View, Text, TouchableOpacity, StyleSheet, useWindowDimensions } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+import { Colors } from '../constants/Colors';
+import { storage } from '../utils/storage';
+import { COACH_SEEN_KEY, holeFor, bubbleFor, hasSeen, markSeen } from '../utils/coachMarks';
+
+const DIM = 'rgba(8, 14, 28, 0.72)';
+const RADIUS = 14;
+
+// Full-screen dim with a rounded hole (even-odd fill).
+function dimPath(w, h, hole) {
+  const outer = `M0 0H${w}V${h}H0Z`;
+  if (!hole) return outer;
+  const { x, y, width, height } = hole;
+  const r = Math.min(RADIUS, width / 2, height / 2);
+  return outer + `M${x + r} ${y}H${x + width - r}A${r} ${r} 0 0 1 ${x + width} ${y + r}V${y + height - r}A${r} ${r} 0 0 1 ${x + width - r} ${y + height}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + height - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`;
+}
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function measure(ref) {
+  return new Promise((resolve) => {
+    const node = ref?.current;
+    if (!node?.measureInWindow) return resolve(null);
+    node.measureInWindow((x, y, width, height) => resolve({ x, y, width, height }));
+  });
+}
+
+// Scroll the target into view (near the top of the list) before lighting it up.
+async function reveal(step) {
+  const scroll = step.scrollRef?.current;
+  const node = step.target?.current;
+  if (!scroll || !node?.measureLayout) return;
+  const inner = scroll.getInnerViewRef?.() || scroll.getInnerViewNode?.();
+  if (!inner) return;
+  await new Promise((resolve) => {
+    node.measureLayout(
+      inner,
+      (x, y) => { scroll.scrollTo({ y: Math.max(0, y - (step.scrollOffset ?? 140)), animated: true }); resolve(); },
+      () => resolve(),
+    );
+  });
+  await wait(380);
+}
+
+export default function CoachMarks({ id, steps, theme = 'light', active = true, delay = 700, onFinish }) {
+  const screen = useWindowDimensions();
+  const colors = Colors[theme] || Colors.light;
+  const isDark = theme === 'dark';
+  const [index, setIndex] = useState(-1);
+  const [hole, setHole] = useState(null);
+  const [bubbleH, setBubbleH] = useState(0);
+  const seenRef = useRef(null);
+  const alive = useRef(true);
+  const stepsRef = useRef(steps);
+  stepsRef.current = steps;
+
+  useEffect(() => () => { alive.current = false; }, []);
+
+  const show = async (i) => {
+    const step = stepsRef.current[i];
+    if (!step) return;
+    // A step may change the screen first (switch month, show a sample entry).
+    if (step.before && (await step.before())) await wait(300);
+    if (!alive.current) return;
+    await reveal(step);
+    const rect = await measure(step.target);
+    if (!alive.current) return;
+    setHole(holeFor(rect, screen));
+    setBubbleH(0);
+    setIndex(i);
+  };
+
+  useEffect(() => {
+    if (!active || index >= 0) return undefined;
+    let cancelled = false;
+    (async () => {
+      const seen = await storage.getItem(COACH_SEEN_KEY, {});
+      seenRef.current = seen;
+      if (cancelled || hasSeen(seen, id)) return;
+      await wait(delay);
+      if (!cancelled && alive.current) show(0);
+    })();
+    return () => { cancelled = true; };
+  }, [active, id]);
+
+  const finish = () => {
+    setIndex(-1);
+    setHole(null);
+    const next = markSeen(seenRef.current, id);
+    seenRef.current = next;
+    void storage.setItem(COACH_SEEN_KEY, next);
+    onFinish?.();
+  };
+
+  const next = () => {
+    if (index + 1 >= stepsRef.current.length) finish();
+    else show(index + 1);
+  };
+
+  if (index < 0 || !active) return null;
+  const step = steps[index];
+  const total = steps.length;
+  const bubble = bubbleFor(hole, screen, bubbleH ? { height: bubbleH } : null);
+  const ink = isDark ? '#FFFFFF' : colors.brandNavy;
+  const accent = isDark ? '#FF6B5E' : '#F26522';
+
+  return (
+    <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={finish}>
+      <View style={StyleSheet.absoluteFill}>
+        <TouchableOpacity activeOpacity={1} onPress={next} style={StyleSheet.absoluteFill} accessible={false} />
+        <Svg pointerEvents="none" width={screen.width} height={screen.height} style={StyleSheet.absoluteFill}>
+          <Path d={dimPath(screen.width, screen.height, hole)} fill={DIM} fillRule="evenodd" />
+        </Svg>
+        {hole ? <View pointerEvents="none" style={[styles.ring, { left: hole.x - 3, top: hole.y - 3, width: hole.width + 6, height: hole.height + 6, borderColor: accent }]} /> : null}
+
+        <View
+          onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); if (Math.abs(h - bubbleH) > 2) setBubbleH(h); }}
+          style={[styles.bubble, { left: bubble.left, top: bubble.top, width: bubble.width, backgroundColor: colors.bgCard, borderColor: ink }]}
+          accessibilityViewIsModal
+          accessibilityLiveRegion="polite"
+        >
+          {bubble.arrow ? (
+            <View
+              pointerEvents="none"
+              style={[styles.arrow, bubble.arrow === 'up'
+                ? { top: -9, borderBottomColor: colors.bgCard, borderTopWidth: 0, borderBottomWidth: 10 }
+                : { bottom: -9, borderTopColor: colors.bgCard, borderBottomWidth: 0, borderTopWidth: 10 },
+                { left: bubble.arrowX - 9 }]}
+            />
+          ) : null}
+          <View style={styles.headRow}>
+            <Text style={[styles.count, { color: accent }]}>{index + 1} / {total}</Text>
+            <TouchableOpacity onPress={finish} hitSlop={10} accessibilityRole="button" accessibilityLabel="안내 건너뛰기">
+              <Text style={[styles.skip, { color: colors.textMuted }]}>건너뛰기</Text>
+            </TouchableOpacity>
+          </View>
+          <Text style={[styles.title, { color: ink }]}>{step.title}</Text>
+          {step.body ? <Text style={[styles.body, { color: colors.textBody }]}>{step.body}</Text> : null}
+          <View style={styles.footRow}>
+            <View style={styles.dots}>
+              {steps.map((_, i) => (
+                <View key={i} style={[styles.dot, { backgroundColor: i === index ? accent : colors.borderColor, width: i === index ? 16 : 6 }]} />
+              ))}
+            </View>
+            <TouchableOpacity onPress={next} style={[styles.nextBtn, { backgroundColor: ink }]} accessibilityRole="button">
+              <Text style={[styles.nextText, { color: isDark ? '#0B1F45' : '#FFFFFF' }]}>{index + 1 >= total ? '시작하기' : '다음'}</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  ring: { position: 'absolute', borderWidth: 3, borderRadius: RADIUS + 3 },
+  bubble: { position: 'absolute', borderWidth: 2, borderRadius: 18, paddingHorizontal: 18, paddingTop: 14, paddingBottom: 14 },
+  arrow: {
+    position: 'absolute', width: 0, height: 0,
+    borderLeftWidth: 9, borderRightWidth: 9, borderLeftColor: 'transparent', borderRightColor: 'transparent',
+    borderTopColor: 'transparent', borderBottomColor: 'transparent',
+  },
+  headRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
+  count: { fontSize: 13, fontWeight: '900' },
+  skip: { fontSize: 13, fontWeight: '700' },
+  title: { fontSize: 18, fontWeight: '900', marginBottom: 6 },
+  body: { fontSize: 14.5, lineHeight: 21, fontWeight: '500' },
+  footRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 14 },
+  dots: { flexDirection: 'row', gap: 5, alignItems: 'center' },
+  dot: { height: 6, borderRadius: 3 },
+  nextBtn: { paddingHorizontal: 20, paddingVertical: 10, borderRadius: 999 },
+  nextText: { fontSize: 15, fontWeight: '900' },
+});

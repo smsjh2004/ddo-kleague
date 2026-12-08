@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   StyleSheet,
   Text,
@@ -31,6 +31,12 @@ import PressableScale from '../components/ui/PressableScale';
 import { Accent } from '../constants/theme';
 import { restyle } from '../utils/restyle';
 import StickerCardScreen from './StickerCardScreen';
+import CoachMarks from '../components/CoachMarks';
+import { sampleLog } from '../utils/coachMarks';
+import { getTodayString } from '../utils/date';
+import SCHEDULE from '../constants/schedule.json';
+
+const SAMPLE_PHOTO = require('../assets/tutorial/sample-stadium.jpg');
 
 const { width, height } = Dimensions.get('window');
 
@@ -56,6 +62,9 @@ export default function DiaryListScreen({
   characterLook,
 }) {
   const [selectedLog, setSelectedLog] = useState(null);
+  const coach = { filter: useRef(null), first: useRef(null) };
+  // No entries yet: the guide shows one pretend entry so there is a card to point at.
+  const [coachSample, setCoachSample] = useState(null);
   const [decoLog, setDecoLog] = useState(null);
   const [filterVisible, setFilterVisible] = useState(false);
   const [menuVisible, setMenuVisible] = useState(false);
@@ -155,6 +164,7 @@ export default function DiaryListScreen({
   };
 
   const filteredLogs = getFilteredLogs();
+  const listData = coachSample && filteredLogs.length === 0 ? [coachSample] : filteredLogs;
   const monthRecords = React.useMemo(() => {
     const map = {};
     filteredLogs.forEach((l) => {
@@ -198,7 +208,7 @@ export default function DiaryListScreen({
     <View style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
       {/* List Header Filter bar */}
       <View style={[styles.filterBar, { backgroundColor: activeColors.bgApp, borderBottomColor: activeColors.borderColor }]}>
-        <TouchableOpacity accessibilityRole="button" hitSlop={6} accessibilityLabel="필터"
+        <TouchableOpacity ref={coach.filter} accessibilityRole="button" hitSlop={6} accessibilityLabel="필터"
           style={styles.iconOnlyBtn}
           onPress={openFilterModal}
           activeOpacity={0.7}
@@ -226,7 +236,7 @@ export default function DiaryListScreen({
 
       {/* Virtualized: a season of diaries should not all be laid out at once. */}
       <FlatList
-        data={filteredLogs}
+        data={listData}
         keyExtractor={(log) => log.id}
         contentContainerStyle={styles.scrollContainer}
         initialNumToRender={5}
@@ -244,7 +254,7 @@ export default function DiaryListScreen({
             </TouchableOpacity>
           </View>
         )}
-        renderItem={({ item: log, index: logIndex }) => <FadeInUp index={logIndex}>{(() => {
+        renderItem={({ item: log, index: logIndex }) => <View ref={logIndex === 0 ? coach.first : undefined} collapsable={false}><FadeInUp index={logIndex}>{(() => {
             const outcome = calculateOutcome(log, myTeam);
 
             if (viewMode === 'simplified') {
@@ -413,7 +423,7 @@ export default function DiaryListScreen({
                 </View>
               </PressableScale>
             );
-          })()}</FadeInUp>}
+          })()}</FadeInUp></View>}
       />
 
       {/* 1. Filter Settings modal sheet */}
@@ -923,6 +933,23 @@ export default function DiaryListScreen({
         myTeam={myTeam}
         theme={theme}
         onClose={() => setDecoLog(null)}
+      />
+      <CoachMarks
+        id="record"
+        theme={theme}
+        active={!selectedLog && !decoLog}
+        onFinish={() => setCoachSample(null)}
+        steps={[
+          { target: coach.filter, title: '보기 모드를 바꿀 수 있어요', body: '왼쪽 위 필터 버튼에서 티켓·사진 크게·간단모드로 바꾸고, 팀이나 결과로 골라 볼 수 있어요.' },
+          {
+            target: coach.first,
+            before: () => {
+              if (filteredLogs.length > 0) return false;
+              setCoachSample(sampleLog(SCHEDULE, myTeam, Image.resolveAssetSource(SAMPLE_PHOTO)?.uri, getTodayString()));
+              return true;
+            },
+            title: '일지를 눌러 자세히 봐요', body: '일지를 누르면 사진, 소감, 그날의 기록을 한 화면에서 볼 수 있어요. 다꾸 카드도 여기서 만들어요.' },
+        ]}
       />
     </View>
   );

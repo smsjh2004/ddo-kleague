@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   StyleSheet,
   Text,
@@ -23,6 +23,7 @@ import GoodsScreen from './GoodsScreen';
 import BingoScreen from './BingoScreen';
 import ClosetScreen from './ClosetScreen';
 import CharacterCard from '../components/CharacterCard';
+import CoachMarks from '../components/CoachMarks';
 import { restyle } from '../utils/restyle';
 
 const DEFAULT_SECTION_ORDER = ['achievements', 'friends', 'goods', 'bingo'];
@@ -63,6 +64,7 @@ export default function MyPageScreen({
   const [settingsVisible, setSettingsVisible] = useState(false);
   const [profileEditVisible, setProfileEditVisible] = useState(false);
   const [activeSubScreen, setActiveSubScreen] = useState(null); // achievements, friends, goods, bingo, closet
+  const coach = { scroll: useRef(null), closet: useRef(null), achievements: useRef(null), friends: useRef(null), goods: useRef(null), bingo: useRef(null) };
   const [sectionOrder, setSectionOrder] = useState(DEFAULT_SECTION_ORDER);
   const [editMode, setEditMode] = useState(false);
 
@@ -237,6 +239,8 @@ export default function MyPageScreen({
   const renderTile = (key, icon, label, subtitle, progress) => (
     <Animated.View
       key={key}
+      ref={coach[key]}
+      collapsable={false}
       style={[
         styles.tile,
         { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor },
@@ -288,7 +292,7 @@ export default function MyPageScreen({
 
   return (
     <View style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
-      <ScrollView contentContainerStyle={styles.scrollContainer}>
+      <ScrollView ref={coach.scroll} contentContainerStyle={styles.scrollContainer}>
         {/* Profile Header Card */}
         <View style={[styles.headerCard, { backgroundColor: isDark ? '#171B22' : activeColors.brandNavy, borderColor: isDark ? activeColors.borderColor : 'transparent' }]}>
           <View style={styles.headerTopRow}>
@@ -336,7 +340,9 @@ export default function MyPageScreen({
         </View>
 
         {character && !editMode && (
-          <CharacterCard character={character} colors={activeColors} isDark={isDark} onOpenCloset={() => setActiveSubScreen('closet')} />
+          <View ref={coach.closet} collapsable={false}>
+            <CharacterCard character={character} colors={activeColors} isDark={isDark} onOpenCloset={() => setActiveSubScreen('closet')} />
+          </View>
         )}
 
         {editMode && (
@@ -347,6 +353,18 @@ export default function MyPageScreen({
 
         {sectionOrder.map((key) => (SECTION_RENDERERS[key] ? SECTION_RENDERERS[key]() : null))}
       </ScrollView>
+      <CoachMarks
+        id="mypage"
+        theme={theme}
+        active={!editMode && !settingsVisible && !profileEditVisible}
+        steps={[
+          ...(character ? [{ target: coach.closet, scrollRef: coach.scroll, scrollOffset: 16, title: '옷장을 꾸며 보세요', body: '직관 일지를 쓰면 포인트가 쌓여요. 포인트로 응원 캐릭터의 모자, 유니폼, 응원도구를 사서 입힐 수 있어요.' }] : []),
+          { target: coach.achievements, scrollRef: coach.scroll, title: '업적으로 포인트를 벌어요', body: '첫 직관, 연승, 새 구장처럼 업적을 달성할 때마다 포인트를 더 받아요.' },
+          { target: coach.friends, scrollRef: coach.scroll, title: '친구를 추가해 보세요', body: '친구 코드로 친구를 추가하면 친구의 직관 피드를 볼 수 있어요.' },
+          { target: coach.goods, scrollRef: coach.scroll, title: '굿즈를 모아 보세요', body: '유니폼, 머플러처럼 가진 굿즈를 굿즈 보관함에 등록해 두고 일지에도 붙일 수 있어요.' },
+          { target: coach.bingo, scrollRef: coach.scroll, title: '원정 구장 도장깨기', body: '다녀온 원정 구장이 빙고판에 도장으로 찍혀요. K리그 모든 구장을 채워 보세요.' },
+        ]}
+      />
     </View>
   );
 }
