@@ -25,6 +25,7 @@ import {
   removeAllPhotos,
   supabase,
   listFriends,
+  getCharacter,
 } from './utils/api';
 import { withTimeout } from './utils/async';
 import { USE_DUMMY_DATA, DUMMY_TEAM, PREVIEW_SCREEN, PREMIUM_ENABLED } from './constants/devFlags';
@@ -53,6 +54,10 @@ import MyPageScreen from './screens/MyPageScreen';
 import AppAlertHost from './components/AppAlertHost';
 import TabBar from './components/ui/TabBar';
 import AchievementModal from './components/AchievementModal';
+import RewardSheet, { showReward } from './components/RewardSheet';
+import useCharacter, { localToday } from './hooks/useCharacter';
+import { calculateOutcome } from './utils/achievements';
+import { earnings, earningsGained, levelFor } from './utils/characterPoints';
 import { Ionicons } from '@expo/vector-icons';
 import { restyle } from './utils/restyle';
 
@@ -147,6 +152,9 @@ export default function App() {
   // User content is not part of the login gate. Failed reads retain that user's
   // cache; an account switch invalidates every late result from the old user.
   const readyUserId = auth.status === 'ready' && hasProfile ? session?.user.id : null;
+  const character = useCharacter({ userId: readyUserId, logs, myTeam, goods, goodsLogLinks, send: (op) => outbox.current?.push(op) });
+  const applyCharacterRef = useRef(null);
+  applyCharacterRef.current = character.applyRemote;
   useEffect(() => {
     let cancelled = false;
     const edits = createEditLog();
@@ -232,6 +240,7 @@ export default function App() {
         ['expenses', listExpenses, setExpenses],
         ['goods', listGoods, setGoods],
         ['links', listGoodsLogLinks, setGoodsLogLinksState],
+        ['character', getCharacter, (row) => applyCharacterRef.current?.(row)],
         ['friends', listFriends, setFriends, (rows) => rows.map((r) => r.requester_id === readyUserId ? r.addressee : r.requester).filter(Boolean)],
       ];
       await Promise.all(reads.map(async ([name, read, apply, shape = (rows) => rows]) => {
@@ -382,7 +391,31 @@ export default function App() {
       { type: 'logLinks', id: newLog.id, goodsIds: selectedGoodsIds },
     );
 
-    showAchievementUnlock(newlyUnlocked);
+    // Points are recomputed from the diary; show what this save added, then
+    // the achievement popups once the sheet closes.
+    const today = localToday();
+    const before = earnings(logs, today, prevUnlocked.size);
+    const after = earnings(nextLogs, today, prevUnlocked.size + newlyUnlocked.length);
+    const gain = earningsGained(before, after);
+    if (gain.total > 0) {
+      const lvBefore = levelFor(before.xp);
+      const lvAfter = levelFor(after.xp);
+      const outcome = calculateOutcome(newLog, myTeam);
+      showReward({
+        gain,
+        levelUp: lvAfter.level > lvBefore.level ? lvAfter : null,
+        unlockedItems: character.catalog
+          .filter((i) => i.level && i.level > lvBefore.level && i.level <= lvAfter.level)
+          .map((i) => i.name),
+        look: character.look,
+        mood: outcome === '승' ? 'win' : outcome === '패' ? 'lose' : 'draw',
+        title: exists ? '직관 기록 수정 완료!' : '직관 기록 완료!',
+        subtitle: [newLog.homeTeam && newLog.awayTeam ? `${newLog.homeTeam} ${newLog.homeScore ?? ''} : ${newLog.awayScore ?? ''} ${newLog.awayTeam}` : '', newLog.stadium].filter(Boolean).join(' · '),
+        then: () => showAchievementUnlock(newlyUnlocked),
+      });
+    } else {
+      showAchievementUnlock(newlyUnlocked);
+    }
   };
 
   const handleDeleteLog = async (logId) => {
@@ -501,7 +534,7 @@ export default function App() {
       // including the pre-account shared cache.
       cacheReady.current = false;
       await queue?.stop();
-      await Promise.all(['kleague_logs', 'kleague_expenses', 'kleague_goods', 'kleague_links', 'kleague_outbox']
+      await Promise.all(['kleague_logs', 'kleague_expenses', 'kleague_goods', 'kleague_links', 'kleague_outbox', 'kleague_closet']
         .flatMap((key) => (userId ? [key, `${key}:${userId}`] : [key]))
         .map((key) => storage.removeItem(key)));
     } catch {
@@ -676,6 +709,7 @@ export default function App() {
                   clearFocusedLogId={() => setFocusedLogId(null)}
                   nickname={nickname}
                   avatarUrl={avatarUrl}
+                  characterLook={character.look}
                   onEditLog={(log) => {
                     setEditingLog(log);
                     setIsWriting(true);
@@ -728,6 +762,7 @@ export default function App() {
             pendingFriendCode={pendingFriendCode}
             friendCount={friends.length}
             onConsumeFriendCode={() => setPendingFriendCode(null)}
+            character={character}
           />
         )}
       </View>
@@ -736,6 +771,7 @@ export default function App() {
       {!isWriting && ['schedule', 'record', 'wallet', 'mypage'].includes(activeTab) && <AdBanner hidden={isAdFree} />}
       {!isWriting && <TabBar active={activeTab} onChange={setActiveTab} theme={theme} />}
       <AppAlertHost theme={theme} />
+      <RewardSheet theme={theme} />
       <AchievementModal theme={theme} />
     </SafeAreaView>
   );

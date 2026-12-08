@@ -22,6 +22,7 @@ Order is the order the files entered the repository. A new database runs
 | 10 | `migration_expense_category_etc.sql` | 2026-08-05 | unknown |
 | 11 | `migration_friend_rls.sql` | 2026-12-01 | yes (2026-12-01) |
 | 12 | `migration_photo_storage.sql` | 2026-12-01 | yes (2026-12-01) |
+| 13 | `migration_characters.sql` | 2026-12-08 | no |
 
 The files added on 2026-07-13 arrived in one commit, so their order within
 that day is a best guess from what each depends on; check before replaying

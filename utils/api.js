@@ -169,7 +169,48 @@ export async function sendWrite(userId, op) {
       return replaceLinks('diary_log_id', op.id, op.goodsIds.map((goodsId) => ({ goods_id: goodsId, diary_log_id: op.id })));
     case 'goodsLinks':
       return replaceLinks('goods_id', op.id, op.logIds.map((logId) => ({ goods_id: op.id, diary_log_id: logId })));
+    case 'upsertCharacter': return saveCharacter(op.item);
     default: throw new Error(`알 수 없는 저장 작업: ${op.type}`);
+  }
+}
+
+// Character and closet. Until supabase/migration_characters.sql has run the
+// function is missing; that must not hold up the diary writes queued behind
+// it, so the save is dropped (the phone keeps its own copy and sends it again
+// with the next change).
+const MISSING = /PGRST202|PGRST205|42P01|42883/;
+async function saveCharacter(c) {
+  const { error } = await supabase.rpc('save_character', {
+    p_animal: c.animal || null,
+    p_owned: c.owned,
+    p_equipped: c.equipped,
+    p_marking: c.marking || { name: '', number: '' },
+    p_spent: c.spent,
+    p_points: c.points,
+    p_level: c.level,
+  });
+  if (!error) return;
+  if (MISSING.test(error.code || '')) {
+    console.warn('[api] 캐릭터 저장 건너뜀 (서버 준비 전):', error.message);
+    return;
+  }
+  throw error;
+}
+
+// The saved character row, {} when there is none yet, null when the read failed.
+export async function getCharacter(userId) {
+  if (USE_DUMMY_DATA || !supabase) return null;
+  try {
+    const { data, error } = await supabase.from('characters').select('*').eq('user_id', userId).maybeSingle();
+    if (error) {
+      console.warn('[api] 캐릭터 조회 실패:', error.message);
+      // No table yet: treat as no row, or the whole read would retry forever.
+      return MISSING.test(error.code || '') ? {} : null;
+    }
+    return data || {};
+  } catch (err) {
+    console.warn('[api] 캐릭터 조회 오류:', err.message);
+    return null;
   }
 }
 

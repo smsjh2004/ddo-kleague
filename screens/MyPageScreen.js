@@ -12,7 +12,7 @@ import { Colors } from '../constants/Colors';
 import useBack from '../hooks/useBack';
 import { storage } from '../utils/storage';
 import { getBingoGrid, getStampedStadiumKeys } from '../constants/stadiumBingo';
-import { getAchievementTitle, getAchievements, calculateOutcome } from '../utils/achievements';
+import { getAchievementTitle, getAchievements } from '../utils/achievements';
 import useDragReorder from '../hooks/useDragReorder';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import SettingsScreen from './SettingsScreen';
@@ -21,6 +21,8 @@ import AchievementsScreen from './AchievementsScreen';
 import FriendsScreen from './FriendsScreen';
 import GoodsScreen from './GoodsScreen';
 import BingoScreen from './BingoScreen';
+import ClosetScreen from './ClosetScreen';
+import CharacterCard from '../components/CharacterCard';
 import { restyle } from '../utils/restyle';
 
 const DEFAULT_SECTION_ORDER = ['achievements', 'friends', 'goods', 'bingo'];
@@ -53,13 +55,14 @@ export default function MyPageScreen({
   pendingFriendCode,
   onConsumeFriendCode,
   friendCount = 0,
+  character,
 }) {
   const activeColors = Colors[theme];
   const isDark = theme === 'dark';
 
   const [settingsVisible, setSettingsVisible] = useState(false);
   const [profileEditVisible, setProfileEditVisible] = useState(false);
-  const [activeSubScreen, setActiveSubScreen] = useState(null); // achievements, friends, goods, bingo
+  const [activeSubScreen, setActiveSubScreen] = useState(null); // achievements, friends, goods, bingo, closet
   const [sectionOrder, setSectionOrder] = useState(DEFAULT_SECTION_ORDER);
   const [editMode, setEditMode] = useState(false);
 
@@ -111,18 +114,6 @@ export default function MyPageScreen({
     () => getStampedStadiumKeys(logs, getBingoGrid('k2', myTeam, 0)).size,
     [logs, myTeam]
   );
-  const record = useMemo(() => {
-    let wins = 0; let draws = 0; let losses = 0;
-    const stadiums = new Set();
-    logs.forEach((log) => {
-      const o = calculateOutcome(log, myTeam);
-      if (o === '승') wins++; else if (o === '무') draws++; else if (o === '패') losses++;
-      const st = (log.stadium || '').trim();
-      if (st) stadiums.add(st);
-    });
-    const total = logs.length;
-    return { total, wins, draws, losses, rate: total ? Math.round((wins / total) * 100) : 0, stadiums: stadiums.size };
-  }, [logs, myTeam]);
   const ink = isDark ? '#F2F4F7' : activeColors.brandNavy;
 
   useBack(settingsVisible || profileEditVisible || !!activeSubScreen, () => {
@@ -208,6 +199,10 @@ export default function MyPageScreen({
         onDeleteGoods={onDeleteGoods}
       />
     );
+  }
+
+  if (activeSubScreen === 'closet' && character) {
+    return <ClosetScreen theme={theme} character={character} myTeam={myTeam} onBack={() => setActiveSubScreen(null)} />;
   }
 
   if (activeSubScreen === 'bingo') {
@@ -338,22 +333,11 @@ export default function MyPageScreen({
             </View>
             <Ionicons name="chevron-forward" size={18} color="rgba(255,255,255,0.6)" />
           </TouchableOpacity>
-
-          <View style={styles.statRow}>
-            <View style={styles.statCell}>
-              <Text style={styles.statValue}>{record.total}<Text style={styles.statUnit}>경기</Text></Text>
-              <Text style={styles.statLabel}>직관</Text>
-            </View>
-            <View style={[styles.statCell, styles.statCellDivider]}>
-              <Text style={styles.statValue}>{record.rate}<Text style={styles.statUnit}>%</Text></Text>
-              <Text style={styles.statLabel}>{record.wins}승 {record.draws}무 {record.losses}패</Text>
-            </View>
-            <View style={[styles.statCell, styles.statCellDivider]}>
-              <Text style={styles.statValue}>{record.stadiums}<Text style={styles.statUnit}>곳</Text></Text>
-              <Text style={styles.statLabel}>다녀온 구장</Text>
-            </View>
-          </View>
         </View>
+
+        {character && !editMode && (
+          <CharacterCard character={character} colors={activeColors} isDark={isDark} onOpenCloset={() => setActiveSubScreen('closet')} />
+        )}
 
         {editMode && (
           <Text style={[styles.editHint, { color: activeColors.textMuted }]}>
@@ -377,12 +361,6 @@ const redesign = {
   headerIconBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
   titlePill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 5, marginTop: 8, backgroundColor: 'rgba(255,255,255,0.12)' },
   titlePillText: { color: '#F5B301', fontSize: 12, fontWeight: '800' },
-  statRow: { flexDirection: 'row', marginTop: 18, paddingTop: 14, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.14)' },
-  statCell: { flex: 1, alignItems: 'center', gap: 2 },
-  statCellDivider: { borderLeftWidth: 1, borderLeftColor: 'rgba(255,255,255,0.14)' },
-  statValue: { color: '#FFFFFF', fontSize: 22, fontWeight: '900', fontVariant: ['tabular-nums'] },
-  statUnit: { fontSize: 13, fontWeight: '700', color: '#C7D2E5' },
-  statLabel: { color: '#C7D2E5', fontSize: 11, fontWeight: '600' },
   tileEmojiWrap: { width: 44, height: 44, borderRadius: 14 },
   tile: { borderWidth: 1, borderRadius: 18, shadowOpacity: 0, elevation: 0, height: 78, marginBottom: 10 },
   tileBar: { height: 4, borderRadius: 2, marginTop: 8, overflow: 'hidden' },

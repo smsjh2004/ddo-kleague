@@ -30,6 +30,7 @@ import FadeInUp from '../components/ui/FadeInUp';
 import PressableScale from '../components/ui/PressableScale';
 import { Accent } from '../constants/theme';
 import { restyle } from '../utils/restyle';
+import StickerCardScreen from './StickerCardScreen';
 
 const { width, height } = Dimensions.get('window');
 
@@ -52,8 +53,10 @@ export default function DiaryListScreen({
   onEditLog,
   nickname = '',
   avatarUrl = '',
+  characterLook,
 }) {
   const [selectedLog, setSelectedLog] = useState(null);
+  const [decoLog, setDecoLog] = useState(null);
   const [filterVisible, setFilterVisible] = useState(false);
   const [menuVisible, setMenuVisible] = useState(false);
   const [photoIndex, setPhotoIndex] = useState(0);
@@ -829,9 +832,17 @@ export default function DiaryListScreen({
                               ))}
                             </View>
                           )}
+                          <View style={styles.postActionRight}>
+                          {characterLook ? (
+                            <TouchableOpacity onPress={() => setDecoLog(selectedLog)} hitSlop={8} accessibilityRole="button" accessibilityLabel="다꾸 카드 만들기" style={[styles.decoBtn, { borderColor: line }]}>
+                              <Ionicons name="sparkles-outline" size={15} color={activeColors.textBody} />
+                              <Text style={[styles.decoBtnText, { color: activeColors.textBody }]}>다꾸</Text>
+                            </TouchableOpacity>
+                          ) : null}
                           <TouchableOpacity onPress={openEdit} hitSlop={10} accessibilityRole="button" accessibilityLabel="일지 수정">
                             <Ionicons name="create-outline" size={22} color={activeColors.textBody} />
                           </TouchableOpacity>
+                          </View>
                         </View>
 
                         <View style={styles.postCaption}>
@@ -905,6 +916,14 @@ export default function DiaryListScreen({
       >
         <Ionicons name="add" size={32} color="#ffffff" />
       </TouchableOpacity>
+      <StickerCardScreen
+        visible={!!decoLog}
+        log={decoLog}
+        look={characterLook}
+        myTeam={myTeam}
+        theme={theme}
+        onClose={() => setDecoLog(null)}
+      />
     </View>
   );
 }
@@ -938,6 +957,9 @@ const redesign = {
   postBoard: { marginHorizontal: 16, borderWidth: 1, borderRadius: 18, paddingVertical: 24, paddingHorizontal: 12, gap: 14 },
   postBoardMeta: { fontSize: 13, fontWeight: '700', textAlign: 'center' },
   postActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 12, paddingBottom: 6 },
+  postActionRight: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  decoBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 30, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1 },
+  decoBtnText: { fontSize: 12.5, fontWeight: '800' },
   postDots: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 4, pointerEvents: 'none' },
   postDot: { width: 6, height: 6, borderRadius: 3 },
   postCaption: { paddingHorizontal: 16, gap: 6 },

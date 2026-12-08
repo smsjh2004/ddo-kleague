@@ -13,6 +13,7 @@ const KINDS = {
   upsertGoods: 'goods', deleteGoods: 'goods',
   logLinks: 'logLinks', // the goods worn at one match
   goodsLinks: 'goodsLinks', // the matches one goods item was worn to
+  upsertCharacter: 'character', // the whole closet, one row per user
 };
 
 const keyOf = (op) => `${KINDS[op.type]}:${op.id}`;
