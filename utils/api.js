@@ -1,7 +1,7 @@
 import { supabase } from './supabaseClient';
 export { supabase } from './supabaseClient';
 import { USE_DUMMY_DATA } from '../constants/devFlags';
-import { storeAll, toStored } from './photoRefs';
+import { storeAll, toStored, isRef } from './photoRefs';
 import { uploadPhoto, removeFolder, signPhotos } from './photos';
 
 async function safeCall(label, fn) {
@@ -50,10 +50,15 @@ export async function saveProfileForSession(userId, { nickname, myTeam, avatarUr
   return signPhotos(data);
 }
 
+// True once the profile row (and everything that cascades off it) is gone.
 export async function deleteProfileRemote(userId) {
-  return safeCall('회원탈퇴', () =>
-    supabase.from('profiles').delete().eq('id', userId)
-  );
+  if (USE_DUMMY_DATA || !supabase) return false;
+  const { data, error } = await supabase.from('profiles').delete().eq('id', userId).select('id');
+  if (error) {
+    console.warn('[api] 회원탈퇴 실패:', error.message);
+    return false;
+  }
+  return Array.isArray(data) && data.length > 0;
 }
 
 // Removes the auth.users row too, which the anon key can't touch - see
@@ -299,10 +304,13 @@ export async function ensureFriendCode(userId) {
 }
 
 export async function findProfileByFriendCode(code) {
-  return safeCall('친구코드 검색', () =>
+  const found = await safeCall('친구코드 검색', () =>
     // Strangers' profiles are not readable directly - only by exact code.
     supabase.rpc('find_profile_by_friend_code', { p_code: code }).maybeSingle()
   );
+  // A stranger's photo cannot be signed until a request links the two of
+  // you; show the placeholder instead of a broken image.
+  return found && isRef(found.avatar_url) ? { ...found, avatar_url: null } : found;
 }
 
 // Request/accept model - one directional row (requester -> addressee) with

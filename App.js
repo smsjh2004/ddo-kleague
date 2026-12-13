@@ -533,9 +533,14 @@ export default function App() {
     setIsLoading(true);
     try {
       if (session) {
-        await withTimeout(removeAllPhotos(session.user.id)).catch((e) => console.warn('[withdraw] 사진 삭제 실패:', e.message));
+        // The server function removes the photos and then the account. Only if
+        // it is unreachable does the app clean up itself, photos first (they
+        // need the session), and a failure stops here with the account intact.
         const purged = await withTimeout(deleteAccountRemote());
-        if (!purged) await withTimeout(deleteProfileRemote(session.user.id));
+        if (!purged) {
+          await withTimeout(removeAllPhotos(session.user.id));
+          if (!(await withTimeout(deleteProfileRemote(session.user.id)))) throw new Error('profile delete failed');
+        }
       }
       setShowTutorial(false);
       const userId = session?.user.id;

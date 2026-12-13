@@ -331,7 +331,26 @@ begin
     animal = coalesce(excluded.animal, c.animal),
     owned = array(select distinct unnest(c.owned || excluded.owned)),
     equipped = excluded.equipped,
-    marking = excluded.marking,
+    -- The worn marking follows the latest save; paid markings are a union
+    -- (newest first, at most 50), so a stale phone cannot drop one.
+    marking = jsonb_build_object(
+      'name', excluded.marking->>'name',
+      'number', excluded.marking->>'number',
+      'saved', (
+        select coalesce(jsonb_agg(e order by first_at), '[]'::jsonb)
+        from (
+          select e, min(ord) as first_at
+          from (
+            select e, ord from jsonb_array_elements(excluded.marking->'saved') with ordinality as a(e, ord)
+            union all
+            select e, ord + 1000 from jsonb_array_elements(coalesce(c.marking->'saved', '[]'::jsonb)) with ordinality as b(e, ord)
+          ) both_lists
+          group by e
+          order by first_at
+          limit 50
+        ) merged
+      )
+    ),
     -- Ad points never go down; the later day's count wins (same day: the larger).
     ad = jsonb_build_object(
       'points', greatest(coalesce((c.ad->>'points')::integer, 0), (excluded.ad->>'points')::integer),

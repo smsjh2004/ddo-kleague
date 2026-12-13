@@ -16,7 +16,8 @@ export async function keepLocalCopy(uri) {
   try {
     const dir = `${FileSystem.documentDirectory}photos/`;
     await FileSystem.makeDirectoryAsync(dir, { intermediates: true });
-    const target = dir + fileName(uri);
+    // A unique prefix: two picked files may share a name (IMG_0001.jpg).
+    const target = `${dir}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}_${fileName(uri)}`;
     await FileSystem.copyAsync({ from: uri, to: target });
     return target;
   } catch (e) {
@@ -66,17 +67,23 @@ export async function uploadPhoto(folder, uri) {
   return makeRef(path);
 }
 
+// Lists in pages of 100 (the storage maximum) so big folders empty fully.
 export async function removeFolder(folder) {
   const files = supabase.storage.from(PHOTO_BUCKET);
-  const { data, error } = await files.list(folder, { limit: 100 });
-  if (error) throw asWriteError(error);
-  const paths = (data || []).filter((entry) => entry.id).map((entry) => `${folder}/${entry.name}`);
-  if (paths.length > 0) {
-    const removed = await files.remove(paths);
+  const entries = [];
+  for (let offset = 0; ; offset += 100) {
+    const { data, error } = await files.list(folder, { limit: 100, offset });
+    if (error) throw asWriteError(error);
+    entries.push(...(data || []));
+    if (!data || data.length < 100) break;
+  }
+  const paths = entries.filter((entry) => entry.id).map((entry) => `${folder}/${entry.name}`);
+  for (let i = 0; i < paths.length; i += 100) {
+    const removed = await files.remove(paths.slice(i, i + 100));
     if (removed.error) throw asWriteError(removed.error);
   }
   // Entries without an id are subfolders.
-  for (const entry of (data || []).filter((item) => !item.id)) await removeFolder(`${folder}/${entry.name}`);
+  for (const entry of entries.filter((item) => !item.id)) await removeFolder(`${folder}/${entry.name}`);
 }
 
 // A new signed URL is a new image to the image cache, so the same photo would
