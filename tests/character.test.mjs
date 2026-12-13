@@ -347,3 +347,36 @@ test('the animal already in use before prices stays unlocked', async () => {
   assert.equal(cp.animalStatus(c, 'leopard', 0, '울산 HD FC'), 'owned');
   assert.equal(cp.normalizeCloset({ animal: null }).owned.some((x) => x.startsWith('animal_')), false);
 });
+
+test('purchases made offline on two phones are both charged after a merge', async () => {
+  const cp = await import('../utils/characterPoints.js');
+  const team = '울산 HD FC';
+  const catalog = cp.closetCatalog(['#1E4E9C', '#F6C343']);
+  const jersey = catalog.find((i) => i.id === 'jersey_third');
+  // Both phones start from the same synced copy with 200P already spent.
+  const start = cp.closetFromRow({ user_id: 'u', animal: 'tiger', owned: ['jersey_home', 'hat_team'], equipped: {}, spent: 200, updated_at: new Date(1).toISOString() });
+  assert.deepEqual(start.purchases, { [cp.BEFORE_KEY]: 200 });
+  const a = cp.buyAnimal(start, 'bear', 5000, team).closet;
+  const b = cp.buyItem(start, jersey, 5000, 1).closet;
+  assert.equal(a.spent, 200 + cp.ANIMAL_PRICE);
+  assert.equal(b.spent, 200 + jersey.price);
+  const m = cp.mergeCloset(a, b);
+  assert.equal(m.spent, 200 + cp.ANIMAL_PRICE + jersey.price);
+  assert.equal(cp.mergeCloset(b, a).spent, m.spent);
+  // Merging again changes nothing (no double charge).
+  assert.equal(cp.mergeCloset(m, a).spent, m.spent);
+  assert.ok(cp.sameCloset(cp.mergeCloset(m, b), m));
+  // A new marking is a ledger entry too; wearing it again is free.
+  const r = cp.registerMarking({ ...m, savedMarkings: [{ name: 'X', number: '1' }] }, { name: '이동경', number: '10' }, 5000);
+  assert.equal(r.closet.purchases[cp.markingKey({ name: '이동경', number: '10' })], cp.MARKING.price);
+  assert.equal(r.closet.spent, m.spent + cp.MARKING.price);
+});
+
+test('the purchase ledger survives storage and rejects junk', async () => {
+  const cp = await import('../utils/characterPoints.js');
+  const c = cp.normalizeCloset({ spent: 100, purchases: { _before: 100, hat_team: 200, bad: -5, x: 'a' } });
+  assert.deepEqual(c.purchases, { _before: 100, hat_team: 200 });
+  assert.equal(c.spent, 300);
+  assert.deepEqual(cp.normalizeCloset(null).purchases, {});
+  assert.equal(cp.normalizeCloset({}).spent, 0);
+});

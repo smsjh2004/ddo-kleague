@@ -192,6 +192,7 @@ async function saveCharacter(c) {
     // The saved markings ride along inside the marking json.
     p_marking: { ...(c.marking || { name: '', number: '' }), saved: c.savedMarkings || [] },
     p_ad: c.ad || { points: 0, watched: 0, day: '', count: 0 },
+    p_purchases: c.purchases || {},
     p_spent: c.spent,
     p_points: c.points,
     p_level: c.level,

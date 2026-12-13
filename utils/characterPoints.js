@@ -99,7 +99,7 @@ export function buyAnimal(closet, key, balance, myTeam) {
   return {
     ok: true,
     status: 'bought',
-    closet: { ...closet, animal: key, owned: [...closet.owned, animalItemId(key)], spent: (closet.spent || 0) + ANIMAL_PRICE, updatedAt: Date.now() },
+    closet: { ...closet, ...addPurchase(closet, animalItemId(key), ANIMAL_PRICE), animal: key, owned: [...closet.owned, animalItemId(key)], updatedAt: Date.now() },
   };
 }
 
@@ -245,15 +245,47 @@ export function cleanAd(ad) {
   return { points, watched, day, count };
 }
 
-export const EMPTY_CLOSET = { animal: null, owned: ['jersey_home'], equipped: { jersey: 'jersey_home', scarf: null, hat: null, cheer: null, bg: null }, marking: EMPTY_MARKING, savedMarkings: [], ad: EMPTY_AD, spent: 0, updatedAt: 0 };
+// Every purchase is written down as { key: price }: an item or animal id, or
+// "marking:<name>|<number>". Each thing can only be bought once, so two phones
+// that bought different things offline merge by union and the points spent
+// are the sum. Points spent before this ledger existed sit under BEFORE_KEY.
+export const BEFORE_KEY = '_before';
+const MAX_PRICE = 100000;
+export function cleanPurchases(p) {
+  const out = {};
+  if (!p || typeof p !== 'object' || Array.isArray(p)) return out;
+  Object.entries(p).forEach(([key, price]) => {
+    if (key.length > 0 && key.length <= 40 && Number.isFinite(price) && price > 0) out[key] = Math.min(MAX_PRICE, Math.floor(price));
+  });
+  return out;
+}
+export const sumPurchases = (p) => Object.values(p || {}).reduce((acc, v) => acc + v, 0);
+export function mergePurchases(a, b) {
+  const out = { ...cleanPurchases(a) };
+  Object.entries(cleanPurchases(b)).forEach(([key, price]) => { out[key] = Math.max(out[key] || 0, price); });
+  return out;
+}
+export const markingKey = (m) => `marking:${m.name}|${m.number}`;
+// The fields a purchase changes: the ledger and the total spent.
+function addPurchase(closet, key, price) {
+  const purchases = { ...cleanPurchases(closet.purchases) };
+  if (price > 0) purchases[key] = Math.max(purchases[key] || 0, price);
+  return { purchases, spent: Math.max((closet.spent || 0) + price, sumPurchases(purchases)) };
+}
+
+export const EMPTY_CLOSET = { animal: null, owned: ['jersey_home'], equipped: { jersey: 'jersey_home', scarf: null, hat: null, cheer: null, bg: null }, marking: EMPTY_MARKING, savedMarkings: [], ad: EMPTY_AD, purchases: {}, spent: 0, updatedAt: 0 };
 
 export function normalizeCloset(saved) {
-  if (!saved || typeof saved !== 'object') return { ...EMPTY_CLOSET, equipped: { ...EMPTY_CLOSET.equipped }, marking: { ...EMPTY_MARKING }, savedMarkings: [], ad: { ...EMPTY_AD } };
+  if (!saved || typeof saved !== 'object') return { ...EMPTY_CLOSET, equipped: { ...EMPTY_CLOSET.equipped }, marking: { ...EMPTY_MARKING }, savedMarkings: [], ad: { ...EMPTY_AD }, purchases: {} };
   const owned = Array.isArray(saved.owned) ? saved.owned.filter((x) => typeof x === 'string') : [];
   if (!owned.includes('jersey_home')) owned.unshift('jersey_home');
   const animal = typeof saved.animal === 'string' ? saved.animal : null;
   // Animals were all free before they had a price: the one in use stays theirs.
   if (animal && !owned.includes(`animal_${animal}`)) owned.push(`animal_${animal}`);
+  const spent = Number.isFinite(saved.spent) && saved.spent > 0 ? saved.spent : 0;
+  // A copy from before the ledger: what it had spent becomes one entry.
+  let purchases = cleanPurchases(saved.purchases);
+  if (Object.keys(purchases).length === 0 && spent > 0) purchases = { [BEFORE_KEY]: spent };
   return {
     animal,
     owned,
@@ -261,7 +293,8 @@ export function normalizeCloset(saved) {
     marking: cleanMarking(saved.marking),
     savedMarkings: cleanSavedMarkings(saved.savedMarkings, saved.marking),
     ad: cleanAd(saved.ad),
-    spent: Number.isFinite(saved.spent) && saved.spent > 0 ? saved.spent : 0,
+    purchases,
+    spent: Math.max(spent, sumPurchases(purchases)),
     updatedAt: Number.isFinite(saved.updatedAt) && saved.updatedAt > 0 ? saved.updatedAt : 0,
   };
 }
@@ -276,19 +309,22 @@ export function closetFromRow(row) {
     marking: row.marking,
     savedMarkings: row.marking?.saved,
     ad: row.ad,
+    purchases: row.purchases,
     spent: row.spent,
     updatedAt: Date.parse(row.updated_at) || 0,
   });
 }
 
 // Two copies of the closet (this phone, the server) become one: nothing
-// bought is lost and spent points never shrink; the newer copy decides what is
+// bought is lost and the points spent are the sum of both purchase ledgers
+// (each purchase counted once); the newer copy decides what is
 // worn and which animal is chosen.
 export function mergeCloset(a, b) {
   if (!b) return a;
   if (!a) return b;
   const newer = (b.updatedAt || 0) > (a.updatedAt || 0) ? b : a;
   const owned = [...new Set([...a.owned, ...b.owned])];
+  const purchases = mergePurchases(a.purchases, b.purchases);
   const equipped = { ...newer.equipped };
   Object.keys(equipped).forEach((slot) => {
     if (equipped[slot] && !owned.includes(equipped[slot])) equipped[slot] = slot === 'jersey' ? 'jersey_home' : null;
@@ -300,7 +336,8 @@ export function mergeCloset(a, b) {
     marking: cleanMarking(newer.marking),
     savedMarkings: cleanSavedMarkings([...(newer.savedMarkings || []), ...((newer === a ? b : a).savedMarkings || [])], newer.marking),
     ad: mergeAd(a.ad, b.ad),
-    spent: Math.max(a.spent || 0, b.spent || 0),
+    purchases,
+    spent: Math.max(a.spent || 0, b.spent || 0, sumPurchases(purchases)),
     updatedAt: Math.max(a.updatedAt || 0, b.updatedAt || 0),
   };
 }
@@ -317,7 +354,7 @@ export function mergeAd(a, b) {
 // True when both copies would save the same row.
 export function sameCloset(a, b) {
   if (!a || !b) return false;
-  const key = (c) => JSON.stringify([c.animal || null, [...c.owned].sort(), { ...EMPTY_CLOSET.equipped, ...c.equipped }, cleanMarking(c.marking), cleanSavedMarkings(c.savedMarkings), cleanAd(c.ad), c.spent]);
+  const key = (c) => JSON.stringify([c.animal || null, [...c.owned].sort(), { ...EMPTY_CLOSET.equipped, ...c.equipped }, cleanMarking(c.marking), cleanSavedMarkings(c.savedMarkings), cleanAd(c.ad), cleanPurchases(c.purchases), c.spent]);
   return key(a) === key(b);
 }
 
@@ -342,9 +379,9 @@ export function buyItem(closet, item, balance, level) {
     status: 'equipped',
     closet: {
       ...closet,
+      ...addPurchase(closet, item.id, item.price),
       owned: [...closet.owned, item.id],
       equipped: { ...closet.equipped, [item.slot]: item.id },
-      spent: closet.spent + item.price,
       updatedAt: Date.now(),
     },
   };
@@ -374,7 +411,7 @@ export function registerMarking(closet, marking, balance) {
   return {
     ok: true,
     paid: price,
-    closet: { ...closet, marking: m, savedMarkings: cleanSavedMarkings([m, ...rest]), spent: (closet.spent || 0) + price, updatedAt: Date.now() },
+    closet: { ...closet, ...addPurchase(closet, markingKey(m), price), marking: m, savedMarkings: cleanSavedMarkings([m, ...rest]), updatedAt: Date.now() },
   };
 }
 

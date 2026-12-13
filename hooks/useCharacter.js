@@ -62,7 +62,7 @@ export default function useCharacter({ userId, logs, myTeam, goods, goodsLogLink
   const push = () => {
     const c = closetRef.current;
     const snapshot = { ...c, ...statsRef.current };
-    const sig = JSON.stringify([c.animal, [...c.owned].sort(), c.equipped, c.marking, c.savedMarkings, c.ad, c.spent, snapshot.points, snapshot.level]);
+    const sig = JSON.stringify([c.animal, [...c.owned].sort(), c.equipped, c.marking, c.savedMarkings, c.ad, c.purchases, c.spent, snapshot.points, snapshot.level]);
     if (sig === lastSent.current) return;
     lastSent.current = sig;
     sendRef.current?.({ type: 'upsertCharacter', id: 'me', item: snapshot });

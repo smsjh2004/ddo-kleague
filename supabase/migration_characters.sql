@@ -5,8 +5,9 @@
 -- points spent) plus a snapshot of earned points and level for friends.
 --
 -- Rows are written only through save_character(), which merges with what is
--- already stored: owned items are a union and spent points never go down, so
--- two phones (or an old offline copy) cannot erase a purchase or refund points.
+-- already stored: owned items and the purchase ledger are unions and spent
+-- points never go down, so two phones (or an old offline copy) cannot erase a
+-- purchase, refund points, or have one phone's purchase charged only once.
 --
 -- Safe to run twice. A second run only replaces save_character(): table and
 -- policy changes are skipped when already in place, because ALTER TABLE and
@@ -60,6 +61,7 @@ $policy$;
 -- Earlier drafts had fewer parameters.
 drop function if exists save_character(text, text[], jsonb, integer, integer, integer);
 drop function if exists save_character(text, text[], jsonb, jsonb, integer, integer, integer);
+drop function if exists save_character(text, text[], jsonb, jsonb, jsonb, integer, integer, integer);
 
 -- Rewarded-ad points: running total and ads watched, plus the day and count for the daily limit (5).
 do $columns$
@@ -72,6 +74,11 @@ begin
                  where table_schema = 'public' and table_name = 'characters' and column_name = 'ad') then
     alter table characters add column ad jsonb not null default '{"points": 0, "day": "", "count": 0}';
   end if;
+  -- Purchase ledger { key: price } (see characterPoints.js).
+  if not exists (select 1 from information_schema.columns
+                 where table_schema = 'public' and table_name = 'characters' and column_name = 'purchases') then
+    alter table characters add column purchases jsonb not null default '{}';
+  end if;
 end
 $columns$;
 
@@ -83,7 +90,9 @@ create or replace function save_character(
   p_ad jsonb,
   p_spent integer,
   p_points integer,
-  p_level integer
+  p_level integer,
+  -- Purchase ledger { key: price }; older app builds leave it out.
+  p_purchases jsonb default '{}'::jsonb
 )
 returns characters
 language plpgsql security definer set search_path = public
@@ -92,6 +101,8 @@ declare
   result characters;
   v_saved jsonb;
   v_ad jsonb;
+  v_purchases jsonb;
+  v_purchased integer;
   v_day text;
 begin
   if auth.uid() is null then
@@ -116,7 +127,20 @@ begin
     'count', case when v_day <> '' and coalesce(p_ad->>'count', '') ~ '^\d{1,3}$' then least((p_ad->>'count')::integer, 5) else 0 end
   );
 
-  insert into characters as c (user_id, animal, owned, equipped, marking, ad, spent, points, level, updated_at)
+  -- Purchase ledger: keys up to 40 chars, whole prices 1..100000, at most 500.
+  select coalesce(jsonb_object_agg(key, least(floor((value #>> '{}')::numeric), 100000)::integer), '{}'::jsonb)
+    into v_purchases
+    from (
+      select key, value
+        from jsonb_each(case when jsonb_typeof(p_purchases) = 'object' then p_purchases else '{}'::jsonb end)
+       where length(key) between 1 and 40
+         and jsonb_typeof(value) = 'number'
+         and (value #>> '{}')::numeric >= 1
+       limit 500
+    ) t;
+  select coalesce(sum((value #>> '{}')::integer), 0) into v_purchased from jsonb_each(v_purchases);
+
+  insert into characters as c (user_id, animal, owned, equipped, marking, ad, purchases, spent, points, level, updated_at)
   values (
     auth.uid(),
     p_animal,
@@ -128,7 +152,8 @@ begin
       'saved', v_saved
     ),
     v_ad,
-    greatest(coalesce(p_spent, 0), 0),
+    v_purchases,
+    greatest(coalesce(p_spent, 0), 0, v_purchased),
     greatest(coalesce(p_points, 0), 0),
     least(greatest(coalesce(p_level, 1), 1), 99),
     now()
@@ -168,7 +193,27 @@ begin
         else coalesce((c.ad->>'count')::integer, 0)
       end
     ),
-    spent = greatest(c.spent, excluded.spent),
+    -- Each purchase is kept once (union by key), and points spent are at
+    -- least the sum of the merged ledger: two phones that bought different
+    -- things offline are both charged.
+    purchases = (select coalesce(jsonb_object_agg(key, price), '{}'::jsonb) from (
+          select key, max((value #>> '{}')::integer) as price
+          from (
+            select key, value from jsonb_each(c.purchases)
+            union all
+            select key, value from jsonb_each(excluded.purchases)
+          ) both_ledgers
+          group by key
+        ) merged),
+    spent = greatest(c.spent, excluded.spent, (select coalesce(sum(price), 0) from (
+          select key, max((value #>> '{}')::integer) as price
+          from (
+            select key, value from jsonb_each(c.purchases)
+            union all
+            select key, value from jsonb_each(excluded.purchases)
+          ) both_ledgers
+          group by key
+        ) merged)),
     points = excluded.points,
     level = excluded.level,
     updated_at = now()
@@ -176,5 +221,5 @@ begin
   return result;
 end;
 $$;
-revoke all on function save_character(text, text[], jsonb, jsonb, jsonb, integer, integer, integer) from public, anon;
-grant execute on function save_character(text, text[], jsonb, jsonb, jsonb, integer, integer, integer) to authenticated;
+revoke all on function save_character(text, text[], jsonb, jsonb, jsonb, integer, integer, integer, jsonb) from public, anon;
+grant execute on function save_character(text, text[], jsonb, jsonb, jsonb, integer, integer, integer, jsonb) to authenticated;
