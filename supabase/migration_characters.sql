@@ -8,7 +8,13 @@
 -- already stored: owned items are a union and spent points never go down, so
 -- two phones (or an old offline copy) cannot erase a purchase or refund points.
 --
--- Safe to run twice.
+-- Safe to run twice. A second run only replaces save_character(): table and
+-- policy changes are skipped when already in place, because ALTER TABLE and
+-- CREATE POLICY lock the whole table even when they end up changing nothing,
+-- and a busy table then makes the SQL editor time out. If a lock is still
+-- needed and something holds it, lock_timeout fails fast instead of hanging.
+
+set lock_timeout = '5s';
 
 create table if not exists characters (
   user_id uuid primary key references profiles(id) on delete cascade,
@@ -22,19 +28,32 @@ create table if not exists characters (
   updated_at timestamptz not null default now()
 );
 
-alter table characters enable row level security;
+do $rls$
+begin
+  if not (select relrowsecurity from pg_class where oid = 'public.characters'::regclass) then
+    alter table characters enable row level security;
+  end if;
+end
+$rls$;
 
 -- Reads: yourself and accepted friends (friend profiles show the character).
-drop policy if exists "owner and friends read character" on characters;
-create policy "owner and friends read character" on characters
-  for select using (
-    auth.uid() = user_id or exists (
-      select 1 from friendships f
-      where f.status = 'accepted'
-        and ((f.requester_id = auth.uid() and f.addressee_id = characters.user_id)
-          or (f.addressee_id = auth.uid() and f.requester_id = characters.user_id))
-    )
-  );
+do $policy$
+begin
+  if not exists (select 1 from pg_policies
+                 where schemaname = 'public' and tablename = 'characters'
+                   and policyname = 'owner and friends read character') then
+    create policy "owner and friends read character" on characters
+      for select using (
+        auth.uid() = user_id or exists (
+          select 1 from friendships f
+          where f.status = 'accepted'
+            and ((f.requester_id = auth.uid() and f.addressee_id = characters.user_id)
+              or (f.addressee_id = auth.uid() and f.requester_id = characters.user_id))
+        )
+      );
+  end if;
+end
+$policy$;
 -- No insert/update/delete policy: writes go through save_character only.
 -- The row is removed with the profile (on delete cascade).
 
@@ -42,9 +61,19 @@ create policy "owner and friends read character" on characters
 drop function if exists save_character(text, text[], jsonb, integer, integer, integer);
 drop function if exists save_character(text, text[], jsonb, jsonb, integer, integer, integer);
 
-alter table characters add column if not exists marking jsonb not null default '{"name": "", "number": ""}';
 -- Rewarded-ad points: running total and ads watched, plus the day and count for the daily limit (5).
-alter table characters add column if not exists ad jsonb not null default '{"points": 0, "day": "", "count": 0}';
+do $columns$
+begin
+  if not exists (select 1 from information_schema.columns
+                 where table_schema = 'public' and table_name = 'characters' and column_name = 'marking') then
+    alter table characters add column marking jsonb not null default '{"name": "", "number": ""}';
+  end if;
+  if not exists (select 1 from information_schema.columns
+                 where table_schema = 'public' and table_name = 'characters' and column_name = 'ad') then
+    alter table characters add column ad jsonb not null default '{"points": 0, "day": "", "count": 0}';
+  end if;
+end
+$columns$;
 
 create or replace function save_character(
   p_animal text,
