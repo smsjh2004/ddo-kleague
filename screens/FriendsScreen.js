@@ -9,7 +9,6 @@ import {
   StyleSheet,
   ActivityIndicator,
   Share,
-  Linking,
   Platform,
 } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
@@ -245,11 +244,13 @@ export default function FriendsScreen({
       showAlert('로그인 필요', '친구 기능은 로그인 후 이용할 수 있어요.');
       return;
     }
+    // Messengers only make https addresses tappable, so this goes through a web
+    // page that opens kleaguediary://friend/CODE (docs/friend.html).
     const link = Platform.OS === 'web' && typeof window !== 'undefined'
       ? `${window.location.origin}?friend=${myCode}`
-      : Linking.createURL(`friend/${myCode}`);
+      : `https://smsjh2004.github.io/ddo-kleague/friend.html?friend=${myCode}`;
     try {
-      await Share.share({ message: `또직관에서 친구 추가하기!\n${link}` });
+      await Share.share({ message: `또직관에서 친구 추가하기!\n친구코드: ${myCode}\n${link}` });
     } catch (e) {
       showAlert('공유하기 실패', '잠시 후 다시 시도해주세요.');
     }
