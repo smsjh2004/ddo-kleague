@@ -3,11 +3,12 @@
 // last step (or 건너뛰기) is pressed the screen is remembered and never shown
 // again on this phone.
 import React, { useEffect, useRef, useState } from 'react';
-import { Modal, View, Text, TouchableOpacity, StyleSheet, useWindowDimensions } from 'react-native';
+import { Animated, Easing, Modal, PixelRatio, Platform, View, Text, TouchableOpacity, StyleSheet, useWindowDimensions } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Colors } from '../constants/Colors';
 import { storage } from '../utils/storage';
 import { COACH_SEEN_KEY, holeFor, bubbleFor, hasSeen, markSeen } from '../utils/coachMarks';
+import { useReduceMotion } from '../utils/motion';
 
 const DIM = 'rgba(8, 14, 28, 0.72)';
 const RADIUS = 14;
@@ -20,7 +21,26 @@ function dimPath(w, h, hole) {
   const r = Math.min(RADIUS, width / 2, height / 2);
   return outer + `M${x + r} ${y}H${x + width - r}A${r} ${r} 0 0 1 ${x + width} ${y + r}V${y + height - r}A${r} ${r} 0 0 1 ${x + width - r} ${y + height}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + height - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`;
 }
+// Whole device pixels, so the patch over the hole meets the dim without a seam.
+function snap(hole) {
+  if (!hole) return hole;
+  const px = PixelRatio.roundToNearestPixel;
+  const x = px(hole.x);
+  const y = px(hole.y);
+  return { x, y, width: px(hole.x + hole.width) - x, height: px(hole.y + hole.height) - y };
+}
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function fade(value, toValue, duration) {
+  return new Promise((resolve) => {
+    Animated.timing(value, {
+      toValue,
+      duration,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: Platform.OS !== 'web',
+    }).start(() => resolve());
+  });
+}
 
 function measure(ref) {
   return new Promise((resolve) => {
@@ -28,6 +48,20 @@ function measure(ref) {
     if (!node?.measureInWindow) return resolve(null);
     node.measureInWindow((x, y, width, height) => resolve({ x, y, width, height }));
   });
+}
+
+// Wait until the target stops moving, so a step that needs no scrolling does
+// not pause for a whole scroll animation.
+async function settle(target) {
+  await wait(80);
+  let last = await measure(target);
+  for (let i = 0; i < 10; i += 1) {
+    await wait(50);
+    const now = await measure(target);
+    if (!now || (last && Math.abs(now.y - last.y) < 1 && Math.abs(now.height - last.height) < 1)) return now;
+    last = now;
+  }
+  return last;
 }
 
 // Scroll the target into view (near the top of the list) before lighting it up.
@@ -44,7 +78,6 @@ async function reveal(step) {
       () => resolve(),
     );
   });
-  await wait(380);
 }
 
 export default function CoachMarks({ id, steps, theme = 'light', active = true, delay = 700, onFinish }) {
@@ -54,26 +87,51 @@ export default function CoachMarks({ id, steps, theme = 'light', active = true, 
   const [index, setIndex] = useState(-1);
   const [hole, setHole] = useState(null);
   const [bubbleH, setBubbleH] = useState(0);
+  const reduce = useReduceMotion();
   const seenRef = useRef(null);
+  // Opacity of the whole guide, of the patch that closes the hole, and of the
+  // bubble with its ring. Only these move between steps: the hole and the
+  // bubble change place while they cannot be seen.
+  const root = useRef(new Animated.Value(0)).current;
+  const cover = useRef(new Animated.Value(1)).current;
+  const bubbleIn = useRef(new Animated.Value(0)).current;
+  // Taps during a step change are ignored, and closing cancels the change.
+  const busy = useRef(false);
+  const closed = useRef(false);
   const alive = useRef(true);
   const stepsRef = useRef(steps);
   stepsRef.current = steps;
 
   useEffect(() => () => { alive.current = false; }, []);
 
+  const ms = (duration) => (reduce ? 0 : duration);
+
   const show = async (i) => {
     const step = stepsRef.current[i];
-    if (!step) return;
+    if (!step || busy.current) return;
+    busy.current = true;
+    const stop = () => !alive.current || closed.current;
+    if (i > 0) await Promise.all([fade(bubbleIn, 0, ms(130)), fade(cover, 1, ms(130))]);
+    if (stop()) return;
     // A step may change the screen first (switch month, show a sample entry).
     if (step.before && (await step.before())) await wait(300);
-    if (!alive.current) return;
+    if (stop()) return;
     await reveal(step);
-    const rect = await measure(step.target);
-    if (!alive.current) return;
-    setHole(holeFor(rect, screen));
+    const rect = await settle(step.target);
+    if (stop()) return;
+    setHole(snap(holeFor(rect, screen)));
     setBubbleH(0);
     setIndex(i);
   };
+
+  // The bubble's height decides where it goes, so it opens only once measured.
+  useEffect(() => {
+    if (index < 0 || !bubbleH || !busy.current || closed.current) return;
+    fade(root, 1, ms(200));
+    fade(cover, 0, ms(220));
+    fade(bubbleIn, 1, ms(220));
+    busy.current = false;
+  }, [index, bubbleH]);
 
   useEffect(() => {
     if (!active || index >= 0) return undefined;
@@ -89,15 +147,24 @@ export default function CoachMarks({ id, steps, theme = 'light', active = true, 
   }, [active, id]);
 
   const finish = () => {
-    setIndex(-1);
-    setHole(null);
+    if (closed.current) return;
+    closed.current = true;
     const next = markSeen(seenRef.current, id);
     seenRef.current = next;
     void storage.setItem(COACH_SEEN_KEY, next);
+    // The screen goes back to normal under the dim, then the dim lifts.
     onFinish?.();
+    fade(cover, 1, ms(120));
+    fade(bubbleIn, 0, ms(120));
+    fade(root, 0, ms(260)).then(() => {
+      if (!alive.current) return;
+      setIndex(-1);
+      setHole(null);
+    });
   };
 
   const next = () => {
+    if (busy.current || closed.current) return;
     if (index + 1 >= stepsRef.current.length) finish();
     else show(index + 1);
   };
@@ -110,17 +177,23 @@ export default function CoachMarks({ id, steps, theme = 'light', active = true, 
   const accent = isDark ? '#FF6B5E' : '#F26522';
 
   return (
-    <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={finish}>
-      <View style={StyleSheet.absoluteFill}>
+    <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={finish}>
+      <Animated.View style={[StyleSheet.absoluteFill, { opacity: root }]}>
         <TouchableOpacity activeOpacity={1} onPress={next} style={StyleSheet.absoluteFill} accessible={false} />
         <Svg pointerEvents="none" width={screen.width} height={screen.height} style={StyleSheet.absoluteFill}>
           <Path d={dimPath(screen.width, screen.height, hole)} fill={DIM} fillRule="evenodd" />
         </Svg>
-        {hole ? <View pointerEvents="none" style={[styles.ring, { left: hole.x - 3, top: hole.y - 3, width: hole.width + 6, height: hole.height + 6, borderColor: accent }]} /> : null}
+        {hole ? (
+          <>
+            <Animated.View pointerEvents="none" style={[styles.cover, { left: hole.x, top: hole.y, width: hole.width, height: hole.height, opacity: cover }]} />
+            <Animated.View pointerEvents="none" style={[styles.ring, { left: hole.x - 3, top: hole.y - 3, width: hole.width + 6, height: hole.height + 6, borderColor: accent, opacity: bubbleIn }]} />
+          </>
+        ) : null}
 
-        <View
+        <Animated.View
+          key={index}
           onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); if (Math.abs(h - bubbleH) > 2) setBubbleH(h); }}
-          style={[styles.bubble, { left: bubble.left, top: bubble.top, width: bubble.width, backgroundColor: colors.bgCard, borderColor: ink }]}
+          style={[styles.bubble, { left: bubble.left, top: bubble.top, width: bubble.width, backgroundColor: colors.bgCard, borderColor: ink, opacity: bubbleIn, transform: [{ translateY: bubbleIn.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }]}
           accessibilityViewIsModal
           accessibilityLiveRegion="polite"
         >
@@ -151,13 +224,14 @@ export default function CoachMarks({ id, steps, theme = 'light', active = true, 
               <Text style={[styles.nextText, { color: isDark ? '#0B1F45' : '#FFFFFF' }]}>{index + 1 >= total ? '시작하기' : '다음'}</Text>
             </TouchableOpacity>
           </View>
-        </View>
-      </View>
+        </Animated.View>
+      </Animated.View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
+  cover: { position: 'absolute', backgroundColor: DIM, borderRadius: RADIUS },
   ring: { position: 'absolute', borderWidth: 3, borderRadius: RADIUS + 3 },
   bubble: { position: 'absolute', borderWidth: 2, borderRadius: 18, paddingHorizontal: 18, paddingTop: 14, paddingBottom: 14 },
   arrow: {
