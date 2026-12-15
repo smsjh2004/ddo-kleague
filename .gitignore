@@ -17,3 +17,6 @@ npm-debug.*
 *.log
 .DS_Store
 supabase/.temp/
+
+# Claude Code permissions on this machine; commands in it can contain keys
+.claude/settings.local.json
