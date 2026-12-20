@@ -94,9 +94,10 @@ begin
 
   -- Points and level are worked out on the phone, so the server only stops
   -- values no real use could reach. Ads: at most 5 a day since the account
-  -- was made, at most 100 points each (AD_REWARD, AD_DAILY_LIMIT).
+  -- was made, at most 100 points each (AD_REWARD, AD_DAILY_LIMIT). The sign-up
+  -- date comes from auth.users: profiles.created_at is the owner's to edit.
   select ad into v_old_ad from characters where user_id = auth.uid();
-  select greatest(current_date - p.created_at::date + 1, 1) into v_days from profiles p where p.id = auth.uid();
+  select greatest(current_date - p.created_at::date + 1, 1) into v_days from auth.users p where p.id = auth.uid();
   v_watched := least(
     greatest((v_ad->>'watched')::integer, coalesce((v_old_ad->>'watched')::integer, 0)),
     5 * coalesce(v_days, 1));

@@ -418,3 +418,59 @@ export async function removeFriend(userId, otherId) {
     return supabase.from('friendships').delete().eq('requester_id', otherId).eq('addressee_id', userId);
   });
 }
+
+// Report and block (supabase/migration_report_block.sql). These return
+// { ok, code } instead of data, because both RPCs return nothing on success:
+// a null from safeCall could not tell success from failure.
+async function actionCall(label, fn) {
+  if (USE_DUMMY_DATA || !supabase) return { ok: false, code: 'offline' };
+  try {
+    const { error } = await fn();
+    if (!error) return { ok: true };
+    console.warn(`[api] ${label} 실패:`, error.message);
+    if (/PGRST202|42883/.test(error.code || '')) return { ok: false, code: 'not_ready' };
+    if (error.code === '54000') return { ok: false, code: 'too_many' };
+    return { ok: false, code: error.code || 'error' };
+  } catch (err) {
+    console.warn(`[api] ${label} 오류:`, err.message);
+    return { ok: false, code: 'network' };
+  }
+}
+
+export const REPORT_REASONS = [
+  { key: 'spam', label: '스팸·광고' },
+  { key: 'abuse', label: '욕설·비하·괴롭힘' },
+  { key: 'sexual', label: '음란하거나 폭력적인 내용' },
+  { key: 'privacy', label: '개인정보 노출' },
+  { key: 'other', label: '기타' },
+];
+
+// logId: a diary entry of theirs, or null to report the user.
+export function reportUser(targetId, logId, reason, detail) {
+  return actionCall('신고', () => supabase.rpc('report_user', {
+    p_target: targetId,
+    p_log_id: logId || null,
+    p_reason: reason,
+    p_detail: (detail || '').slice(0, 500),
+  }));
+}
+
+// Also ends any friendship or request with them (server side, one step).
+export function blockUser(targetId) {
+  return actionCall('차단', () => supabase.rpc('block_user', { p_target: targetId }));
+}
+
+export function unblockUser(userId, targetId) {
+  return actionCall('차단 해제', () =>
+    supabase.from('blocks').delete().eq('blocker_id', userId).eq('blocked_id', targetId));
+}
+
+// [{ blocked_id, blocked_nickname, created_at }], or null when the read failed.
+export async function listBlocks(userId) {
+  return safeCall('차단 목록 조회', () =>
+    supabase.from('blocks')
+      .select('blocked_id, blocked_nickname, created_at')
+      .eq('blocker_id', userId)
+      .order('created_at', { ascending: false })
+  );
+}

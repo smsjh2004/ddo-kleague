@@ -7,6 +7,7 @@ import { listFriendDiaryLogs } from '../utils/api';
 import { getAchievementTitle, getAchievements, calculateOutcome } from '../utils/achievements';
 import TeamBadge from '../components/TeamBadge';
 import FriendLogDetailScreen from './FriendLogDetailScreen';
+import SafetySheet from '../components/SafetySheet';
 import { Ionicons } from '@expo/vector-icons';
 
 const OUTCOME_COLORS = { 승: '#10B981', 무: '#64748B', 패: '#EE3224' };
@@ -32,12 +33,13 @@ function toCamelLog(row) {
   };
 }
 
-export default function FriendProfileScreen({ theme = 'light', friend, onBack, myLogs = [], myTeam }) {
+export default function FriendProfileScreen({ theme = 'light', friend, onBack, onBlocked, myLogs = [], myTeam }) {
   const activeColors = Colors[theme];
   const isDark = theme === 'dark';
 
   const [logs, setLogs] = useState(null); // null while loading
   const [viewingLog, setViewingLog] = useState(null);
+  const [safetyOpen, setSafetyOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -74,6 +76,7 @@ export default function FriendProfileScreen({ theme = 'light', friend, onBack, m
         log={viewingLog}
         author={friend}
         onBack={() => setViewingLog(null)}
+        onBlocked={onBlocked}
       />
     );
   }
@@ -87,8 +90,17 @@ export default function FriendProfileScreen({ theme = 'light', friend, onBack, m
         <Text style={[styles.headerTitle, { color: isDark ? '#ffffff' : activeColors.brandNavy }]} numberOfLines={1}>
           {friend.nickname}님의 프로필
         </Text>
-        <View style={styles.headerBtn} />
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="신고 또는 차단" onPress={() => setSafetyOpen(true)} style={styles.headerBtn} activeOpacity={0.7}>
+          <Ionicons name="ellipsis-vertical" size={20} color={activeColors.textBody} />
+        </TouchableOpacity>
       </View>
+      <SafetySheet
+        visible={safetyOpen}
+        theme={theme}
+        target={friend}
+        onClose={() => setSafetyOpen(false)}
+        onBlocked={onBlocked}
+      />
 
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <View style={[styles.headerCard, { backgroundColor: activeColors.brandNavy }]}>

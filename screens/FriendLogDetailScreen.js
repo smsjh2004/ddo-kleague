@@ -4,15 +4,17 @@ import { Colors } from '../constants/Colors';
 import { calculateOutcome } from '../utils/achievements';
 import { getRefereeStatus } from '../utils/refereeStatus';
 import TeamBadge from '../components/TeamBadge';
+import SafetySheet from '../components/SafetySheet';
 import { Ionicons } from '@expo/vector-icons';
 
 // Read-only detail view for a friend's diary log - same information as
 // DiaryListScreen's own detail sheet, minus the edit/delete menu and the
 // spending card (expenses are never fetched for other users' logs).
-export default function FriendLogDetailScreen({ theme = 'light', log, author, onBack }) {
+export default function FriendLogDetailScreen({ theme = 'light', log, author, onBack, onBlocked }) {
   const activeColors = Colors[theme];
   const isDark = theme === 'dark';
   const [photoIndex, setPhotoIndex] = useState(0);
+  const [safetyOpen, setSafetyOpen] = useState(false);
 
   const photoList = log.photos && log.photos.length > 0
     ? log.photos
@@ -31,8 +33,22 @@ export default function FriendLogDetailScreen({ theme = 'light', log, author, on
         <Text style={[styles.headerTitle, { color: isDark ? activeColors.brandRed : activeColors.brandNavy }]} numberOfLines={1}>
           {author ? `${author.nickname}님의 직관일지` : '직관일지 상세'}
         </Text>
-        <View style={styles.headerBtn} />
+        {author?.id ? (
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="신고 또는 차단" onPress={() => setSafetyOpen(true)} style={styles.headerBtn} activeOpacity={0.7}>
+            <Ionicons name="ellipsis-vertical" size={20} color={activeColors.textBody} />
+          </TouchableOpacity>
+        ) : (
+          <View style={styles.headerBtn} />
+        )}
       </View>
+      <SafetySheet
+        visible={safetyOpen}
+        theme={theme}
+        target={author}
+        logId={log.id}
+        onClose={() => setSafetyOpen(false)}
+        onBlocked={onBlocked}
+      />
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
         {photoList.length > 0 && (

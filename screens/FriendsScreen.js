@@ -27,7 +27,10 @@ import {
   listFriends,
   listFriendsFeed,
   removeFriend,
+  listBlocks,
+  unblockUser,
 } from '../utils/api';
+import SafetySheet from '../components/SafetySheet';
 import TeamBadge from '../components/TeamBadge';
 import FriendProfileScreen from './FriendProfileScreen';
 import FriendLogDetailScreen from './FriendLogDetailScreen';
@@ -84,6 +87,8 @@ export default function FriendsScreen({
   const [feedLoading, setFeedLoading] = useState(false);
   const [viewingFeedLog, setViewingFeedLog] = useState(null);
   const [feedPhotoIndex, setFeedPhotoIndex] = useState({}); // logId -> current slideshow index
+  const [blocks, setBlocks] = useState([]);
+  const [safetyTarget, setSafetyTarget] = useState(null); // a request's sender, for 신고·차단
 
   useEffect(() => {
     if (!userId) return;
@@ -92,6 +97,7 @@ export default function FriendsScreen({
     });
     refreshFriends();
     refreshPendingRequests();
+    refreshBlocks();
   }, [userId]);
 
   useEffect(() => {
@@ -110,18 +116,19 @@ export default function FriendsScreen({
     return () => { cancelled = true; };
   }, [activeTab, friends]);
 
-  // Deep link (kleaguediary://friend/CODE) landed - send the friend request
-  // right away so opening the shared link is itself the "add friend" action,
-  // no extra manual search/tap needed.
+  // Deep link (kleaguediary://friend/CODE) landed - look the code up and show
+  // who it belongs to. The request goes out only when the fan taps 요청 보내기:
+  // once accepted it opens their diary to the other person, so a link alone
+  // must never send it.
   useEffect(() => {
     if (initialSearchCode) {
       setSearchCode(initialSearchCode);
-      autoSendFromCode(initialSearchCode);
+      showFromCode(initialSearchCode);
       if (onConsumeSearchCode) onConsumeSearchCode();
     }
   }, [initialSearchCode]);
 
-  const autoSendFromCode = async (rawCode) => {
+  const showFromCode = async (rawCode) => {
     const code = (rawCode || '').trim().toUpperCase();
     if (!userId) {
       showAlert('로그인 필요', '친구 기능은 로그인 후 이용할 수 있어요.');
@@ -139,7 +146,8 @@ export default function FriendsScreen({
       showAlert('알림', '자기 자신은 친구로 추가할 수 없어요.');
       return;
     }
-    handleSendRequest(profile);
+    setActiveTab('list');
+    setSearchResult(profile);
   };
 
   const refreshFriends = async () => {
@@ -155,6 +163,37 @@ export default function FriendsScreen({
     if (rows) {
       setPendingRequests(rows.map((r) => r.requester).filter(Boolean));
     }
+  };
+
+  const refreshBlocks = async () => {
+    const rows = await listBlocks(userId);
+    if (rows) setBlocks(rows);
+  };
+
+  // Blocking ended the friendship or request on the server: leave their
+  // screens and reload every list.
+  const handleBlocked = () => {
+    setViewingFeedLog(null);
+    setViewingFriend(null);
+    setFeedLogs(null);
+    refreshFriends();
+    refreshPendingRequests();
+    refreshBlocks();
+  };
+
+  const confirmUnblock = (row) => {
+    const name = row.blocked_nickname || '이 사용자';
+    showAlert('차단 해제', `${name}님의 차단을 풀까요? 친구 관계는 다시 요청해야 해요.`, [
+      { text: '취소', style: 'cancel' },
+      {
+        text: '해제',
+        onPress: async () => {
+          const result = await unblockUser(userId, row.blocked_id);
+          if (!result.ok) showAlert('해제하지 못했어요', '잠시 후 다시 시도해주세요.');
+          refreshBlocks();
+        },
+      },
+    ]);
   };
 
   const runSearch = async (rawCode) => {
@@ -237,8 +276,8 @@ export default function FriendsScreen({
     showAlert('복사 완료', '친구코드가 클립보드에 복사됐어요.');
   };
 
-  // Shares a deep link that, when opened, auto-sends a friend request to me
-  // (see the initialSearchCode effect above) - no manual code entry needed.
+  // Shares a deep link that, when opened, shows my profile with a 요청 보내기
+  // button (see the initialSearchCode effect above) - no manual code entry.
   const handleShareLink = async () => {
     if (!myCode) {
       showAlert('로그인 필요', '친구 기능은 로그인 후 이용할 수 있어요.');
@@ -268,6 +307,7 @@ export default function FriendsScreen({
         theme={theme}
         friend={viewingFriend}
         onBack={() => setViewingFriend(null)}
+        onBlocked={handleBlocked}
         myLogs={myLogs}
         myTeam={myTeam}
       />
@@ -281,6 +321,7 @@ export default function FriendsScreen({
         log={viewingFeedLog}
         author={viewingFeedLog.author}
         onBack={() => setViewingFeedLog(null)}
+        onBlocked={handleBlocked}
       />
     );
   }
@@ -563,6 +604,13 @@ export default function FriendsScreen({
                 >
                   <Ionicons name="close" size={16} color={activeColors.textMuted} />
                 </TouchableOpacity>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="신고 또는 차단"
+                  onPress={() => setSafetyTarget(p)}
+                  style={styles.requestMoreBtn}
+                  activeOpacity={0.7}
+                >
+                  <Ionicons name="ellipsis-vertical" size={16} color={activeColors.textMuted} />
+                </TouchableOpacity>
               </View>
             ))}
           </>
@@ -601,8 +649,39 @@ export default function FriendsScreen({
             </View>
           ))
         )}
+
+        {/* 차단한 사용자 */}
+        {blocks.length > 0 && (
+          <>
+            <Text style={[styles.sectionLabel, { color: activeColors.textMuted, marginTop: 24 }]}>
+              차단한 사용자 ({blocks.length})
+            </Text>
+            {blocks.map((b) => (
+              <View key={b.blocked_id} style={[styles.friendRow, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
+                <Ionicons name="ban-outline" size={20} color={activeColors.textMuted} />
+                <Text style={[styles.friendName, { flex: 1, color: activeColors.textBody }]} numberOfLines={1}>
+                  {b.blocked_nickname || '알 수 없음'}
+                </Text>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${b.blocked_nickname || '사용자'} 차단 해제`}
+                  onPress={() => confirmUnblock(b)}
+                  style={[styles.unblockBtn, { borderColor: activeColors.borderColor }]}
+                  activeOpacity={0.7}
+                >
+                  <Text style={[styles.unblockText, { color: activeColors.textBody }]}>해제</Text>
+                </TouchableOpacity>
+              </View>
+            ))}
+          </>
+        )}
       </ScrollView>
       )}
+      <SafetySheet
+        visible={!!safetyTarget}
+        theme={theme}
+        target={safetyTarget}
+        onClose={() => setSafetyTarget(null)}
+        onBlocked={handleBlocked}
+      />
     </View>
   );
 }
@@ -831,6 +910,26 @@ const baseStyles = {
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  requestMoreBtn: {
+    width: 28,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: 2,
+    marginRight: -6,
+  },
+  unblockBtn: {
+    borderWidth: 1.5,
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  unblockText: {
+    fontSize: 12,
+    fontWeight: '800',
   },
   requestRejectBtn: {
     width: 32,
