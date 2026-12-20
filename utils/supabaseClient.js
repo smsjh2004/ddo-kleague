@@ -30,6 +30,10 @@ function createSupabaseClient() {
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: Platform.OS === 'web',
+      // PKCE: the login result is a one-time code that only this device can
+      // exchange, because the matching verifier never leaves its storage. A
+      // link carrying someone else's code or tokens cannot sign it in.
+      flowType: 'pkce',
     },
     global: { fetch: createTimedFetch((...args) => fetch(...args), scope.abort.signal) },
   });
@@ -52,9 +56,16 @@ export async function resetAuthClient() {
   await withTimeout(Promise.all([
     storageKey, `${storageKey}-code-verifier`, `${storageKey}-user`,
   ].map((key) => rawStorage.removeItem(key))), 5000);
-  // Avoid re-consuming an OAuth hash on an explicit web sign-out/recovery.
-  if (Platform.OS === 'web' && /(?:access_token|refresh_token|error_description)=/.test(window.location.hash)) {
-    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  // Avoid re-consuming an OAuth result (old hash tokens or a PKCE ?code=) on
+  // an explicit web sign-out/recovery.
+  if (Platform.OS === 'web') {
+    const query = new URLSearchParams(window.location.search);
+    const hadCode = query.has('code');
+    query.delete('code');
+    if (hadCode || /(?:access_token|refresh_token|error_description)=/.test(window.location.hash)) {
+      const search = query.toString();
+      window.history.replaceState(null, '', window.location.pathname + (search ? `?${search}` : ''));
+    }
   }
   supabase = createSupabaseClient();
 }

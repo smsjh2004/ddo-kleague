@@ -115,12 +115,17 @@ create policy "individuals manage own profile" on profiles
 -- (Your own row is covered by "individuals manage own profile".)
 drop policy if exists "profiles are readable by any signed-in user" on profiles;
 drop policy if exists "linked users read profiles" on profiles;
+-- Accepted friends read each other. A pending request shows the requester
+-- to the person asked, never the other way round: sending a request must not
+-- reveal a stranger's profile (their id can show up in a friend's diary).
 create policy "linked users read profiles" on profiles
   for select using (
     exists (
       select 1 from friendships f
-      where (f.requester_id = auth.uid() and f.addressee_id = profiles.id)
-         or (f.addressee_id = auth.uid() and f.requester_id = profiles.id)
+      where (f.status = 'accepted'
+             and ((f.requester_id = auth.uid() and f.addressee_id = profiles.id)
+               or (f.addressee_id = auth.uid() and f.requester_id = profiles.id)))
+         or (f.status = 'pending' and f.addressee_id = auth.uid() and f.requester_id = profiles.id)
     )
   );
 
@@ -220,15 +225,17 @@ create policy "photos: friends read match photos" on storage.objects
     )
   );
 
--- Profile photos follow profile visibility: any request or friendship.
+-- Profile photos follow profile visibility (see "linked users read profiles").
 drop policy if exists "photos: linked users read avatars" on storage.objects;
 create policy "photos: linked users read avatars" on storage.objects
   for select to authenticated
   using (
     bucket_id = 'photos' and (storage.foldername(name))[2] = 'avatar' and exists (
       select 1 from public.friendships f
-      where (f.requester_id = auth.uid() and f.addressee_id::text = (storage.foldername(name))[1])
-         or (f.addressee_id = auth.uid() and f.requester_id::text = (storage.foldername(name))[1])
+      where (f.status = 'accepted'
+             and ((f.requester_id = auth.uid() and f.addressee_id::text = (storage.foldername(name))[1])
+               or (f.addressee_id = auth.uid() and f.requester_id::text = (storage.foldername(name))[1])))
+         or (f.status = 'pending' and f.addressee_id = auth.uid() and f.requester_id::text = (storage.foldername(name))[1])
     )
   );
 
@@ -294,6 +301,14 @@ declare
   v_purchases jsonb;
   v_purchased integer;
   v_day text;
+  v_old_ad jsonb;
+  v_days integer;
+  v_watched integer;
+  v_ad_points integer;
+  v_logs integer;
+  v_goods integer;
+  v_max_points integer;
+  v_max_level integer;
 begin
   if auth.uid() is null then
     raise exception 'not signed in' using errcode = '42501';
@@ -316,6 +331,30 @@ begin
     'day', v_day,
     'count', case when v_day <> '' and coalesce(p_ad->>'count', '') ~ '^\d{1,3}$' then least((p_ad->>'count')::integer, 5) else 0 end
   );
+
+  -- Points and level are worked out on the phone, so the server only stops
+  -- values no real use could reach. Ads: at most 5 a day since the account
+  -- was made, at most 100 points each (AD_REWARD, AD_DAILY_LIMIT).
+  select ad into v_old_ad from characters where user_id = auth.uid();
+  select greatest(current_date - p.created_at::date + 1, 1) into v_days from profiles p where p.id = auth.uid();
+  v_watched := least(
+    greatest((v_ad->>'watched')::integer, coalesce((v_old_ad->>'watched')::integer, 0)),
+    5 * coalesce(v_days, 1));
+  v_ad_points := least(
+    greatest((v_ad->>'points')::integer, coalesce((v_old_ad->>'points')::integer, 0)),
+    v_watched * 100);
+  v_ad := v_ad || jsonb_build_object('watched', v_watched, 'points', v_ad_points);
+
+  -- Earned points (utils/characterPoints.js POINTS): per diary entry at most
+  -- 100 + 30 for detail + 100 for a new stadium; 50 per goods item; at most
+  -- 100 achievements x 50 and 36 bingo lines x 200; plus ad points.
+  -- Level follows the diary count (LEVELS).
+  select count(*) into v_logs from diary_logs where user_id = auth.uid();
+  select count(*) into v_goods from goods where user_id = auth.uid();
+  v_max_points := v_logs * 230 + v_goods * 50 + 100 * 50 + 36 * 200 + v_ad_points;
+  select max(l) into v_max_level
+    from (values (1, 0), (2, 1), (3, 3), (4, 5), (5, 8), (6, 12), (7, 17), (8, 23), (9, 30), (10, 40)) t(l, xp)
+   where xp <= v_logs;
 
   -- Purchase ledger: keys up to 40 chars, whole prices 1..100000, at most 500.
   select coalesce(jsonb_object_agg(key, least(floor((value #>> '{}')::numeric), 100000)::integer), '{}'::jsonb)
@@ -344,8 +383,8 @@ begin
     v_ad,
     v_purchases,
     greatest(coalesce(p_spent, 0), 0, v_purchased),
-    greatest(coalesce(p_points, 0), 0),
-    least(greatest(coalesce(p_level, 1), 1), 99),
+    least(greatest(coalesce(p_points, 0), 0), v_max_points),
+    least(greatest(coalesce(p_level, 1), 1), v_max_level),
     now()
   )
   on conflict (user_id) do update set
@@ -372,10 +411,11 @@ begin
         ) merged
       )
     ),
-    -- Ad points never go down; the later day's count wins (same day: the larger).
+    -- Ad points never go down below what was saved, up to the cap above; the
+    -- later day's count wins (same day: the larger).
     ad = jsonb_build_object(
-      'points', greatest(coalesce((c.ad->>'points')::integer, 0), (excluded.ad->>'points')::integer),
-      'watched', greatest(coalesce((c.ad->>'watched')::integer, 0), (excluded.ad->>'watched')::integer),
+      'points', v_ad_points,
+      'watched', v_watched,
       'day', greatest(coalesce(c.ad->>'day', ''), excluded.ad->>'day'),
       'count', case
         when coalesce(c.ad->>'day', '') = excluded.ad->>'day' then greatest(coalesce((c.ad->>'count')::integer, 0), (excluded.ad->>'count')::integer)

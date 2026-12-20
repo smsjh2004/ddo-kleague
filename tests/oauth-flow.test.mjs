@@ -2,15 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as flow from '../utils/oauthFlow.js';
 const scenario = test;
-const url = 'kleaguediary://auth-callback#access_token=access&refresh_token=refresh';
+const url = 'kleaguediary://auth-callback?code=abc';
 
-scenario('duplicate delivery from Linking and the auth browser installs a session only once', async () => {
+scenario('duplicate delivery from Linking and the auth browser exchanges the code only once', async () => {
   let calls = 0;
   const session = { user: { id: 'a' }, access_token: 'access' };
-  const auth = {
-    getSession: async () => ({ data: { session: null } }),
-    setSession: async () => { calls++; return { data: { session } }; },
-  };
+  const auth = { exchangeCodeForSession: async () => { calls++; return { data: { session } }; } };
   const consume = flow.createCallbackConsumer(() => auth);
   const results = await Promise.all([consume(url), consume(url), consume(url)]);
   assert.equal(calls, 1);
@@ -19,23 +16,24 @@ scenario('duplicate delivery from Linking and the auth browser installs a sessio
   assert.equal(calls, 1);
 });
 
-scenario('callback recognition rejects unrelated URLs and incomplete tokens', async () => {
+scenario('callback recognition rejects unrelated URLs and links without a code', async () => {
   let calls = 0;
-  const auth = { setSession: async () => { calls++; } };
+  const auth = { exchangeCodeForSession: async () => { calls++; } };
   const consume = flow.createCallbackConsumer(() => auth);
-  assert.equal(await consume('https://example.test/auth-callback#access_token=x&refresh_token=y'), null);
-  assert.equal(await consume('kleaguediary://auth-callback#access_token=only'), null);
+  assert.equal(await consume('https://example.test/auth-callback?code=abc'), null);
+  assert.equal(await consume('kleaguediary://auth-callback'), null);
   assert.equal(calls, 0);
 });
 
-scenario('an already-installed callback does not rotate the session again', async () => {
+scenario('tokens in the link never replace the session', async () => {
   let calls = 0;
-  const session = { access_token: 'access', refresh_token: 'refresh' };
-  const consume = flow.createCallbackConsumer(() => ({
-    getSession: async () => ({ data: { session } }),
-    setSession: async () => { calls++; },
-  }));
-  assert.equal(await consume(url), session);
+  const auth = {
+    getSession: async () => ({ data: { session: null } }),
+    setSession: async () => { calls++; return { data: { session: { user: { id: 'attacker' } } } }; },
+    exchangeCodeForSession: async () => { calls++; },
+  };
+  const consume = flow.createCallbackConsumer(() => auth);
+  assert.equal(await consume('kleaguediary://auth-callback#access_token=x&refresh_token=y'), null);
   assert.equal(calls, 0);
 });
 

@@ -26,21 +26,16 @@ export function createCallbackConsumer(getAuth, timeoutMs = 15000) {
       console.warn('[auth] callback error:', reason, params.get('error_description') || '');
       return Promise.reject(new Error(`카카오 로그인을 완료하지 못했습니다. 다시 시도해주세요. (${reason})`));
     }
+    // Only a PKCE code is accepted, and it can be exchanged only with the
+    // verifier this device stored when its own login started. Tokens in the
+    // link are ignored: any page could open the app with another account's
+    // tokens and swap the session.
     const code = params.get('code');
-    const accessToken = params.get('access_token');
-    const refreshToken = params.get('refresh_token');
-    if (!code && !(accessToken && refreshToken)) return Promise.resolve(null);
+    if (!code) return Promise.resolve(null);
     lastAuth = auth;
     lastUrl = url;
     const operation = withTimeout((async () => {
-      let response;
-      if (code) {
-        response = await auth.exchangeCodeForSession(code);
-      } else {
-        const current = await auth.getSession();
-        if (current.data?.session?.access_token === accessToken) return current.data.session;
-        response = await auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
-      }
+      const response = await auth.exchangeCodeForSession(code);
       if (response.error) throw response.error;
       return response.data.session;
     })(), timeoutMs);

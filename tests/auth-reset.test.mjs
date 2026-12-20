@@ -31,7 +31,7 @@ for (const platform of ['web', 'android']) {
     const { code } = babel.transformSync(source, { configFile: false, babelrc: false, plugins: ['@babel/plugin-transform-modules-commonjs'] });
     const exports = {};
     vm.runInNewContext(`(function(require,exports){${code}\n})`, {
-      URL, AbortController, Promise,
+      URL, URLSearchParams, AbortController, Promise,
       window: { localStorage: storage, location: { hash: '', pathname: '/', search: '' } },
       fetch: () => { throw new Error('No live network allowed'); },
     })((name) => { assert.ok(name in dependencies, name); return dependencies[name]; }, exports);
