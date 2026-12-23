@@ -1,7 +1,7 @@
 import { supabase } from './supabaseClient';
 export { supabase } from './supabaseClient';
 import { USE_DUMMY_DATA } from '../constants/devFlags';
-import { storeAll, toStored, isRef } from './photoRefs';
+import { storeAll, isRef } from './photoRefs';
 import { uploadPhoto, removeFolder, signPhotos } from './photos';
 
 async function safeCall(label, fn) {
@@ -22,12 +22,6 @@ async function safeCall(label, fn) {
     console.warn(`[api] ${label} 오류:`, err.message);
     return null;
   }
-}
-
-export async function getProfile(userId) {
-  return safeCall('프로필 조회', () =>
-    supabase.from('profiles').select('*').eq('id', userId).maybeSingle()
-  );
 }
 
 // Startup must distinguish a missing row from a failed/offline request.
@@ -70,18 +64,6 @@ export async function deleteAccountRemote() {
     supabase.functions.invoke('delete-account', { method: 'POST' })
   );
   return result?.ok === true;
-}
-
-export async function upsertProfile(deviceId, { nickname, myTeam, avatarUrl }) {
-  return safeCall('프로필 저장', () =>
-    supabase.from('profiles').upsert({
-      id: deviceId,
-      nickname,
-      my_team: myTeam || null,
-      avatar_url: toStored(avatarUrl) || null,
-      updated_at: new Date().toISOString(),
-    })
-  );
 }
 
 // Diary, expense and goods writes. These throw on failure so the outbox

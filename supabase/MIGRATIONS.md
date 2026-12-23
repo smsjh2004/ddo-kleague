@@ -18,7 +18,7 @@ Order is the order the files entered the repository. A new database runs
 | 6 | `migration_friends.sql` | 2026-07-13 | unknown |
 | 7 | `migration_companion_friend.sql` | 2026-07-13 | unknown |
 | 8 | `migration_companion_friends_multi.sql` | 2026-07-13 | unknown |
-| 9 | `migration_schedule_table.sql` | 2026-07-13 | unknown |
+| 9 | ~~`migration_schedule_table.sql`~~ | 2026-07-13 | never; file removed 2026-12-23 (the schedule ships inside the app) |
 | 10 | `migration_expense_category_etc.sql` | 2026-08-05 | unknown |
 | 11 | `migration_friend_rls.sql` | 2026-12-01 | yes (2026-12-01) |
 | 12 | `migration_photo_storage.sql` | 2026-12-01 | yes (2026-12-01) |
