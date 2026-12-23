@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../constants/Colors';
+import ScreenHeader from '../components/ui/ScreenHeader';
 import { SvgIcon } from '../components/CharacterAvatar';
 import FlipCharacter, { BackPreview } from '../components/FlipCharacter';
 import { PointChip } from '../components/CharacterCard';
@@ -266,13 +267,7 @@ export default function ClosetScreen({ theme = 'light', character, myTeam, onBac
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bgBody }}>
-      <View style={[styles.header, { backgroundColor: colors.bgApp }]}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로 가기" onPress={onBack} style={styles.headerBtn} activeOpacity={0.7}>
-          <Ionicons name="arrow-back" size={22} color={colors.textBody} />
-        </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: isDark ? '#ffffff' : colors.brandNavy }]}>옷장</Text>
-        <View style={styles.headerBtn} />
-      </View>
+      <ScreenHeader theme={theme} title="옷장" onBack={onBack} />
 
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={[styles.stage, { backgroundColor: colors.bgCard, borderColor: colors.borderColor }]}>
@@ -425,9 +420,6 @@ export default function ClosetScreen({ theme = 'light', character, myTeam, onBac
 }
 
 const styles = StyleSheet.create({
-  header: { height: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 8 },
-  headerBtn: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { fontSize: 17, fontWeight: '900' },
   scroll: { padding: 16, paddingBottom: 40 },
   turnHint: { fontSize: 12, fontWeight: '600', marginTop: 4 },
   markHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },

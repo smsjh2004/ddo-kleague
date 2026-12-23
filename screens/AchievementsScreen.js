@@ -4,6 +4,7 @@ import { Colors } from '../constants/Colors';
 import { sectionLabelBase } from '../constants/sharedStyles';
 import { getAchievements } from '../utils/achievements';
 import { Ionicons } from '@expo/vector-icons';
+import ScreenHeader from '../components/ui/ScreenHeader';
 
 export default function AchievementsScreen({ theme = 'light', logs = [], myTeam, goods = [], goodsLogLinks = [], onBack }) {
   const activeColors = Colors[theme];
@@ -35,13 +36,7 @@ export default function AchievementsScreen({ theme = 'light', logs = [], myTeam,
 
   return (
     <View style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
-      <View style={[styles.header, { backgroundColor: activeColors.bgApp, borderBottomColor: activeColors.borderColor }]}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로 가기" onPress={onBack} style={styles.headerBtn} activeOpacity={0.7}>
-          <Ionicons name="arrow-back" size={22} color={activeColors.textBody} />
-        </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: isDark ? '#ffffff' : activeColors.brandNavy }]}>업적</Text>
-        <View style={styles.headerBtn} />
-      </View>
+      <ScreenHeader theme={theme} title="업적" onBack={onBack} />
 
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <View style={[styles.summaryCard, { backgroundColor: activeColors.brandNavy }]}>
@@ -73,24 +68,6 @@ export default function AchievementsScreen({ theme = 'light', logs = [], myTeam,
 }
 
 const styles = StyleSheet.create({
-  header: {
-    height: 56,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 8,
-    borderBottomWidth: 1,
-  },
-  headerBtn: {
-    width: 56,
-    height: 56,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    fontSize: 15,
-    fontWeight: '900',
-  },
   scrollContainer: {
     padding: 16,
     paddingBottom: 40,

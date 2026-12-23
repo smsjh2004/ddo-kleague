@@ -35,9 +35,10 @@ export const Motion = {
   maxStaggerItems: 6,
 };
 
-export const Space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20 };
-
 export const Gold = '#F5B301';
+
+// 승/무/패 badges on list rows and feed cards.
+export const OutcomeColors = { 승: '#10B981', 무: '#64748B', 패: '#EE3224' };
 
 // Status chips (기록 완료 / 기록 전). Dark mode uses translucent fills.
 export function statusColors(isDark) {

@@ -60,7 +60,6 @@ import { calculateOutcome } from './utils/achievements';
 import { earnings, earningsGained, levelFor, POINTS, cleanAd } from './utils/characterPoints';
 import { totalBingoLines } from './constants/stadiumBingo';
 import { Ionicons } from '@expo/vector-icons';
-import { restyle } from './utils/restyle';
 
 export default function App() {
   const auth = useAuthSession();
@@ -795,22 +794,7 @@ export default function App() {
   );
 }
 
-const redesign = {
-  header: { height: 60, paddingHorizontal: 20 },
-  headerTitle: { fontSize: 20, letterSpacing: -0.3 },
-  themeToggle: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  headerAvatar: { width: 28, height: 28, borderRadius: 14 },
-  tabBar: { height: 60, paddingHorizontal: 8 },
-  tabItem: { position: 'relative', paddingVertical: 0 },
-  tabIndicator: { position: 'absolute', top: 0, left: '30%', right: '30%', height: 3, borderBottomLeftRadius: 3, borderBottomRightRadius: 3 },
-  tabItemText: { fontSize: 13, marginTop: 0 },
-  subTabsContainer: { height: 'auto', borderBottomWidth: 0, gap: 6, paddingHorizontal: 20, paddingVertical: 10 },
-  subTab: { flex: 0, height: 34, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderBottomWidth: 1, borderColor: 'rgba(91, 101, 120, 0.25)' },
-  subTabActive: { borderBottomWidth: 1 },
-  subTabText: { fontSize: 13, fontWeight: '700' },
-};
-
-const baseStyles = {
+const styles = StyleSheet.create({
   loadingCenter: {
     flex: 1,
     alignItems: 'center',
@@ -821,16 +805,17 @@ const baseStyles = {
     flex: 1,
   },
   header: {
-    height: 56,
+    height: 60,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
+    paddingHorizontal: 20,
     borderBottomWidth: 1,
   },
   headerTitle: {
-    fontSize: 16,
+    fontSize: 20,
     fontWeight: '900',
+    letterSpacing: -0.3,
   },
   headerRight: {
     flexDirection: 'row',
@@ -839,11 +824,15 @@ const baseStyles = {
   },
   themeToggle: {
     padding: 6,
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   headerAvatar: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
   },
   headerUserText: {
     fontSize: 12.5,
@@ -856,40 +845,57 @@ const baseStyles = {
     height: 60,
     flexDirection: 'row',
     borderTopWidth: 1,
+    paddingHorizontal: 8,
   },
   tabItem: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 6,
+    paddingVertical: 0,
+    position: 'relative',
   },
   tabItemActive: {
     backgroundColor: 'rgba(0, 28, 72, 0.03)',
   },
   tabItemText: {
-    fontSize: 10,
+    fontSize: 13,
     fontWeight: '800',
-    marginTop: 2,
+    marginTop: 0,
   },
   subTabsContainer: {
-    height: 48,
+    height: 'auto',
     flexDirection: 'row',
-    borderBottomWidth: 1.5,
+    borderBottomWidth: 0,
+    gap: 6,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
   },
   subTab: {
-    flex: 1,
+    flex: 0,
     alignItems: 'center',
     justifyContent: 'center',
-    borderBottomWidth: 3,
-    borderColor: 'transparent',
+    borderBottomWidth: 1,
+    borderColor: 'rgba(91, 101, 120, 0.25)',
+    height: 34,
+    paddingHorizontal: 16,
+    borderRadius: 999,
+    borderWidth: 1,
   },
   subTabActive: {
-    borderBottomWidth: 3,
+    borderBottomWidth: 1,
   },
   subTabText: {
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '700',
   },
-};
+  tabIndicator: {
+    position: 'absolute',
+    top: 0,
+    left: '30%',
+    right: '30%',
+    height: 3,
+    borderBottomLeftRadius: 3,
+    borderBottomRightRadius: 3,
+  },
+});
 
-const styles = StyleSheet.create(restyle(baseStyles, redesign));

@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { Colors } from '../constants/Colors';
+import { OutcomeColors } from '../constants/theme';
 import useBack from '../hooks/useBack';
 import { sectionLabelBase } from '../constants/sharedStyles';
 import { showAlert } from '../utils/appAlert';
@@ -35,9 +36,8 @@ import TeamBadge from '../components/TeamBadge';
 import FriendProfileScreen from './FriendProfileScreen';
 import FriendLogDetailScreen from './FriendLogDetailScreen';
 import { Ionicons } from '@expo/vector-icons';
-import { restyle } from '../utils/restyle';
+import ScreenHeader from '../components/ui/ScreenHeader';
 
-const OUTCOME_COLORS = { 승: '#10B981', 무: '#64748B', 패: '#EE3224' };
 
 // diary_logs rows come back snake_case with a nested author profile from
 // listFriendsFeed - camelCase them the same way FriendProfileScreen does,
@@ -328,13 +328,7 @@ export default function FriendsScreen({
 
   return (
     <View style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
-      <View style={[styles.header, { backgroundColor: activeColors.bgApp, borderBottomColor: activeColors.borderColor }]}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로 가기" onPress={onBack} style={styles.headerBtn} activeOpacity={0.7}>
-          <Ionicons name="arrow-back" size={22} color={activeColors.textBody} />
-        </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: isDark ? '#ffffff' : activeColors.brandNavy }]}>친구</Text>
-        <View style={styles.headerBtn} />
-      </View>
+      <ScreenHeader theme={theme} title="친구" onBack={onBack} />
 
       <View style={[styles.tabBar, { borderBottomColor: activeColors.borderColor }]}>
         <TouchableOpacity
@@ -466,7 +460,7 @@ export default function FriendsScreen({
                   <View style={styles.feedBodyContainer}>
                     <View style={[
                       styles.feedOutcomeBadge,
-                      isWin ? { backgroundColor: '#10B981' } : isLose ? { backgroundColor: '#EE3224' } : { backgroundColor: '#64748B' }
+                      { backgroundColor: OutcomeColors[isWin ? '승' : isLose ? '패' : '무'] }
                     ]}>
                       <Text style={styles.feedOutcomeText}>
                         {isWin ? '승리' : isLose ? '패배' : '무승부'}
@@ -686,39 +680,7 @@ export default function FriendsScreen({
   );
 }
 
-const redesign = {
-  scrollContainer: { padding: 16 },
-  myCodeCard: { borderRadius: 18 },
-  shareBtn: { borderRadius: 12 },
-  searchInput: { borderRadius: 14, minHeight: 48 },
-  searchBtn: { borderRadius: 14, minHeight: 48 },
-  resultCard: { borderWidth: 1, borderRadius: 18, shadowOpacity: 0, elevation: 0 },
-  addBtn: { borderRadius: 999 },
-  friendRow: { borderWidth: 1, borderRadius: 18, shadowOpacity: 0, elevation: 0 },
-  feedCard: { borderWidth: 1, borderRadius: 18, shadowOpacity: 0, elevation: 0, overflow: 'hidden', marginBottom: 12 },
-  feedOutcomeBadge: { borderRadius: 6 },
-  feedThoughtsBox: { borderRadius: 12 },
-};
-
-const baseStyles = {
-  header: {
-    height: 56,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 8,
-    borderBottomWidth: 1,
-  },
-  headerBtn: {
-    width: 56,
-    height: 56,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    fontSize: 15,
-    fontWeight: '900',
-  },
+const styles = StyleSheet.create({
   tabBar: {
     flexDirection: 'row',
     borderBottomWidth: 1,
@@ -760,7 +722,7 @@ const baseStyles = {
     fontWeight: '700',
   },
   myCodeCard: {
-    borderRadius: 14,
+    borderRadius: 18,
     padding: 20,
     alignItems: 'center',
     marginBottom: 24,
@@ -789,7 +751,7 @@ const baseStyles = {
     backgroundColor: 'rgba(255,255,255,0.15)',
     paddingHorizontal: 14,
     paddingVertical: 9,
-    borderRadius: 8,
+    borderRadius: 12,
   },
   shareBtnText: {
     color: '#ffffff',
@@ -809,17 +771,19 @@ const baseStyles = {
     flex: 1,
     height: 46,
     borderWidth: 1.5,
-    borderRadius: 10,
+    borderRadius: 14,
     paddingHorizontal: 14,
     fontSize: 13,
     fontWeight: '700',
+    minHeight: 48,
   },
   searchBtn: {
     height: 46,
     paddingHorizontal: 18,
-    borderRadius: 10,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
+    minHeight: 48,
   },
   searchBtnText: {
     color: '#ffffff',
@@ -842,10 +806,12 @@ const baseStyles = {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    borderWidth: 1.5,
-    borderRadius: 12,
+    borderWidth: 1,
+    borderRadius: 18,
     padding: 14,
     marginTop: 10,
+    shadowOpacity: 0,
+    elevation: 0,
   },
   friendName: {
     fontSize: 13.5,
@@ -862,7 +828,7 @@ const baseStyles = {
     gap: 5,
     paddingHorizontal: 14,
     paddingVertical: 9,
-    borderRadius: 8,
+    borderRadius: 999,
   },
   addBtnText: {
     color: '#ffffff',
@@ -887,10 +853,12 @@ const baseStyles = {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    borderWidth: 1.5,
-    borderRadius: 12,
+    borderWidth: 1,
+    borderRadius: 18,
     padding: 14,
     marginBottom: 8,
+    shadowOpacity: 0,
+    elevation: 0,
   },
   friendRowInfo: {
     flex: 1,
@@ -941,15 +909,15 @@ const baseStyles = {
     marginLeft: 6,
   },
   feedCard: {
-    borderWidth: 1.5,
-    borderRadius: 16,
+    borderWidth: 1,
+    borderRadius: 18,
     overflow: 'hidden',
-    marginBottom: 16,
+    marginBottom: 12,
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
+    shadowOpacity: 0,
     shadowRadius: 8,
-    elevation: 2,
+    elevation: 0,
   },
   feedAuthorRow: {
     flexDirection: 'row',
@@ -1062,7 +1030,7 @@ const baseStyles = {
     marginTop: 2,
   },
   feedThoughtsBox: {
-    borderRadius: 8,
+    borderRadius: 12,
     padding: 10,
     marginTop: 10,
   },
@@ -1071,6 +1039,5 @@ const baseStyles = {
     fontWeight: '600',
     lineHeight: 16,
   },
-};
+});
 
-const styles = StyleSheet.create(restyle(baseStyles, redesign));

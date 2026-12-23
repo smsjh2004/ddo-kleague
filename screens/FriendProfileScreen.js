@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Text, View, Image, TouchableOpacity, ScrollView, ActivityIndicator, StyleSheet } from 'react-native';
 import { Colors } from '../constants/Colors';
+import { OutcomeColors } from '../constants/theme';
 import useBack from '../hooks/useBack';
 import { sectionLabelBase } from '../constants/sharedStyles';
 import { listFriendDiaryLogs } from '../utils/api';
@@ -9,8 +10,8 @@ import TeamBadge from '../components/TeamBadge';
 import FriendLogDetailScreen from './FriendLogDetailScreen';
 import SafetySheet from '../components/SafetySheet';
 import { Ionicons } from '@expo/vector-icons';
+import ScreenHeader, { headerAction } from '../components/ui/ScreenHeader';
 
-const OUTCOME_COLORS = { 승: '#10B981', 무: '#64748B', 패: '#EE3224' };
 
 // diary_logs comes back snake_case from Supabase - achievements.js expects
 // the same camelCase shape the local logs array uses everywhere else.
@@ -83,17 +84,16 @@ export default function FriendProfileScreen({ theme = 'light', friend, onBack, o
 
   return (
     <View style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
-      <View style={[styles.header, { backgroundColor: activeColors.bgApp, borderBottomColor: activeColors.borderColor }]}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로 가기" onPress={onBack} style={styles.headerBtn} activeOpacity={0.7}>
-          <Ionicons name="arrow-back" size={22} color={activeColors.textBody} />
-        </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: isDark ? '#ffffff' : activeColors.brandNavy }]} numberOfLines={1}>
-          {friend.nickname}님의 프로필
-        </Text>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="신고 또는 차단" onPress={() => setSafetyOpen(true)} style={styles.headerBtn} activeOpacity={0.7}>
-          <Ionicons name="ellipsis-vertical" size={20} color={activeColors.textBody} />
-        </TouchableOpacity>
-      </View>
+      <ScreenHeader
+        theme={theme}
+        title="{friend.nickname}님의 프로필"
+        onBack={onBack}
+        right={(
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="신고 또는 차단" onPress={() => setSafetyOpen(true)} style={headerAction} activeOpacity={0.7}>
+            <Ionicons name="ellipsis-vertical" size={20} color={activeColors.textBody} />
+          </TouchableOpacity>
+        )}
+      />
       <SafetySheet
         visible={safetyOpen}
         theme={theme}
@@ -181,8 +181,8 @@ export default function FriendProfileScreen({ theme = 'light', friend, onBack, o
                           </Text>
                           <TeamBadge teamName={log.awayTeam} size={16} />
                         </View>
-                        <View style={[styles.feedOutcomeBadge, { backgroundColor: `${OUTCOME_COLORS[outcome]}22` }]}>
-                          <Text style={[styles.feedOutcomeText, { color: OUTCOME_COLORS[outcome] }]}>{outcome}</Text>
+                        <View style={[styles.feedOutcomeBadge, { backgroundColor: `${OutcomeColors[outcome]}22` }]}>
+                          <Text style={[styles.feedOutcomeText, { color: OutcomeColors[outcome] }]}>{outcome}</Text>
                         </View>
                       </View>
                       <Text style={[styles.feedMetaText, { color: activeColors.textMuted }]}>
@@ -206,26 +206,6 @@ export default function FriendProfileScreen({ theme = 'light', friend, onBack, o
 }
 
 const styles = StyleSheet.create({
-  header: {
-    height: 56,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 8,
-    borderBottomWidth: 1,
-  },
-  headerBtn: {
-    width: 56,
-    height: 56,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    fontSize: 15,
-    fontWeight: '900',
-    flex: 1,
-    textAlign: 'center',
-  },
   scrollContainer: {
     padding: 16,
     paddingBottom: 40,

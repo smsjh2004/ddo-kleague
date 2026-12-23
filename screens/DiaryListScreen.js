@@ -28,13 +28,13 @@ import { showAlert } from '../utils/appAlert';
 import { Ionicons } from '@expo/vector-icons';
 import FadeInUp from '../components/ui/FadeInUp';
 import PressableScale from '../components/ui/PressableScale';
-import { Accent } from '../constants/theme';
-import { restyle } from '../utils/restyle';
+import { Accent, OutcomeColors } from '../constants/theme';
 import StickerCardScreen from './StickerCardScreen';
 import CoachMarks from '../components/CoachMarks';
 import { sampleLog } from '../utils/coachMarks';
 import { getTodayString } from '../utils/date';
 import SCHEDULE from '../constants/schedule.json';
+import ScreenHeader, { headerAction } from '../components/ui/ScreenHeader';
 
 const SAMPLE_PHOTO = require('../assets/tutorial/sample-stadium.jpg');
 
@@ -233,7 +233,6 @@ export default function DiaryListScreen({
         </TouchableOpacity>
       </View>
 
-
       {/* Virtualized: a season of diaries should not all be laid out at once. */}
       <FlatList
         data={listData}
@@ -302,7 +301,7 @@ export default function DiaryListScreen({
                       </Text>
                       <View style={[
                         styles.simOutcomeBadge,
-                        outcome === '승' ? { backgroundColor: '#10B981' } : outcome === '패' ? { backgroundColor: '#EE3224' } : { backgroundColor: '#64748B' }
+                        { backgroundColor: OutcomeColors[outcome] || OutcomeColors.무 }
                       ]}>
                         <Text style={styles.simOutcomeBadgeText}>{outcome}</Text>
                       </View>
@@ -664,23 +663,20 @@ export default function DiaryListScreen({
             {selectedLog && (
               <View style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
                 {/* Header Row */}
-                <View style={[styles.detailHeader, { backgroundColor: activeColors.bgApp, borderBottomColor: activeColors.borderColor }]}>
-                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로 가기"
-                    onPress={() => setSelectedLog(null)}
-                    style={styles.detailHeaderBtn}
-                    activeOpacity={0.7}
-                  >
-                    <Ionicons name="arrow-back" size={22} color={activeColors.textBody} />
-                  </TouchableOpacity>
-                  <Text style={[styles.detailHeaderTitle, { color: activeColors.textBody }]}>직관 일지</Text>
-                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="더보기"
-                    onPress={() => setMenuVisible(!menuVisible)}
-                    style={styles.detailHeaderBtn}
-                    activeOpacity={0.7}
-                  >
-                    <Ionicons name="ellipsis-vertical" size={22} color={activeColors.textBody} />
-                  </TouchableOpacity>
-                </View>
+                <ScreenHeader
+                  theme={theme}
+                  title="직관 일지"
+                  onBack={() => setSelectedLog(null)}
+                  right={(
+                    <TouchableOpacity accessibilityRole="button" accessibilityLabel="더보기"
+                      onPress={() => setMenuVisible(!menuVisible)}
+                      style={headerAction}
+                      activeOpacity={0.7}
+                    >
+                      <Ionicons name="ellipsis-vertical" size={20} color={activeColors.textBody} />
+                    </TouchableOpacity>
+                  )}
+                />
 
                 {menuVisible && (
                   <View style={[styles.menuDropdown, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
@@ -955,107 +951,7 @@ export default function DiaryListScreen({
   );
 }
 
-const redesign = {
-  scrollContainer: { padding: 16, paddingBottom: 96 },
-  teamFilterChip: { borderRadius: 999, minHeight: 34 },
-  diaryCard: { borderWidth: 1, borderRadius: 18, shadowOpacity: 0, elevation: 0, padding: 16, marginBottom: 10 },
-  outcomeBadge: { borderRadius: 6 },
-  listScoreBox: { borderRadius: 10 },
-  simplifiedCard: { borderWidth: 1, borderRadius: 18, shadowOpacity: 0, elevation: 0 },
-  simOutcomeBadge: { borderRadius: 6 },
-  modalSheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24 },
-  modalHeaderDrag: { width: 36, height: 4, borderRadius: 2, backgroundColor: '#D0D5DD' },
-  chipBtn: { borderRadius: 999, minHeight: 36 },
-  filterApplyBtn: { borderRadius: 14, minHeight: 52 },
-  filterResetBtn: { borderRadius: 14, minHeight: 52 },
-  detailCard: { borderWidth: 1, borderRadius: 18, shadowOpacity: 0, elevation: 0 },
-  dMeta: { fontSize: 13, fontWeight: '600', textAlign: 'center' },
-  postScroll: { paddingBottom: 48 },
-  postHead: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 12 },
-  postAvatar: { width: 36, height: 36, borderRadius: 18 },
-  postHeadText: { flex: 1, minWidth: 0 },
-  postName: { fontSize: 15, fontWeight: '800' },
-  postPlace: { fontSize: 12, fontWeight: '600', marginTop: 1 },
-  postCounter: { position: 'absolute', top: 12, right: 12, backgroundColor: 'rgba(0, 0, 0, 0.55)', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },
-  postCounterText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  postSticker: { position: 'absolute', left: 14, bottom: 14, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#FFFFFF', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 7, transform: [{ rotate: '-3deg' }], shadowColor: '#000000', shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.18, shadowRadius: 8, elevation: 4 },
-  postStickerScore: { fontSize: 18, fontWeight: '900', color: '#001C48', fontVariant: ['tabular-nums'] },
-  postStickerResult: { fontSize: 13, fontWeight: '900', marginLeft: 2 },
-  postBoard: { marginHorizontal: 16, borderWidth: 1, borderRadius: 18, paddingVertical: 24, paddingHorizontal: 12, gap: 14 },
-  postBoardMeta: { fontSize: 13, fontWeight: '700', textAlign: 'center' },
-  postActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 12, paddingBottom: 6 },
-  postActionRight: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  decoBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 30, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1 },
-  decoBtnText: { fontSize: 12.5, fontWeight: '800' },
-  postDots: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 4, pointerEvents: 'none' },
-  postDot: { width: 6, height: 6, borderRadius: 3 },
-  postCaption: { paddingHorizontal: 16, gap: 6 },
-  postCaptionText: { fontSize: 15, lineHeight: 23, fontWeight: '500' },
-  postCaptionName: { fontWeight: '800' },
-  postTags: { fontSize: 14, fontWeight: '600' },
-  postDate: { fontSize: 12, fontWeight: '600', marginTop: 6 },
-  postFacts: { marginTop: 8, gap: 9 },
-  postFact: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  postFactIcon: { marginTop: 2 },
-  postFactText: { flex: 1, fontSize: 14, lineHeight: 20, fontWeight: '500' },
-  postFactStrong: { fontWeight: '800' },
-  postFactMore: { fontWeight: '800', textDecorationLine: 'underline' },
-  postReceipt: { marginLeft: 7, paddingLeft: 17, borderLeftWidth: 1, gap: 2, marginTop: -3 },
-  postReceiptRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 3 },
-  postReceiptLabel: { fontSize: 13, fontWeight: '600', flexShrink: 1 },
-  postReceiptAmount: { fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  dScoreRow: { flexDirection: 'row', alignItems: 'center' },
-  dTeam: { flex: 1, alignItems: 'center', gap: 8 },
-  dTeamName: { fontSize: 14, fontWeight: '800', textAlign: 'center' },
-  dScoreCol: { alignItems: 'center', gap: 8, paddingHorizontal: 8 },
-  dScore: { fontSize: 40, fontWeight: '900', letterSpacing: -1, fontVariant: ['tabular-nums'], lineHeight: 46 },
-  dResult: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 },
-  dResultText: { fontSize: 13, fontWeight: '800' },
-  dGroup: { borderWidth: 1, borderRadius: 18, paddingHorizontal: 16, marginBottom: 12 },
-  dRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16, minHeight: 52, paddingVertical: 12 },
-  dRowLabel: { fontSize: 14, fontWeight: '600', flexShrink: 1 },
-  dRowValue: { fontSize: 14, fontWeight: '700', flexShrink: 1, textAlign: 'right' },
-  dStars: { flexDirection: 'row', gap: 2 },
-  dGroupTitle: { fontSize: 15, fontWeight: '800' },
-  dTotal: { fontSize: 17, fontWeight: '900', fontVariant: ['tabular-nums'] },
-  dAmount: { fontVariant: ['tabular-nums'] },
-  detailOutcomeBadge: { borderRadius: 6 },
-  writeBtn: { borderRadius: 14, minHeight: 52 },
-  photoCard: { borderWidth: 1, borderRadius: 18, overflow: 'hidden', marginBottom: 12 },
-  tlMonth: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingHorizontal: 4, paddingTop: 12, paddingBottom: 8 },
-  tlMonthText: { fontSize: 17, fontWeight: '900' },
-  tlMonthRec: { fontSize: 13, fontWeight: '700' },
-  tl: { flexDirection: 'row', borderWidth: 1, borderRadius: 16, overflow: 'hidden', marginBottom: 8, minHeight: 88 },
-  tlStub: { width: 56, alignItems: 'center', justifyContent: 'center' },
-  tlDay: { fontSize: 22, fontWeight: '900', fontVariant: ['tabular-nums'] },
-  tlWeekday: { fontSize: 12, fontWeight: '700', marginTop: 2 },
-  tlPerf: { width: 1, overflow: 'hidden', marginVertical: 10 },
-  tlPerfLine: { width: 3, flex: 1, borderWidth: 1, borderStyle: 'dashed', borderRadius: 1 },
-  tlMain: { flex: 1, paddingHorizontal: 14, paddingVertical: 12, gap: 4, justifyContent: 'center' },
-  tlRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  tlTitle: { fontSize: 15, fontWeight: '800', flexShrink: 1 },
-  tlPill: { borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2 },
-  tlPillText: { fontSize: 12, fontWeight: '900' },
-  tlScore: { fontSize: 20, fontWeight: '900', fontVariant: ['tabular-nums'] },
-  tlMeta: { fontSize: 12, fontWeight: '600' },
-  tlThumb: { width: 72, alignSelf: 'stretch' },
-  photoCardImage: { height: 180, alignItems: 'center', justifyContent: 'center' },
-  photoCardImg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' },
-  photoCardEmpty: { alignItems: 'center', gap: 6 },
-  photoCardEmptyText: { fontSize: 12, fontWeight: '700' },
-  photoCardBadge: { position: 'absolute', top: 12, left: 12, borderRadius: 6, paddingHorizontal: 9, paddingVertical: 4 },
-  photoCardBadgeText: { fontSize: 12, fontWeight: '900' },
-  photoCardCount: { position: 'absolute', top: 12, right: 12, flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4, backgroundColor: 'rgba(0,0,0,0.55)' },
-  photoCardCountText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
-  photoCardBody: { paddingHorizontal: 16, paddingVertical: 14, gap: 6 },
-  photoCardRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  photoCardTitle: { flex: 1, fontSize: 15, fontWeight: '800' },
-  photoCardScore: { fontSize: 18, fontWeight: '900' },
-  photoCardMeta: { flex: 1, fontSize: 12, fontWeight: '600' },
-  photoCardStars: { fontSize: 13, color: Accent.orange, letterSpacing: 1 },
-};
-
-const baseStyles = {
+const styles = StyleSheet.create({
   filterBar: {
     height: 48,
     flexDirection: 'row',
@@ -1081,9 +977,10 @@ const baseStyles = {
     gap: 6,
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 16,
+    borderRadius: 999,
     borderWidth: 1,
     marginRight: 8,
+    minHeight: 34,
   },
   teamFilterChipText: {
     fontSize: 11,
@@ -1091,7 +988,7 @@ const baseStyles = {
   },
   scrollContainer: {
     padding: 16,
-    paddingBottom: 40,
+    paddingBottom: 96,
   },
   emptyContainer: {
     alignItems: 'center',
@@ -1108,7 +1005,8 @@ const baseStyles = {
   writeBtn: {
     paddingHorizontal: 20,
     paddingVertical: 12,
-    borderRadius: 8,
+    borderRadius: 14,
+    minHeight: 52,
   },
   writeBtnText: {
     color: '#ffffff',
@@ -1116,15 +1014,15 @@ const baseStyles = {
     fontWeight: '900',
   },
   diaryCard: {
-    borderWidth: 1.5,
-    borderRadius: 12,
-    padding: 14,
-    marginBottom: 12,
+    borderWidth: 1,
+    borderRadius: 18,
+    padding: 16,
+    marginBottom: 10,
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.05,
+    shadowOpacity: 0,
     shadowRadius: 6,
-    elevation: 2,
+    elevation: 0,
   },
   cardHeaderRow: {
     flexDirection: 'row',
@@ -1151,7 +1049,7 @@ const baseStyles = {
   outcomeBadge: {
     paddingHorizontal: 8,
     paddingVertical: 2,
-    borderRadius: 4,
+    borderRadius: 6,
   },
   outcomeBadgeText: {
     color: '#ffffff',
@@ -1209,15 +1107,15 @@ const baseStyles = {
   },
   modalSheet: {
     ...webContentWidth,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
     padding: 20,
     paddingBottom: 35,
   },
   modalHeaderDrag: {
-    width: 40,
+    width: 36,
     height: 4,
-    backgroundColor: '#C6C8CA',
+    backgroundColor: '#D0D5DD',
     borderRadius: 2,
     alignSelf: 'center',
     marginBottom: 16,
@@ -1244,8 +1142,9 @@ const baseStyles = {
   chipBtn: {
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 8,
+    borderRadius: 999,
     borderWidth: 1,
+    minHeight: 36,
   },
   chipBtnWithIcon: {
     flexDirection: 'row',
@@ -1275,21 +1174,6 @@ const baseStyles = {
   detailOverlay: {
     flex: 1,
   },
-  detailHeader: {
-    height: 56,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    borderBottomWidth: 1.5,
-  },
-  detailHeaderBtn: {
-    padding: 8,
-  },
-  detailHeaderTitle: {
-    fontSize: 15,
-    fontWeight: '900',
-  },
   menuDropdown: {
     position: 'absolute',
     top: 56,
@@ -1315,15 +1199,15 @@ const baseStyles = {
     fontWeight: '800',
   },
   detailCard: {
-    borderWidth: 1.5,
-    borderRadius: 16,
+    borderWidth: 1,
+    borderRadius: 18,
     padding: 16,
     marginBottom: 16,
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.05,
+    shadowOpacity: 0,
     shadowRadius: 6,
-    elevation: 2,
+    elevation: 0,
   },
   detailSummaryHeader: {
     flexDirection: 'row',
@@ -1336,7 +1220,7 @@ const baseStyles = {
     fontWeight: '800',
   },
   detailOutcomeBadge: {
-    borderRadius: 14,
+    borderRadius: 6,
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
@@ -1453,7 +1337,7 @@ const baseStyles = {
   },
   listScoreBox: {
     backgroundColor: '#001C48',
-    borderRadius: 14,
+    borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 4,
     minWidth: 46,
@@ -1473,17 +1357,17 @@ const baseStyles = {
     width: '100%',
   },
   simplifiedCard: {
-    borderWidth: 1.5,
-    borderRadius: 12,
+    borderWidth: 1,
+    borderRadius: 18,
     padding: 12,
     marginBottom: 10,
     flexDirection: 'row',
     alignItems: 'center',
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
+    shadowOpacity: 0,
     shadowRadius: 4,
-    elevation: 1,
+    elevation: 0,
   },
   simLeftCol: {
     width: 90,
@@ -1526,7 +1410,7 @@ const baseStyles = {
     fontWeight: '900',
   },
   simOutcomeBadge: {
-    borderRadius: 4,
+    borderRadius: 6,
     paddingHorizontal: 4,
     paddingVertical: 1,
   },
@@ -1586,10 +1470,11 @@ const baseStyles = {
   filterResetBtn: {
     flex: 3,
     height: 44,
-    borderRadius: 8,
+    borderRadius: 14,
     borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
+    minHeight: 52,
   },
   filterResetBtnText: {
     fontSize: 13,
@@ -1598,9 +1483,10 @@ const baseStyles = {
   filterApplyBtn: {
     flex: 7,
     height: 44,
-    borderRadius: 8,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
+    minHeight: 52,
   },
   filterApplyBtnText: {
     color: '#ffffff',
@@ -1623,6 +1509,137 @@ const baseStyles = {
     elevation: 6,
     zIndex: 999,
   },
-};
+  dMeta: { fontSize: 13, fontWeight: '600', textAlign: 'center' },
+  postScroll: { paddingBottom: 48 },
+  postHead: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 12 },
+  postAvatar: { width: 36, height: 36, borderRadius: 18 },
+  postHeadText: { flex: 1, minWidth: 0 },
+  postName: { fontSize: 15, fontWeight: '800' },
+  postPlace: { fontSize: 12, fontWeight: '600', marginTop: 1 },
+  postCounter: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+    borderRadius: 999,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+  },
+  postCounterText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  postSticker: {
+    position: 'absolute',
+    left: 14,
+    bottom: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    transform: [{ rotate: '-3deg' }],
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.18,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  postStickerScore: { fontSize: 18, fontWeight: '900', color: '#001C48', fontVariant: ['tabular-nums'] },
+  postStickerResult: { fontSize: 13, fontWeight: '900', marginLeft: 2 },
+  postBoard: { marginHorizontal: 16, borderWidth: 1, borderRadius: 18, paddingVertical: 24, paddingHorizontal: 12, gap: 14 },
+  postBoardMeta: { fontSize: 13, fontWeight: '700', textAlign: 'center' },
+  postActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 6,
+  },
+  postActionRight: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  decoBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 30, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1 },
+  decoBtnText: { fontSize: 12.5, fontWeight: '800' },
+  postDots: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 4, pointerEvents: 'none' },
+  postDot: { width: 6, height: 6, borderRadius: 3 },
+  postCaption: { paddingHorizontal: 16, gap: 6 },
+  postCaptionText: { fontSize: 15, lineHeight: 23, fontWeight: '500' },
+  postCaptionName: { fontWeight: '800' },
+  postTags: { fontSize: 14, fontWeight: '600' },
+  postDate: { fontSize: 12, fontWeight: '600', marginTop: 6 },
+  postFacts: { marginTop: 8, gap: 9 },
+  postFact: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  postFactIcon: { marginTop: 2 },
+  postFactText: { flex: 1, fontSize: 14, lineHeight: 20, fontWeight: '500' },
+  postFactStrong: { fontWeight: '800' },
+  postFactMore: { fontWeight: '800', textDecorationLine: 'underline' },
+  postReceipt: { marginLeft: 7, paddingLeft: 17, borderLeftWidth: 1, gap: 2, marginTop: -3 },
+  postReceiptRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 3 },
+  postReceiptLabel: { fontSize: 13, fontWeight: '600', flexShrink: 1 },
+  postReceiptAmount: { fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  dScoreRow: { flexDirection: 'row', alignItems: 'center' },
+  dTeam: { flex: 1, alignItems: 'center', gap: 8 },
+  dTeamName: { fontSize: 14, fontWeight: '800', textAlign: 'center' },
+  dScoreCol: { alignItems: 'center', gap: 8, paddingHorizontal: 8 },
+  dScore: { fontSize: 40, fontWeight: '900', letterSpacing: -1, fontVariant: ['tabular-nums'], lineHeight: 46 },
+  dResult: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 },
+  dResultText: { fontSize: 13, fontWeight: '800' },
+  dGroup: { borderWidth: 1, borderRadius: 18, paddingHorizontal: 16, marginBottom: 12 },
+  dRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16, minHeight: 52, paddingVertical: 12 },
+  dRowLabel: { fontSize: 14, fontWeight: '600', flexShrink: 1 },
+  dRowValue: { fontSize: 14, fontWeight: '700', flexShrink: 1, textAlign: 'right' },
+  dStars: { flexDirection: 'row', gap: 2 },
+  dGroupTitle: { fontSize: 15, fontWeight: '800' },
+  dTotal: { fontSize: 17, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  dAmount: { fontVariant: ['tabular-nums'] },
+  photoCard: { borderWidth: 1, borderRadius: 18, overflow: 'hidden', marginBottom: 12 },
+  tlMonth: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    paddingHorizontal: 4,
+    paddingTop: 12,
+    paddingBottom: 8,
+  },
+  tlMonthText: { fontSize: 17, fontWeight: '900' },
+  tlMonthRec: { fontSize: 13, fontWeight: '700' },
+  tl: { flexDirection: 'row', borderWidth: 1, borderRadius: 16, overflow: 'hidden', marginBottom: 8, minHeight: 88 },
+  tlStub: { width: 56, alignItems: 'center', justifyContent: 'center' },
+  tlDay: { fontSize: 22, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  tlWeekday: { fontSize: 12, fontWeight: '700', marginTop: 2 },
+  tlPerf: { width: 1, overflow: 'hidden', marginVertical: 10 },
+  tlPerfLine: { width: 3, flex: 1, borderWidth: 1, borderStyle: 'dashed', borderRadius: 1 },
+  tlMain: { flex: 1, paddingHorizontal: 14, paddingVertical: 12, gap: 4, justifyContent: 'center' },
+  tlRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  tlTitle: { fontSize: 15, fontWeight: '800', flexShrink: 1 },
+  tlPill: { borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2 },
+  tlPillText: { fontSize: 12, fontWeight: '900' },
+  tlScore: { fontSize: 20, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  tlMeta: { fontSize: 12, fontWeight: '600' },
+  tlThumb: { width: 72, alignSelf: 'stretch' },
+  photoCardImage: { height: 180, alignItems: 'center', justifyContent: 'center' },
+  photoCardImg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' },
+  photoCardEmpty: { alignItems: 'center', gap: 6 },
+  photoCardEmptyText: { fontSize: 12, fontWeight: '700' },
+  photoCardBadge: { position: 'absolute', top: 12, left: 12, borderRadius: 6, paddingHorizontal: 9, paddingVertical: 4 },
+  photoCardBadgeText: { fontSize: 12, fontWeight: '900' },
+  photoCardCount: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderRadius: 999,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    backgroundColor: 'rgba(0,0,0,0.55)',
+  },
+  photoCardCountText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
+  photoCardBody: { paddingHorizontal: 16, paddingVertical: 14, gap: 6 },
+  photoCardRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  photoCardTitle: { flex: 1, fontSize: 15, fontWeight: '800' },
+  photoCardScore: { fontSize: 18, fontWeight: '900' },
+  photoCardMeta: { flex: 1, fontSize: 12, fontWeight: '600' },
+  photoCardStars: { fontSize: 13, color: Accent.orange, letterSpacing: 1 },
+});
 
-const styles = StyleSheet.create(restyle(baseStyles, redesign));

@@ -21,7 +21,6 @@ import { formatWon, formatWonShort } from '../utils/format';
 import useSwipeDismissModal from '../hooks/useSwipeDismissModal';
 import { showAlert } from '../utils/appAlert';
 import { Ionicons } from '@expo/vector-icons';
-import { restyle } from '../utils/restyle';
 
 const { width } = Dimensions.get('window');
 
@@ -313,7 +312,6 @@ export default function WalletScreen({
           </Text>
         </TouchableOpacity>
       </View>
-
 
       <ScrollView contentContainerStyle={styles.scrollContainer}>
 
@@ -825,71 +823,11 @@ export default function WalletScreen({
   );
 }
 
-const redesign = {
-  subTabsContainer: { borderBottomWidth: 1 },
-  scrollContainer: { padding: 16, paddingBottom: 96 },
-  balanceCard: { borderRadius: 18, shadowOpacity: 0, elevation: 0 },
-  card: { borderWidth: 1, borderRadius: 18, shadowOpacity: 0, elevation: 0, padding: 18 },
-  cardTitle: { fontSize: 16, fontWeight: '900' },
-  monthlyTotalCard: { borderWidth: 1, borderRadius: 18, shadowOpacity: 0, elevation: 0 },
-  thinCard: { borderWidth: 1, borderRadius: 18, shadowOpacity: 0, elevation: 0 },
-  barTrack: { borderRadius: 999 },
-  barFill: { borderRadius: 999 },
-  modalSheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24 },
-  modalHeaderDrag: { width: 36, height: 4, borderRadius: 2, backgroundColor: '#D0D5DD' },
-  chipBtn: { borderRadius: 999, minHeight: 36 },
-  formInput: { borderRadius: 14, minHeight: 48 },
-  dropdownBtn: { borderRadius: 14, minHeight: 48 },
-  cancelBtn: { borderRadius: 14, minHeight: 52 },
-  saveBtn: { borderRadius: 14, minHeight: 52 },
-  splitBar: { flexDirection: 'row', height: 10, borderRadius: 5, overflow: 'hidden', gap: 3, marginTop: 14 },
-  splitLegend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 6, marginTop: 12 },
-  splitLegendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  splitDot: { width: 8, height: 8, borderRadius: 4 },
-  splitLegendText: { color: '#E4E7EC', fontSize: 12, fontWeight: '700' },
-  walletHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  walletTitle: { fontSize: 18, fontWeight: '900' },
-  monthPill: { flexDirection: 'row', alignItems: 'center', height: 36, borderRadius: 999, borderWidth: 1, paddingHorizontal: 4 },
-  monthPillBtn: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
-  monthPillDivider: { width: 1, height: 16 },
-  balanceCard: { borderRadius: 22, padding: 20, marginBottom: 18 },
-  balanceLabel: { color: '#C7D2E5', fontSize: 13, fontWeight: '600' },
-  balanceAmountText: { color: '#FFFFFF', fontSize: 34, fontWeight: '900', letterSpacing: -1, marginTop: 6 },
-  splitBar: { flexDirection: 'row', height: 12, borderRadius: 6, overflow: 'hidden', gap: 3, marginTop: 14 },
-  legendGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8, marginTop: 14 },
-  legendItem: { width: '50%', flexDirection: 'row', alignItems: 'center', gap: 6, paddingRight: 8 },
-  legendText: { color: '#E4E7EC', fontSize: 12, fontWeight: '700', flexShrink: 1 },
-  balanceSubRow: { borderTopColor: 'rgba(255,255,255,0.15)', marginTop: 16, paddingTop: 14 },
-  sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
-  sectionTitle: { fontSize: 16, fontWeight: '900' },
-  sectionLink: { minHeight: 44, justifyContent: 'center' },
-  sectionLinkText: { fontSize: 13, fontWeight: '700' },
-  groupEmpty: { fontSize: 13, fontWeight: '600', textAlign: 'center', paddingVertical: 20 },
-  groupRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 14, marginBottom: 10 },
-  groupBadge: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  groupBadgeText: { fontSize: 15, fontWeight: '900' },
-  groupInfo: { flex: 1, gap: 2 },
-  groupTitle: { fontSize: 14, fontWeight: '800' },
-  groupCats: { fontSize: 12, fontWeight: '600' },
-  groupAmount: { fontSize: 15, fontWeight: '900' },
-  addRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 52, borderRadius: 18, borderWidth: 1.5, borderStyle: 'dashed', marginBottom: 18 },
-  addRowText: { fontSize: 14, fontWeight: '700' },
-  historyTotal: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderRadius: 22, paddingVertical: 18, paddingHorizontal: 20, marginBottom: 16 },
-  historyTotalAmount: { color: '#FFFFFF', fontSize: 28, fontWeight: '900', letterSpacing: -0.5, marginTop: 4 },
-  historyCount: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, backgroundColor: 'rgba(255,255,255,0.14)' },
-  historyCountText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
-  thinCardTouchable: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingHorizontal: 14 },
-  thinLeft: { flex: 1, gap: 2 },
-  catBadge: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  swipeRowContainer: { marginBottom: 10 },
-  swipeActionsRow: { borderRadius: 16, overflow: 'hidden', top: 2, bottom: 2, right: 2 },
-};
-
-const baseStyles = {
+const styles = StyleSheet.create({
   subTabsContainer: {
     height: 48,
     flexDirection: 'row',
-    borderBottomWidth: 1.5,
+    borderBottomWidth: 1,
   },
   subTab: {
     flex: 1,
@@ -907,15 +845,15 @@ const baseStyles = {
   },
   scrollContainer: {
     padding: 16,
-    paddingBottom: 80,
+    paddingBottom: 96,
   },
   tabContent: {
     width: '100%',
   },
   balanceCard: {
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 16,
+    borderRadius: 22,
+    padding: 20,
+    marginBottom: 18,
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.1,
@@ -923,24 +861,26 @@ const baseStyles = {
     elevation: 3,
   },
   balanceLabel: {
-    color: 'rgba(255, 255, 255, 0.7)',
-    fontSize: 10.5,
-    fontWeight: '700',
+    color: '#C7D2E5',
+    fontSize: 13,
+    fontWeight: '600',
   },
   balanceAmountText: {
-    color: '#ffffff',
-    fontSize: 24,
+    color: '#FFFFFF',
+    fontSize: 34,
     fontWeight: '900',
     marginVertical: 8,
+    letterSpacing: -1,
+    marginTop: 6,
   },
   balanceSubRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.15)',
-    paddingTop: 10,
-    marginTop: 6,
+    borderTopColor: 'rgba(255,255,255,0.15)',
+    paddingTop: 14,
+    marginTop: 16,
   },
   balanceSubItem: {
     flex: 1,
@@ -963,18 +903,18 @@ const baseStyles = {
     backgroundColor: 'rgba(255,255,255,0.2)',
   },
   card: {
-    borderWidth: 1.5,
-    borderRadius: 12,
-    padding: 16,
+    borderWidth: 1,
+    borderRadius: 18,
+    padding: 18,
     marginBottom: 16,
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.05,
+    shadowOpacity: 0,
     shadowRadius: 6,
-    elevation: 2,
+    elevation: 0,
   },
   cardTitle: {
-    fontSize: 13,
+    fontSize: 16,
     fontWeight: '900',
     marginBottom: 15,
   },
@@ -1052,13 +992,13 @@ const baseStyles = {
   },
   barTrack: {
     height: 10,
-    borderRadius: 5,
+    borderRadius: 999,
     width: '100%',
     overflow: 'hidden',
   },
   barFill: {
     height: '100%',
-    borderRadius: 5,
+    borderRadius: 999,
   },
   carouselContainer: {
     flexDirection: 'row',
@@ -1081,11 +1021,13 @@ const baseStyles = {
     fontWeight: '900',
   },
   monthlyTotalCard: {
-    borderWidth: 1.5,
-    borderRadius: 10,
+    borderWidth: 1,
+    borderRadius: 18,
     padding: 14,
     alignItems: 'center',
     marginBottom: 16,
+    shadowOpacity: 0,
+    elevation: 0,
   },
   monthlyTotalLabel: {
     fontSize: 10,
@@ -1102,19 +1044,23 @@ const baseStyles = {
     textAlign: 'center',
   },
   thinCard: {
-    borderWidth: 1.5,
-    borderRadius: 8,
+    borderWidth: 1,
+    borderRadius: 18,
     overflow: 'hidden',
+    shadowOpacity: 0,
+    elevation: 0,
   },
   thinCardTouchable: {
-    paddingVertical: 10,
-    paddingHorizontal: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 14,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 12,
   },
   thinLeft: {
     flex: 1,
+    gap: 2,
   },
   thinDateText: {
     fontSize: 9.5,
@@ -1131,15 +1077,15 @@ const baseStyles = {
   },
   swipeRowContainer: {
     position: 'relative',
-    marginBottom: 8,
+    marginBottom: 10,
   },
   swipeActionsRow: {
     position: 'absolute',
-    top: 0,
-    bottom: 0,
-    right: 0,
+    top: 2,
+    bottom: 2,
+    right: 2,
     flexDirection: 'row',
-    borderRadius: 8,
+    borderRadius: 16,
     overflow: 'hidden',
   },
   swipeActionBtn: {
@@ -1181,15 +1127,15 @@ const baseStyles = {
   },
   modalSheet: {
     ...webContentWidth,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
     padding: 20,
     paddingBottom: 35,
   },
   modalHeaderDrag: {
-    width: 40,
+    width: 36,
     height: 4,
-    backgroundColor: '#C6C8CA',
+    backgroundColor: '#D0D5DD',
     borderRadius: 2,
     alignSelf: 'center',
     marginBottom: 16,
@@ -1217,10 +1163,11 @@ const baseStyles = {
   },
   dropdownBtn: {
     height: 44,
-    borderRadius: 8,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 12,
+    minHeight: 48,
   },
   dropdownMenu: {
     position: 'absolute',
@@ -1245,8 +1192,9 @@ const baseStyles = {
   chipBtn: {
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 20,
+    borderRadius: 999,
     borderWidth: 1.5,
+    minHeight: 36,
   },
   chipText: {
     fontSize: 11,
@@ -1255,10 +1203,11 @@ const baseStyles = {
   formInput: {
     height: 44,
     borderWidth: 1.5,
-    borderRadius: 8,
+    borderRadius: 14,
     paddingHorizontal: 14,
     fontSize: 13,
     fontWeight: '700',
+    minHeight: 48,
   },
   formActionsRow: {
     flexDirection: 'row',
@@ -1268,9 +1217,10 @@ const baseStyles = {
   cancelBtn: {
     flex: 1,
     height: 44,
-    borderRadius: 8,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
+    minHeight: 52,
   },
   cancelBtnText: {
     fontSize: 13,
@@ -1279,15 +1229,74 @@ const baseStyles = {
   saveBtn: {
     flex: 2,
     height: 44,
-    borderRadius: 8,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
+    minHeight: 52,
   },
   actionBtnText: {
     color: '#ffffff',
     fontSize: 13,
     fontWeight: '900',
   },
-};
+  splitBar: { flexDirection: 'row', height: 12, borderRadius: 6, overflow: 'hidden', gap: 3, marginTop: 14 },
+  splitLegend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 6, marginTop: 12 },
+  splitLegendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  splitDot: { width: 8, height: 8, borderRadius: 4 },
+  splitLegendText: { color: '#E4E7EC', fontSize: 12, fontWeight: '700' },
+  walletHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+  walletTitle: { fontSize: 18, fontWeight: '900' },
+  monthPill: { flexDirection: 'row', alignItems: 'center', height: 36, borderRadius: 999, borderWidth: 1, paddingHorizontal: 4 },
+  monthPillBtn: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
+  monthPillDivider: { width: 1, height: 16 },
+  legendGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8, marginTop: 14 },
+  legendItem: { width: '50%', flexDirection: 'row', alignItems: 'center', gap: 6, paddingRight: 8 },
+  legendText: { color: '#E4E7EC', fontSize: 12, fontWeight: '700', flexShrink: 1 },
+  sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
+  sectionTitle: { fontSize: 16, fontWeight: '900' },
+  sectionLink: { minHeight: 44, justifyContent: 'center' },
+  sectionLinkText: { fontSize: 13, fontWeight: '700' },
+  groupEmpty: { fontSize: 13, fontWeight: '600', textAlign: 'center', paddingVertical: 20 },
+  groupRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderWidth: 1,
+    borderRadius: 18,
+    paddingVertical: 14,
+    paddingHorizontal: 14,
+    marginBottom: 10,
+  },
+  groupBadge: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  groupBadgeText: { fontSize: 15, fontWeight: '900' },
+  groupInfo: { flex: 1, gap: 2 },
+  groupTitle: { fontSize: 14, fontWeight: '800' },
+  groupCats: { fontSize: 12, fontWeight: '600' },
+  groupAmount: { fontSize: 15, fontWeight: '900' },
+  addRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    height: 52,
+    borderRadius: 18,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    marginBottom: 18,
+  },
+  addRowText: { fontSize: 14, fontWeight: '700' },
+  historyTotal: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderRadius: 22,
+    paddingVertical: 18,
+    paddingHorizontal: 20,
+    marginBottom: 16,
+  },
+  historyTotalAmount: { color: '#FFFFFF', fontSize: 28, fontWeight: '900', letterSpacing: -0.5, marginTop: 4 },
+  historyCount: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, backgroundColor: 'rgba(255,255,255,0.14)' },
+  historyCountText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
+  catBadge: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+});
 
-const styles = StyleSheet.create(restyle(baseStyles, redesign));

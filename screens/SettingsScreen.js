@@ -15,6 +15,7 @@ import { showAlert } from '../utils/appAlert';
 import { showRewardedAd } from '../utils/ads';
 import { PREMIUM_ENABLED } from '../constants/devFlags';
 import { Ionicons } from '@expo/vector-icons';
+import ScreenHeader from '../components/ui/ScreenHeader';
 
 const APP_VERSION = require('../app.json').expo.version;
 
@@ -523,13 +524,7 @@ export default function SettingsScreen({
     const detail = DETAIL_CONTENT[detailKey];
     return (
       <View style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
-        <View style={[styles.header, { backgroundColor: activeColors.bgApp, borderBottomColor: activeColors.borderColor }]}>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로 가기" onPress={() => setDetailKey(null)} style={styles.headerBtn} activeOpacity={0.7}>
-            <Ionicons name="arrow-back" size={22} color={activeColors.textBody} />
-          </TouchableOpacity>
-          <Text style={[styles.headerTitle, { color: isDark ? '#ffffff' : activeColors.brandNavy }]}>{detail.title}</Text>
-          <View style={styles.headerBtn} />
-        </View>
+        <ScreenHeader theme={theme} title={detail.title} onBack={() => setDetailKey(null)} />
         <ScrollView contentContainerStyle={styles.scrollContainer} keyboardShouldPersistTaps="handled">{detail.render()}</ScrollView>
       </View>
     );
@@ -537,13 +532,7 @@ export default function SettingsScreen({
 
   return (
     <View style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
-      <View style={[styles.header, { backgroundColor: activeColors.bgApp, borderBottomColor: activeColors.borderColor }]}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로 가기" onPress={onBack} style={styles.headerBtn} activeOpacity={0.7}>
-          <Ionicons name="arrow-back" size={22} color={activeColors.textBody} />
-        </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: isDark ? '#ffffff' : activeColors.brandNavy }]}>설정</Text>
-        <View style={styles.headerBtn} />
-      </View>
+      <ScreenHeader theme={theme} title="설정" onBack={onBack} />
 
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <Text style={[styles.sectionLabel, { color: activeColors.textMuted }]}>테마</Text>
@@ -682,24 +671,6 @@ export default function SettingsScreen({
 }
 
 const styles = StyleSheet.create({
-  header: {
-    height: 56,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 8,
-    borderBottomWidth: 1,
-  },
-  headerBtn: {
-    width: 56,
-    height: 56,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    fontSize: 15,
-    fontWeight: '900',
-  },
   scrollContainer: {
     padding: 16,
     paddingBottom: 40,

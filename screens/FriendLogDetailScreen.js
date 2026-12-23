@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { Text, View, Image, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
 import { Colors } from '../constants/Colors';
+import { OutcomeColors } from '../constants/theme';
 import { calculateOutcome } from '../utils/achievements';
 import { getRefereeStatus } from '../utils/refereeStatus';
 import TeamBadge from '../components/TeamBadge';
 import SafetySheet from '../components/SafetySheet';
 import { Ionicons } from '@expo/vector-icons';
+import ScreenHeader, { headerAction } from '../components/ui/ScreenHeader';
 
 // Read-only detail view for a friend's diary log - same information as
 // DiaryListScreen's own detail sheet, minus the edit/delete menu and the
@@ -26,21 +28,16 @@ export default function FriendLogDetailScreen({ theme = 'light', log, author, on
 
   return (
     <View style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
-      <View style={[styles.header, { backgroundColor: activeColors.bgApp, borderBottomColor: activeColors.borderColor }]}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로 가기" onPress={onBack} style={styles.headerBtn} activeOpacity={0.7}>
-          <Ionicons name="arrow-back" size={22} color={activeColors.textBody} />
-        </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: isDark ? activeColors.brandRed : activeColors.brandNavy }]} numberOfLines={1}>
-          {author ? `${author.nickname}님의 직관일지` : '직관일지 상세'}
-        </Text>
-        {author?.id ? (
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="신고 또는 차단" onPress={() => setSafetyOpen(true)} style={styles.headerBtn} activeOpacity={0.7}>
+      <ScreenHeader
+        theme={theme}
+        title={author ? `${author.nickname}님의 직관일지` : '직관일지 상세'}
+        onBack={onBack}
+        right={author?.id ? (
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="신고 또는 차단" onPress={() => setSafetyOpen(true)} style={headerAction} activeOpacity={0.7}>
             <Ionicons name="ellipsis-vertical" size={20} color={activeColors.textBody} />
           </TouchableOpacity>
-        ) : (
-          <View style={styles.headerBtn} />
-        )}
-      </View>
+        ) : null}
+      />
       <SafetySheet
         visible={safetyOpen}
         theme={theme}
@@ -91,7 +88,7 @@ export default function FriendLogDetailScreen({ theme = 'light', log, author, on
             </View>
             <View style={[
               styles.outcomeBadge,
-              isWin ? { backgroundColor: '#10B981' } : isLose ? { backgroundColor: '#EE3224' } : { backgroundColor: '#64748B' }
+              { backgroundColor: OutcomeColors[isWin ? '승' : isLose ? '패' : '무'] }
             ]}>
               <Text style={styles.outcomeBadgeText}>
                 {isWin ? '승리 (WIN)' : isLose ? '패배 (LOSE)' : '무승부 (DRAW)'}
@@ -167,25 +164,11 @@ export default function FriendLogDetailScreen({ theme = 'light', log, author, on
 }
 
 const styles = StyleSheet.create({
-  header: {
-    height: 56,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 8,
-    borderBottomWidth: 1,
-  },
   headerBtn: {
     width: 56,
     height: 56,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  headerTitle: {
-    fontSize: 15,
-    fontWeight: '900',
-    flex: 1,
-    textAlign: 'center',
   },
   scrollContent: {
     padding: 16,

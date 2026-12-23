@@ -1,10 +1,12 @@
 import React from 'react';
 import { Text, View, Image, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
 import { Colors } from '../constants/Colors';
+import { OutcomeColors } from '../constants/theme';
 import { sectionLabelBase } from '../constants/sharedStyles';
 import { calculateOutcome } from '../utils/achievements';
 import { showAlert } from '../utils/appAlert';
 import { Ionicons } from '@expo/vector-icons';
+import ScreenHeader, { headerAction } from '../components/ui/ScreenHeader';
 
 const CATEGORY_LABELS = {
   jersey: { label: '유니폼', emoji: '👕' },
@@ -12,7 +14,6 @@ const CATEGORY_LABELS = {
   etc: { label: '기타', emoji: '🎽' },
 };
 
-const OUTCOME_COLORS = { 승: '#10B981', 무: '#94A3B8', 패: '#EE3224' };
 
 export default function GoodsDetailScreen({
   theme = 'light',
@@ -52,17 +53,16 @@ export default function GoodsDetailScreen({
 
   return (
     <View style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
-      <View style={[styles.header, { backgroundColor: activeColors.bgApp, borderBottomColor: activeColors.borderColor }]}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로 가기" onPress={onBack} style={styles.headerBtn} activeOpacity={0.7}>
-          <Ionicons name="arrow-back" size={22} color={activeColors.textBody} />
-        </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: isDark ? '#ffffff' : activeColors.brandNavy }]} numberOfLines={1}>
-          굿즈 상세
-        </Text>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="더보기" onPress={openMoreMenu} style={styles.headerBtn} activeOpacity={0.7}>
-          <Ionicons name="ellipsis-horizontal" size={20} color={activeColors.textBody} />
-        </TouchableOpacity>
-      </View>
+      <ScreenHeader
+        theme={theme}
+        title="굿즈 상세"
+        onBack={onBack}
+        right={(
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="더보기" onPress={openMoreMenu} style={headerAction} activeOpacity={0.7}>
+            <Ionicons name="ellipsis-vertical" size={20} color={activeColors.textBody} />
+          </TouchableOpacity>
+        )}
+      />
 
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         {goodsItem.photo_url ? (
@@ -114,8 +114,8 @@ export default function GoodsDetailScreen({
                     {log.homeTeam} {log.homeScore}:{log.awayScore} {log.awayTeam}
                   </Text>
                 </View>
-                <View style={[styles.outcomeBadge, { backgroundColor: `${OUTCOME_COLORS[outcome]}22` }]}>
-                  <Text style={[styles.outcomeText, { color: OUTCOME_COLORS[outcome] }]}>{outcome}</Text>
+                <View style={[styles.outcomeBadge, { backgroundColor: `${OutcomeColors[outcome]}22` }]}>
+                  <Text style={[styles.outcomeText, { color: OutcomeColors[outcome] }]}>{outcome}</Text>
                 </View>
               </View>
             );
@@ -127,26 +127,6 @@ export default function GoodsDetailScreen({
 }
 
 const styles = StyleSheet.create({
-  header: {
-    height: 56,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 8,
-    borderBottomWidth: 1,
-  },
-  headerBtn: {
-    width: 56,
-    height: 56,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    fontSize: 15,
-    fontWeight: '900',
-    flex: 1,
-    textAlign: 'center',
-  },
   scrollContainer: {
     padding: 16,
     paddingBottom: 40,

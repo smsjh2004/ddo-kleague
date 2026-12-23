@@ -15,6 +15,7 @@ import TeamBadge from '../components/TeamBadge';
 import { showAlert } from '../utils/appAlert';
 import { showInterstitialAd } from '../utils/ads';
 import { Ionicons } from '@expo/vector-icons';
+import ScreenHeader, { headerAction } from '../components/ui/ScreenHeader';
 
 export default function ProfileEditScreen({
   theme = 'light',
@@ -101,15 +102,16 @@ export default function ProfileEditScreen({
 
   return (
     <View style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
-      <View style={[styles.header, { backgroundColor: activeColors.bgApp, borderBottomColor: activeColors.borderColor }]}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로 가기" onPress={onBack} style={styles.headerBtn} activeOpacity={0.7}>
-          <Ionicons name="arrow-back" size={22} color={activeColors.textBody} />
-        </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: isDark ? '#ffffff' : activeColors.brandNavy }]}>프로필 수정</Text>
-        <TouchableOpacity onPress={handleSave} style={styles.headerBtn} activeOpacity={0.7}>
-          <Text style={[styles.headerSaveText, { color: activeColors.brandRed }]}>저장</Text>
-        </TouchableOpacity>
-      </View>
+      <ScreenHeader
+        theme={theme}
+        title="프로필 수정"
+        onBack={onBack}
+        right={(
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="저장" onPress={handleSave} style={headerAction} activeOpacity={0.7}>
+            <Text style={[styles.headerSaveText, { color: activeColors.brandRed }]}>저장</Text>
+          </TouchableOpacity>
+        )}
+      />
 
       <ScrollView contentContainerStyle={styles.scrollContainer} keyboardShouldPersistTaps="handled">
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="사진 선택" onPress={pickAvatar} activeOpacity={0.8} style={styles.avatarTouch}>
@@ -168,24 +170,6 @@ export default function ProfileEditScreen({
 }
 
 const styles = StyleSheet.create({
-  header: {
-    height: 56,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 8,
-    borderBottomWidth: 1,
-  },
-  headerBtn: {
-    width: 56,
-    height: 56,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    fontSize: 15,
-    fontWeight: '900',
-  },
   headerSaveText: {
     fontSize: 13.5,
     fontWeight: '900',

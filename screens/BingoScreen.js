@@ -8,7 +8,7 @@ import { getBingoGrid, getStampedStadiumKeys, countCompletedBingoLines } from '.
 import { Ionicons } from '@expo/vector-icons';
 import StampMark from '../components/ui/StampMark';
 import GrowBar from '../components/ui/GrowBar';
-import { restyle } from '../utils/restyle';
+import ScreenHeader from '../components/ui/ScreenHeader';
 
 const HISTORY_KEY = 'kleague_bingo_history';
 const ROUND_KEYS = { k1: 'kleague_bingo_round_k1', k2: 'kleague_bingo_round_k2' };
@@ -70,13 +70,7 @@ export default function BingoScreen({ theme = 'light', logs = [], myTeam, onBack
 
   return (
     <View style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
-      <View style={[styles.header, { backgroundColor: activeColors.bgApp, borderBottomColor: activeColors.borderColor }]}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로 가기" onPress={onBack} style={styles.headerBtn} activeOpacity={0.7}>
-          <Ionicons name="arrow-back" size={22} color={activeColors.textBody} />
-        </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: isDark ? '#ffffff' : activeColors.brandNavy }]}>원정 구장 도장깨기</Text>
-        <View style={styles.headerBtn} />
-      </View>
+      <ScreenHeader theme={theme} title="원정 구장 도장깨기" onBack={onBack} />
 
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <Text style={[styles.hint, { color: activeColors.textMuted }]}>
@@ -182,72 +176,21 @@ export default function BingoScreen({ theme = 'light', logs = [], myTeam, onBack
   );
 }
 
-const redesign = {
-  scrollContainer: { padding: 16 },
-  toggleContainer: { borderRadius: 999 },
-  toggleBtn: { borderRadius: 999 },
-  bingoCountBadge: { borderRadius: 6 },
-  bingoCell: { borderRadius: 14 },
-  historyToggle: { borderRadius: 14, minHeight: 48 },
-  historyRow: { borderRadius: 14 },
-  bingoCell: { borderRadius: 14, overflow: 'hidden' },
-  header: { borderBottomWidth: 0 },
-  headerTitle: { fontSize: 17, fontWeight: '900' },
-  scrollContainer: { padding: 16, paddingBottom: 32 },
-  hint: { fontSize: 13, lineHeight: 19, marginBottom: 14 },
-  chipRow: { flexDirection: 'row', gap: 6, marginBottom: 14 },
-  chip: { height: 34, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, justifyContent: 'center' },
-  chipText: { fontSize: 13, fontWeight: '700' },
-  summaryCard: { borderRadius: 20, padding: 18, gap: 12, marginBottom: 16 },
-  summaryTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
-  summaryLines: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
-  summaryBig: { color: '#FFFFFF', fontSize: 40, fontWeight: '900', lineHeight: 44 },
-  summaryUnit: { color: '#C7D2E5', fontSize: 15, fontWeight: '800' },
-  summaryRight: { alignItems: 'flex-end' },
-  summaryStamp: { color: '#FFFFFF', fontSize: 18, fontWeight: '900' },
-  summaryStampLabel: { color: '#C7D2E5', fontSize: 11, fontWeight: '600' },
-  summaryHint: { color: '#C7D2E5', fontSize: 12, fontWeight: '600' },
-  bingoGrid: { justifyContent: 'flex-start', columnGap: 8, rowGap: 8 },
-  bingoCell: { borderWidth: 1, borderRadius: 16, overflow: 'hidden', aspectRatio: undefined, marginBottom: 0 },
-  bingoCellLabel: { fontSize: 15, fontWeight: '900' },
-  bingoCellTeam: { fontSize: 10.5, fontWeight: '600' },
-  historyToggle: { borderRadius: 16, borderWidth: 1, minHeight: 52, marginTop: 16 },
-  historyRow: { borderRadius: 14, borderWidth: 1 },
-};
-
-const baseStyles = {
-  header: {
-    height: 56,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 8,
-    borderBottomWidth: 1,
-  },
-  headerBtn: {
-    width: 56,
-    height: 56,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    fontSize: 15,
-    fontWeight: '900',
-  },
+const styles = StyleSheet.create({
   scrollContainer: {
     padding: 16,
-    paddingBottom: 40,
+    paddingBottom: 32,
   },
   hint: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '600',
-    lineHeight: 18,
-    marginBottom: 16,
+    lineHeight: 19,
+    marginBottom: 14,
   },
   toggleContainer: {
     flexDirection: 'row',
     borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: 999,
     padding: 3,
     marginBottom: 16,
   },
@@ -255,7 +198,7 @@ const baseStyles = {
     flex: 1,
     paddingVertical: 8,
     alignItems: 'center',
-    borderRadius: 6,
+    borderRadius: 999,
   },
   toggleBtnText: {
     fontSize: 12.5,
@@ -275,7 +218,7 @@ const baseStyles = {
     backgroundColor: 'rgba(16, 185, 129, 0.12)',
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 10,
+    borderRadius: 6,
   },
   bingoCountText: {
     color: '#10B981',
@@ -285,25 +228,28 @@ const baseStyles = {
   bingoGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-start',
+    columnGap: 8,
+    rowGap: 8,
   },
   bingoCell: {
-    aspectRatio: 1,
-    borderWidth: 1.5,
-    borderRadius: 10,
+    aspectRatio: undefined,
+    borderWidth: 1,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 8,
+    marginBottom: 0,
     gap: 2,
     paddingHorizontal: 4,
+    overflow: 'hidden',
   },
   bingoCellLabel: {
-    fontSize: 12,
-    fontWeight: '800',
+    fontSize: 15,
+    fontWeight: '900',
   },
   bingoCellTeam: {
-    fontSize: 7.5,
-    fontWeight: '700',
+    fontSize: 10.5,
+    fontWeight: '600',
   },
   bingoDot: {
     width: 6,
@@ -315,11 +261,12 @@ const baseStyles = {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    borderWidth: 1.5,
-    borderRadius: 10,
+    borderWidth: 1,
+    borderRadius: 16,
     paddingVertical: 12,
     paddingHorizontal: 14,
     marginTop: 16,
+    minHeight: 52,
   },
   historyToggleText: {
     flex: 1,
@@ -336,8 +283,8 @@ const baseStyles = {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    borderWidth: 1.5,
-    borderRadius: 10,
+    borderWidth: 1,
+    borderRadius: 14,
     padding: 12,
     marginTop: 8,
   },
@@ -346,6 +293,17 @@ const baseStyles = {
     fontSize: 12.5,
     fontWeight: '700',
   },
-};
+  chipRow: { flexDirection: 'row', gap: 6, marginBottom: 14 },
+  chip: { height: 34, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, justifyContent: 'center' },
+  chipText: { fontSize: 13, fontWeight: '700' },
+  summaryCard: { borderRadius: 20, padding: 18, gap: 12, marginBottom: 16 },
+  summaryTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
+  summaryLines: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
+  summaryBig: { color: '#FFFFFF', fontSize: 40, fontWeight: '900', lineHeight: 44 },
+  summaryUnit: { color: '#C7D2E5', fontSize: 15, fontWeight: '800' },
+  summaryRight: { alignItems: 'flex-end' },
+  summaryStamp: { color: '#FFFFFF', fontSize: 18, fontWeight: '900' },
+  summaryStampLabel: { color: '#C7D2E5', fontSize: 11, fontWeight: '600' },
+  summaryHint: { color: '#C7D2E5', fontSize: 12, fontWeight: '600' },
+});
 
-const styles = StyleSheet.create(restyle(baseStyles, redesign));

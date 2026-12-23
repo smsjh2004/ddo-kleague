@@ -24,7 +24,6 @@ import BingoScreen from './BingoScreen';
 import ClosetScreen from './ClosetScreen';
 import CharacterCard from '../components/CharacterCard';
 import CoachMarks from '../components/CoachMarks';
-import { restyle } from '../utils/restyle';
 
 const DEFAULT_SECTION_ORDER = ['achievements', 'friends', 'goods', 'bingo'];
 const SECTION_ORDER_KEY = 'kleague_mypage_section_order';
@@ -369,45 +368,22 @@ export default function MyPageScreen({
   );
 }
 
-const redesign = {
-  scrollContainer: { padding: 16, paddingBottom: 40 },
-  headerCard: { borderRadius: 20 },
-  titlePill: { borderRadius: 999 },
-  headerCard: { borderRadius: 22, borderWidth: 1, padding: 18 },
-  headerCardTitle: { fontSize: 15, fontWeight: '800', color: '#FFFFFF' },
-  headerTopRight: { flexDirection: 'row', gap: 8 },
-  headerIconBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
-  titlePill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 5, marginTop: 8, backgroundColor: 'rgba(255,255,255,0.12)' },
-  titlePillText: { color: '#F5B301', fontSize: 12, fontWeight: '800' },
-  tileEmojiWrap: { width: 44, height: 44, borderRadius: 14 },
-  tile: { borderWidth: 1, borderRadius: 18, shadowOpacity: 0, elevation: 0, height: 78, marginBottom: 10 },
-  tileBar: { height: 4, borderRadius: 2, marginTop: 8, overflow: 'hidden' },
-  tileBarFill: { height: 4, borderRadius: 2 },
-  profileRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 4 },
-  avatarImg: { width: 64, height: 64, borderRadius: 32, borderWidth: 2, borderColor: 'rgba(255,255,255,0.35)' },
-  profileInfoCol: { flex: 1 },
-  nicknameText: { color: '#FFFFFF', fontSize: 20, fontWeight: '900' },
-  teamLine: { color: '#C7D2E5', fontSize: 13, fontWeight: '700', marginTop: 2 },
-  headerTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  tileTitle: { fontSize: 15, fontWeight: '800' },
-  tileSubtitle: { fontSize: 12, fontWeight: '600', marginTop: 2 },
-};
-
-const baseStyles = {
+const styles = StyleSheet.create({
   scrollContainer: {
     padding: 16,
     paddingBottom: 40,
   },
   headerCard: {
-    borderRadius: 16,
-    padding: 16,
+    borderRadius: 22,
+    padding: 18,
     marginBottom: 16,
+    borderWidth: 1,
   },
   headerTopRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: 12,
   },
   headerTopLeft: {
     flexDirection: 'row',
@@ -417,24 +393,25 @@ const baseStyles = {
   headerTopRight: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 16,
+    gap: 8,
   },
   headerCardTitle: {
-    color: '#ffffff',
-    fontSize: 14,
-    fontWeight: '900',
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '800',
   },
   profileRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
+    marginTop: 4,
   },
   avatarImg: {
     width: 64,
     height: 64,
     borderRadius: 32,
     borderWidth: 2,
-    borderColor: '#EE3224',
+    borderColor: 'rgba(255,255,255,0.35)',
   },
   avatarPlaceholder: {
     backgroundColor: 'rgba(255,255,255,0.1)',
@@ -446,20 +423,25 @@ const baseStyles = {
     gap: 6,
   },
   nicknameText: {
-    color: '#ffffff',
-    fontSize: 17,
+    color: '#FFFFFF',
+    fontSize: 20,
     fontWeight: '900',
     flexShrink: 1,
   },
   titlePill: {
     alignSelf: 'flex-start',
     paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingVertical: 5,
     borderRadius: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 8,
+    backgroundColor: 'rgba(255,255,255,0.12)',
   },
   titlePillText: {
-    color: '#FBC02D',
-    fontSize: 11.5,
+    color: '#F5B301',
+    fontSize: 12,
     fontWeight: '800',
   },
   editHint: {
@@ -472,14 +454,15 @@ const baseStyles = {
   tile: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1.5,
-    borderRadius: 14,
-    marginBottom: 12,
+    borderWidth: 1,
+    borderRadius: 18,
+    marginBottom: 10,
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.05,
+    shadowOpacity: 0,
     shadowRadius: 6,
-    elevation: 2,
+    elevation: 0,
+    height: 78,
   },
   tileDragging: {
     shadowOpacity: 0.2,
@@ -500,20 +483,21 @@ const baseStyles = {
     padding: 14,
   },
   tileEmojiWrap: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: 44,
+    height: 44,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
   tileTitle: {
-    fontSize: 14,
-    fontWeight: '900',
+    fontSize: 15,
+    fontWeight: '800',
     marginBottom: 2,
   },
   tileSubtitle: {
-    fontSize: 11.5,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '600',
+    marginTop: 2,
   },
   reorderControls: {
     flexDirection: 'row',
@@ -523,6 +507,16 @@ const baseStyles = {
   moveBtn: {
     padding: 3,
   },
-};
+  headerIconBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.12)',
+  },
+  tileBar: { height: 4, borderRadius: 2, marginTop: 8, overflow: 'hidden' },
+  tileBarFill: { height: 4, borderRadius: 2 },
+  teamLine: { color: '#C7D2E5', fontSize: 13, fontWeight: '700', marginTop: 2 },
+});
 
-const styles = StyleSheet.create(restyle(baseStyles, redesign));

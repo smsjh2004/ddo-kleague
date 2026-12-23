@@ -5,6 +5,7 @@ import { calculateOutcome } from '../utils/achievements';
 import { Ionicons } from '@expo/vector-icons';
 import GoodsModal from './GoodsModal';
 import GoodsDetailScreen from './GoodsDetailScreen';
+import ScreenHeader, { headerAction } from '../components/ui/ScreenHeader';
 
 export default function GoodsScreen({
   theme = 'light',
@@ -64,15 +65,16 @@ export default function GoodsScreen({
         />
       ) : (
         <>
-          <View style={[styles.header, { backgroundColor: activeColors.bgApp, borderBottomColor: activeColors.borderColor }]}>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로 가기" onPress={onBack} style={styles.headerBtn} activeOpacity={0.7}>
-              <Ionicons name="arrow-back" size={22} color={activeColors.textBody} />
-            </TouchableOpacity>
-            <Text style={[styles.headerTitle, { color: isDark ? '#ffffff' : activeColors.brandNavy }]}>굿즈 보관함</Text>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="굿즈 추가" onPress={openNew} style={styles.headerBtn} activeOpacity={0.7}>
-              <Ionicons name="add" size={24} color={activeColors.textBody} />
-            </TouchableOpacity>
-          </View>
+          <ScreenHeader
+            theme={theme}
+            title="굿즈 보관함"
+            onBack={onBack}
+            right={(
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="굿즈 추가" onPress={openNew} style={headerAction} activeOpacity={0.7}>
+                <Ionicons name="add" size={24} color={activeColors.textBody} />
+              </TouchableOpacity>
+            )}
+          />
 
           <ScrollView contentContainerStyle={styles.scrollContainer}>
             <Text style={[styles.hint, { color: activeColors.textMuted }]}>
@@ -145,24 +147,6 @@ export default function GoodsScreen({
 }
 
 const styles = StyleSheet.create({
-  header: {
-    height: 56,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 8,
-    borderBottomWidth: 1,
-  },
-  headerBtn: {
-    width: 56,
-    height: 56,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    fontSize: 15,
-    fontWeight: '900',
-  },
   scrollContainer: {
     padding: 16,
     paddingBottom: 40,
