@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Colors } from '../constants/Colors';
 import ScreenHeader from '../components/ui/ScreenHeader';
 import { SvgIcon } from '../components/CharacterAvatar';
@@ -9,7 +9,7 @@ import { PointChip } from '../components/CharacterCard';
 import { showAlert } from '../utils/appAlert';
 import { haptic } from '../utils/motion';
 import {
-  ANIMALS, SLOTS, MARKING, itemStatus, buyItem, setMarking, toggleEquip, lookFor, cleanMarking,
+  ANIMALS, SLOTS, itemStatus, buyItem, setMarking, toggleEquip, lookFor, cleanMarking,
   registerMarking, isSavedMarking, isWornMarking, markingPrice, adsLeft, claimAd, AD_REWARD, AD_DAILY_LIMIT,
   ANIMAL_PRICE, animalStatus, buyAnimal, chooseAnimal,
 } from '../utils/characterPoints';
@@ -88,8 +88,7 @@ function MarkingEditor({ closet, look, balance, cell, onChange, onDraft, colors,
         <View style={{ flex: 1, gap: 10 }}>
           <View style={styles.markHead}>
             <View style={{ flex: 1 }}>
-              <Text style={[styles.markTitle, { color: ink }]}>새 마킹 새기기</Text>
-              <Text style={[styles.markSub, { color: colors.textMuted }]}>새 마킹은 하나에 {MARKING.price}P예요. 구매한 마킹은 수정할 수 없어요.</Text>
+              <Text style={[styles.markTitle, { color: ink }]}>새 마킹</Text>
             </View>
             <BackPreview look={{ ...look, marking: draft }} size={84} />
           </View>
@@ -133,7 +132,7 @@ function MarkingEditor({ closet, look, balance, cell, onChange, onDraft, colors,
         </View>
       </View>
 
-      <Text style={[styles.markListTitle, { color: ink }]}>내 마킹 {saved.length ? saved.length : ''}</Text>
+      <Text style={[styles.markListTitle, { color: ink }]}>내 마킹</Text>
       <View style={styles.grid}>
         <TouchableOpacity
           onPress={() => wear({ name: '', number: '' })}
@@ -147,7 +146,7 @@ function MarkingEditor({ closet, look, balance, cell, onChange, onDraft, colors,
             <SvgIcon xml={jerseyBackSvg(look.jersey, null, 'mk_none')} size={cell - 44} />
           </View>
           <Text style={[styles.itemName, { color: colors.textBody }]}>마킹 없음</Text>
-          <Text style={[styles.itemStatusText, { color: off ? colors.accent : colors.textMuted }]}>{off ? '착용 중' : '무료'}</Text>
+          <Text style={[styles.itemStatusText, { color: off ? colors.accent : colors.textMuted }]}>{off ? '착용 중' : ''}</Text>
         </TouchableOpacity>
         {saved.map((m, i) => {
           const on = isWornMarking(closet, m);
@@ -167,14 +166,11 @@ function MarkingEditor({ closet, look, balance, cell, onChange, onDraft, colors,
                 <SvgIcon xml={jerseyBackSvg(look.jersey, m, `mk_${i}`)} size={cell - 44} />
               </View>
               <Text style={[styles.itemName, { color: colors.textBody }]} numberOfLines={1}>{label}</Text>
-              <Text style={[styles.itemStatusText, { color: on ? colors.accent : colors.textMuted }]}>{on ? '착용 중' : '보유'}</Text>
+              <Text style={[styles.itemStatusText, { color: on ? colors.accent : colors.textMuted }]}>{on ? '착용 중' : ''}</Text>
             </TouchableOpacity>
           );
         })}
       </View>
-      <Text style={[styles.hint, { color: colors.textMuted }]}>
-        구매한 마킹은 사라지지 않아요. 눌러서 언제든 바꿔 입을 수 있어요.
-      </Text>
     </View>
   );
 }
@@ -281,7 +277,7 @@ export default function ClosetScreen({ theme = 'light', character, myTeam, onBac
             onTurn={() => haptic.light()}
           />
           {hasBackView(look.animal) && (
-            <Text style={[styles.turnHint, { color: colors.textMuted }]}>눌러서 등번호 보기</Text>
+            <Ionicons name="sync-outline" size={18} color={colors.textMuted} style={styles.turnHint} />
           )}
         </View>
 
@@ -310,7 +306,7 @@ export default function ClosetScreen({ theme = 'light', character, myTeam, onBac
               <Ionicons name="play-circle" size={30} color={ink} />
               <View style={{ flex: 1 }}>
                 <Text style={[styles.adTitle, { color: ink }]}>광고 보고 {AD_REWARD.min}~{AD_REWARD.max}P 받기</Text>
-                <Text style={[styles.adSub, { color: colors.textMuted }]}>{left > 0 ? `오늘 ${left}번 더 받을 수 있어요` : '오늘은 다 받았어요. 내일 또 만나요!'}</Text>
+                <Text style={[styles.adSub, { color: colors.textMuted }]}>{left > 0 ? `오늘 ${left}번 남음` : '오늘은 다 받았어요'}</Text>
               </View>
               <TouchableOpacity
                 onPress={watch}
@@ -409,9 +405,6 @@ export default function ClosetScreen({ theme = 'light', character, myTeam, onBac
             );
           })}
         </View>
-        <Text style={[styles.hint, { color: colors.textMuted }]}>
-          가진 아이템을 누르면 입거나 벗어요. 포인트는 직관일지, 사진·소감, 새 구장, 업적으로 쌓여요.
-        </Text>
         </>
         )}
       </ScrollView>
@@ -436,17 +429,10 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', gap: 6, paddingHorizontal: 16 },
   markListTitle: { fontSize: 15, fontWeight: '900', marginTop: 18, marginBottom: 10 },
   markCard: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, borderWidth: 1, padding: 14, marginBottom: 10 },
-  markBadge: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  markBadgeText: { fontSize: 22, fontWeight: '900' },
   markTitle: { fontSize: 15, fontWeight: '900' },
-  markSub: { fontSize: 12, fontWeight: '600', marginTop: 2 },
-  markPrice: { fontSize: 14, fontWeight: '900' },
   markRow: { flexDirection: 'row', gap: 8 },
   markOk: { height: 46, borderRadius: 12, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   markOkText: { fontSize: 15, fontWeight: '900' },
-  savedRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  savedChip: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
-  savedText: { fontSize: 13, fontWeight: '800' },
   adCard: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, borderWidth: 1, padding: 14, marginTop: 10 },
   adTitle: { fontSize: 15, fontWeight: '900' },
   adSub: { fontSize: 12, fontWeight: '600', marginTop: 2 },
@@ -460,5 +446,4 @@ const styles = StyleSheet.create({
   itemName: { fontSize: 12.5, fontWeight: '700', marginTop: 4 },
   itemStatus: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 2 },
   itemStatusText: { fontSize: 12, fontWeight: '800' },
-  hint: { fontSize: 12, lineHeight: 18, marginTop: 16 },
 });

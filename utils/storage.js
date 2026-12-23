@@ -22,7 +22,7 @@ export const storage = {
       if (val === null) return defaultValue;
       try {
         return JSON.parse(val);
-      } catch (err) {
+      } catch {
         return val; // Return raw string if parsing fails
       }
     } catch (e) {

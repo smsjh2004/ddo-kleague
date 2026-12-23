@@ -28,7 +28,6 @@ function setup(overrides = {}) {
     ...overrides.auth,
   };
   const controller = lifecycle.createSessionController({
-    auth,
     timeoutMs: 25,
     loadProfile: async (id) => {
       assert.equal(inAuthCallback, false, 'Queries must run outside auth notification callbacks');

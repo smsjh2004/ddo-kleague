@@ -10,11 +10,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors } from '../constants/Colors';
 import { signInWithKakao } from '../utils/auth';
 import { showAlert } from '../utils/appAlert';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import Carousel, { Dots } from '../components/ui/Carousel';
 import { Bubble, ScheduleShowcase, DiaryShowcase, AnalysisShowcase, WalletShowcase, BingoShowcase } from '../components/ui/LoginShowcase';
 import PressableScale from '../components/ui/PressableScale';
 import FadeInUp from '../components/ui/FadeInUp';
+import ConsentSheet from '../components/ConsentSheet';
+import { rememberConsent } from '../utils/consent';
 
 // Feature intro shown before login: a caption bubble over a real-screen
 // showcase, swiped through, with the Kakao button always available below.
@@ -34,9 +36,13 @@ export default function LoginScreen({ theme = 'light', onLoggedIn }) {
   const [loading, setLoading] = useState(false);
   const [index, setIndex] = useState(0);
 
+  const [asking, setAsking] = useState(false);
+
   const handleKakaoLogin = async () => {
+    setAsking(false);
     setLoading(true);
     try {
+      await rememberConsent();
       const session = await signInWithKakao();
       if (session && onLoggedIn) {
         onLoggedIn(session);
@@ -82,7 +88,7 @@ export default function LoginScreen({ theme = 'light', onLoggedIn }) {
           <Dots count={SLIDES.length} index={index} color={ink} track={activeColors.borderColor} onSelect={setIndex} />
           <PressableScale
             style={[styles.kakaoBtn, loading && styles.kakaoBtnDisabled]}
-            onPress={handleKakaoLogin}
+            onPress={() => setAsking(true)}
             disabled={loading}
             accessibilityLabel="카카오로 시작하기"
           >
@@ -95,9 +101,10 @@ export default function LoginScreen({ theme = 'light', onLoggedIn }) {
               </>
             )}
           </PressableScale>
-          <Text style={[styles.legal, { color: activeColors.textMuted }]}>로그인하면 이용약관과 개인정보처리방침에 동의하게 돼요.</Text>
+          <Text style={[styles.legal, { color: activeColors.textMuted }]}>만 14세 이상만 이용할 수 있어요. 약관은 다음 단계에서 확인해요.</Text>
         </View>
       </View>
+      <ConsentSheet theme={theme} visible={asking} onClose={() => setAsking(false)} onAgree={handleKakaoLogin} />
     </SafeAreaView>
   );
 }

@@ -10,15 +10,14 @@ import {
   ScrollView,
   TextInput,
   Modal,
-  Dimensions,
   Image,
   Animated,
-  Switch,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import BottomInset from '../components/BottomInset';
-import { LEAGUE_TEAMS, TEAM_STADIUMS } from '../constants/TeamData';
+import { SEASONS, homeStadium, seasonOf, teamsOf } from '../constants/TeamData';
+import SeasonChips from '../components/ui/SeasonChips';
 import { Colors } from '../constants/Colors';
 import { webContentWidth } from '../constants/sharedStyles';
 import TeamBadge from '../components/TeamBadge';
@@ -27,13 +26,15 @@ import { getTodayString, buildMonthGrid } from '../utils/date';
 import useSwipeDismissModal from '../hooks/useSwipeDismissModal';
 import useBack from '../hooks/useBack';
 import { showAlert } from '../utils/appAlert';
+import { reportError } from '../utils/reportError';
 import GoodsModal from './GoodsModal';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import Fold from '../components/ui/Fold';
+import ToggleSwitch from '../components/ui/ToggleSwitch';
 import PressableScale from '../components/ui/PressableScale';
-import { Accent } from '../constants/theme';
+import StarInput from '../components/ui/StarInput';
 import { recentUnloggedMatches, matchesOn, findLogForMatch, toAutofill } from '../utils/recentMatches';
 
-const { width } = Dimensions.get('window');
 
 // Stored weather values keep their emoji prefix for older records; the UI shows an icon.
 const WEATHER_ICONS = { '☀️맑음': 'sunny-outline', '☁️흐림': 'cloud-outline', '🌧️비': 'rainy-outline', '❄️눈': 'snow-outline' };
@@ -61,8 +62,8 @@ export default function DiaryWriteScreen({
   
   // Form State
   // A game starts at 0:0; the fan only types the goals.
-  const [homeScore, setHomeScore] = useState('0');
-  const [awayScore, setAwayScore] = useState('0');
+  const [homeScore, setHomeScore] = useState('');
+  const [awayScore, setAwayScore] = useState('');
   const [homeTeam, setHomeTeam] = useState('');
   const [awayTeam, setAwayTeam] = useState('');
   const [date, setDate] = useState(getTodayString());
@@ -72,7 +73,7 @@ export default function DiaryWriteScreen({
   // edits and games handed over from the schedule go straight to the form.
   const recentGames = useMemo(
     () => (editLogData || autofillData ? [] : recentUnloggedMatches(schedule, logs, myTeam, getTodayString())),
-    [], // eslint-disable-line react-hooks/exhaustive-deps
+    [], // eslint-disable-line react-hooks/exhaustive-deps -- read once, when the form opens
   );
   const [entryMode, setEntryMode] = useState(recentGames.length > 0 ? 'pick' : 'form');
   // A game handed over from the schedule is already chosen, so the form skips
@@ -89,8 +90,8 @@ export default function DiaryWriteScreen({
     setStadium(a.stadium);
     setHomeTeam(a.homeTeam);
     setAwayTeam(a.awayTeam);
-    setHomeScore(a.homeScore === null ? '0' : String(a.homeScore));
-    setAwayScore(a.awayScore === null ? '0' : String(a.awayScore));
+    setHomeScore(a.homeScore === null ? '' : String(a.homeScore));
+    setAwayScore(a.awayScore === null ? '' : String(a.awayScore));
     setEntryMode('form');
   };
   // The chosen game first, then the fan's own team's, then the rest.
@@ -155,6 +156,9 @@ export default function DiaryWriteScreen({
   })).current;
   const [datePickerVisible, setDatePickerVisible] = useState(false);
   const [pickerCalendarDate, setPickerCalendarDate] = useState(new Date());
+
+  // Seasons to jump to in the date picker; a coming season has no games to log.
+  const pickerSeasons = SEASONS.filter((y) => y <= new Date().getFullYear());
 
   const openDatePicker = () => {
     let initialDate = new Date();
@@ -267,7 +271,6 @@ export default function DiaryWriteScreen({
 
   const activeColors = Colors[theme];
   const ink = theme === 'dark' ? '#F2F4F7' : activeColors.brandNavy;
-  const onInk = theme === 'dark' ? '#0E1116' : '#FFFFFF';
   const inkFill = theme === 'dark' ? 'rgba(242, 244, 247, 0.12)' : 'rgba(0, 28, 72, 0.06)';
   const isDark = theme === 'dark';
 
@@ -278,8 +281,8 @@ export default function DiaryWriteScreen({
       setStadium(autofillData.stadium || '');
       setHomeTeam(autofillData.homeTeam || '');
       setAwayTeam(autofillData.awayTeam || '');
-      setHomeScore(autofillData.homeScore !== undefined && autofillData.homeScore !== null ? String(autofillData.homeScore) : '0');
-      setAwayScore(autofillData.awayScore !== undefined && autofillData.awayScore !== null ? String(autofillData.awayScore) : '0');
+      setHomeScore(autofillData.homeScore !== undefined && autofillData.homeScore !== null ? String(autofillData.homeScore) : '');
+      setAwayScore(autofillData.awayScore !== undefined && autofillData.awayScore !== null ? String(autofillData.awayScore) : '');
       clearAutofill(); // Clear it immediately after loading
     }
   }, [autofillData]);
@@ -287,8 +290,8 @@ export default function DiaryWriteScreen({
   // Apply edit log data when editing
   useEffect(() => {
     if (editLogData) {
-      setHomeScore(editLogData.homeScore ? String(editLogData.homeScore) : '0');
-      setAwayScore(editLogData.awayScore ? String(editLogData.awayScore) : '0');
+      setHomeScore(String(editLogData.homeScore ?? ''));
+      setAwayScore(String(editLogData.awayScore ?? ''));
       setHomeTeam(editLogData.homeTeam || '');
       setAwayTeam(editLogData.awayTeam || '');
       setDate(editLogData.date || getTodayString());
@@ -354,12 +357,16 @@ export default function DiaryWriteScreen({
         showAlert('알림', '경기 점수를 입력해 주세요.');
         return false;
       }
-      if (isNaN(parseInt(scoreH)) || isNaN(parseInt(scoreA))) {
+      if (!/^\d+$/.test(scoreH) || !/^\d+$/.test(scoreA)) {
         showAlert('알림', '점수는 올바른 숫자 형태로 기입해주세요.');
         return false;
       }
       if (!date.trim()) {
         showAlert('알림', '직관 날짜를 선택해주세요.');
+        return false;
+      }
+      if (date.trim() > getTodayString()) {
+        showAlert('알림', '아직 열리지 않은 경기예요. 날짜를 확인해 주세요.');
         return false;
       }
       if (existingLog) {
@@ -435,7 +442,7 @@ export default function DiaryWriteScreen({
         setPhotos((prev) => [...prev, ...newUris].slice(0, MAX_PHOTOS));
       }
     } catch (e) {
-      console.error('Image Picker Error:', e);
+      reportError(e, { where: 'diary photo picker' });
       showAlert('오류', '이미지를 불러오는 도중 오류가 발생했습니다.');
     }
   };
@@ -464,8 +471,8 @@ export default function DiaryWriteScreen({
       id: editLogData ? editLogData.id : Date.now().toString(),
       homeTeam,
       awayTeam,
-      homeScore: parseInt(homeScore.trim() === '' ? '0' : homeScore),
-      awayScore: parseInt(awayScore.trim() === '' ? '0' : awayScore),
+      homeScore: parseInt(homeScore, 10),
+      awayScore: parseInt(awayScore, 10),
       date: date.trim(),
       stadium: stadium.trim() || 'K리그 경기장',
       rating,
@@ -479,7 +486,8 @@ export default function DiaryWriteScreen({
     };
 
     // A row left without an amount is not a 0원 expense; drop it.
-    const integratedExpenses = expenseEntries.filter((e) => parseInt(e.amount, 10) > 0).map((e, i) => ({
+    // Switched off, the entries are kept in case it goes back on, but not saved.
+    const integratedExpenses = (expenseTrackingEnabled ? expenseEntries : []).filter((e) => parseInt(e.amount, 10) > 0).map((e, i) => ({
       id: 'exp-' + Date.now() + '-' + i,
       matchId: newLog.id,
       matchTitle: `${homeTeam} VS ${awayTeam}`,
@@ -501,9 +509,7 @@ export default function DiaryWriteScreen({
   const selectTeam = (teamName) => {
     if (pickerTarget === 'home') {
       setHomeTeam(teamName);
-      if (TEAM_STADIUMS[teamName]) {
-        setStadium(TEAM_STADIUMS[teamName]);
-      }
+      setStadium(homeStadium(teamName, date));
     } else if (pickerTarget === 'away') {
       setAwayTeam(teamName);
     }
@@ -552,6 +558,9 @@ export default function DiaryWriteScreen({
 
   const showK1 = pickerDivision === 'all' || pickerDivision === 'k1';
   const showK2 = pickerDivision === 'all' || pickerDivision === 'k2';
+  // The clubs of the season the game was played in (promotion moves them).
+  const pickerSeason = seasonOf(date);
+  const pickerTeams = teamsOf(pickerSeason);
 
   return (
     <View style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
@@ -562,8 +571,7 @@ export default function DiaryWriteScreen({
         {/* Three steps: the match, the experience, then optional details. */}
         {step === 1 && entryMode === 'pick' && (
           <View style={styles.stepWrapper}>
-            <Text style={[styles.stepTitleText, { color: ink }]}>어떤 경기였나요?</Text>
-            <Text style={[styles.pickLabel, { color: activeColors.textMuted }]}>다녀온 경기 · 아직 기록 안 함</Text>
+            <Text style={[styles.pickLabel, { color: activeColors.textMuted }]}>최근 경기</Text>
             {recentGames.map((m) => {
               const isHome = m.home === myTeam.trim();
               const opponent = isHome ? m.away : m.home;
@@ -595,22 +603,18 @@ export default function DiaryWriteScreen({
               <Text style={[styles.pickFindText, { color: activeColors.textBody }]}>다른 경기 찾기</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.pickManual} onPress={() => setEntryMode('form')} accessibilityRole="button">
-              <Text style={[styles.pickManualText, { color: activeColors.textMuted }]}>직접 입력할게요</Text>
+              <Text style={[styles.pickManualText, { color: activeColors.textMuted }]}>직접 입력</Text>
             </TouchableOpacity>
           </View>
         )}
 
         {step === 1 && entryMode === 'form' && (
           <View style={styles.stepWrapper}>
-            {!fromSchedule && (
-            <View style={styles.formTitleRow}>
-              <Text style={[styles.stepTitleText, { color: ink, marginBottom: 0 }]}>어떤 경기였나요?</Text>
-              {recentGames.length > 0 && (
-                <TouchableOpacity onPress={() => setEntryMode('pick')} hitSlop={10} accessibilityRole="button">
-                  <Text style={[styles.pickBack, { color: ink }]}>최근 경기에서 고르기</Text>
-                </TouchableOpacity>
-              )}
-            </View>
+            {!fromSchedule && recentGames.length > 0 && (
+              <TouchableOpacity onPress={() => setEntryMode('pick')} hitSlop={10} style={styles.formTitleRow} accessibilityRole="button">
+                <Ionicons name="chevron-back" size={16} color={ink} />
+                <Text style={[styles.pickBack, { color: ink }]}>최근 경기</Text>
+              </TouchableOpacity>
             )}
 
             {!fromSchedule && dayGames.length > 0 && (
@@ -725,7 +729,7 @@ export default function DiaryWriteScreen({
                 onPress={openDatePicker}
               >
                 <Text style={{ color: date ? activeColors.textBody : activeColors.textMuted, fontSize: 13, fontWeight: '600' }}>
-                  {date || '직관 날짜를 선택해주세요'}
+                  {date || '날짜 선택'}
                 </Text>
                 <Ionicons name="calendar-outline" size={18} color={activeColors.textMuted} />
               </TouchableOpacity>
@@ -735,8 +739,7 @@ export default function DiaryWriteScreen({
               <Text style={[styles.inputLabel, { color: activeColors.textBody }]}>경기장</Text>
               <TextInput
                 style={[styles.formInput, { backgroundColor: activeColors.bgInput, borderColor: activeColors.borderColor, color: activeColors.textBody }]}
-                placeholder="홈팀을 고르면 자동으로 채워져요"
-                placeholderTextColor={activeColors.textMuted}
+                accessibilityLabel="경기장"
                 value={stadium}
                 onChangeText={setStadium}
               />
@@ -747,25 +750,11 @@ export default function DiaryWriteScreen({
 
         {step === 2 && (
           <View style={styles.stepWrapper}>
-            <Text style={[styles.stepTitleText, { color: ink }]}>직관은 어땠나요?</Text>
 
             {/* Stars Rating Selector */}
             <View style={styles.starsSelectorArea}>
-              <Text style={[styles.inputLabel, { color: activeColors.textBody, marginBottom: 12 }]}>별점</Text>
               <View style={styles.starsRow}>
-                {[1, 2, 3, 4, 5].map((starVal) => (
-                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={`별점 ${starVal}점`}
-                    key={starVal}
-                    onPress={() => setRating(starVal)}
-                    style={styles.starTouch}
-                  >
-                    <Ionicons
-                      name={rating >= starVal ? 'star' : 'star-outline'}
-                      size={36}
-                      color={Accent.orange}
-                    />
-                  </TouchableOpacity>
-                ))}
+                <StarInput value={rating} onChange={setRating} />
               </View>
             </View>
 
@@ -776,17 +765,18 @@ export default function DiaryWriteScreen({
               </Text>
               {photos.length === 0 ? (
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel="사진 추가"
                   style={[styles.photoPlaceholderBox, { backgroundColor: activeColors.bgInput, borderColor: activeColors.borderColor }]}
                   onPress={addPhotoFromGallery}
                 >
                   <Ionicons name="camera-outline" size={28} color={activeColors.textMuted} />
-                  <Text style={[styles.photoPlaceholderText, { color: activeColors.textMuted, marginTop: 4 }]}>사진 추가</Text>
                 </TouchableOpacity>
               ) : (
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photoThumbRow}>
                   {photos.map((uri, index) => (
                     <View key={`${uri}-${index}`} style={styles.photoThumbContainer}>
-                      <Image source={{ uri }} style={styles.photoThumb} />
+                      <Image resizeMethod="resize" source={{ uri }} style={styles.photoThumb} />
                       <TouchableOpacity
                         style={styles.photoClearBtn}
                         onPress={() => removePhoto(index)}
@@ -823,8 +813,7 @@ export default function DiaryWriteScreen({
                     color: activeColors.textBody,
                   },
                 ]}
-                placeholder="선수 활약, 경기장 분위기, 기억하고 싶은 순간"
-                placeholderTextColor={activeColors.textMuted}
+                accessibilityLabel="소감"
                 multiline={true}
                 numberOfLines={5}
                 maxLength={MAX_REVIEW_CHARS}
@@ -838,8 +827,6 @@ export default function DiaryWriteScreen({
 
         {step === 3 && (
           <View style={styles.stepWrapper}>
-            <Text style={[styles.stepTitleText, { color: ink }]}>그날의 기록</Text>
-            <Text style={[styles.stepDescText, { color: activeColors.textMuted }]}>모두 선택이에요. 없으면 바로 저장하세요.</Text>
             {/* Weather Selection */}
             <View style={styles.inputGroup}>
               <Text style={[styles.inputLabel, { color: activeColors.textBody, marginBottom: 8 }]}>날씨</Text>
@@ -946,12 +933,11 @@ export default function DiaryWriteScreen({
                           {friend ? (
                             <>
                               <Text style={{ flex: 1, fontSize: 13, fontWeight: '800', color: activeColors.textBody }} numberOfLines={1}>{friend.nickname}</Text>
-                              <Text style={{ fontSize: 11, fontWeight: '700', color: activeColors.textMuted }}>앱 친구</Text>
                             </>
                           ) : (
                             <TextInput
                               style={{ flex: 1, fontSize: 13, fontWeight: '700', color: activeColors.textBody, padding: 0 }}
-                              placeholder="함께 간 사람 이름 (예: 김철수)"
+                              placeholder="이름"
                               placeholderTextColor={activeColors.textMuted}
                               value={slot.customText}
                               onChangeText={(t) => updateCompanionSlot(slot.id, { customText: t })}
@@ -976,7 +962,7 @@ export default function DiaryWriteScreen({
                   <View style={{ flexDirection: 'row', gap: 8 }}>
                     {[
                       { key: 'friend', icon: 'people-outline', label: '친구 불러오기', onPress: () => { Keyboard.dismiss(); setFriendListOpen((v) => !v); }, active: friendListOpen },
-                      { key: 'type', icon: 'create-outline', label: '이름 직접 입력', onPress: addCompanionSlot, active: false },
+                      { key: 'type', icon: 'create-outline', label: '직접 입력', onPress: addCompanionSlot, active: false },
                     ].map((b) => (
                       <TouchableOpacity
                         key={b.key}
@@ -1012,8 +998,8 @@ export default function DiaryWriteScreen({
                         {available.length === 0 ? (
                           <Text style={{ paddingVertical: 10, paddingHorizontal: 8, fontSize: 12, fontWeight: '700', color: activeColors.textMuted, lineHeight: 17 }}>
                             {friends.length === 0
-                              ? '아직 추가된 친구가 없어요.\n마이페이지 > 친구에서 추가하거나, 이름을 직접 입력하세요.'
-                              : '불러올 친구를 모두 추가했어요.'}
+                              ? '아직 친구가 없어요'
+                              : '모두 추가했어요'}
                           </Text>
                         ) : available.map((f) => (
                           <TouchableOpacity key={f.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 8 }} onPress={() => addFriendSlot(f.id)}>
@@ -1031,7 +1017,7 @@ export default function DiaryWriteScreen({
                 <View style={{ marginTop: 10 }}>
                   <TextInput
                     style={[styles.formInput, { backgroundColor: activeColors.bgInput, borderColor: activeColors.borderColor, color: activeColors.textBody }]}
-                    placeholder="누구와 함께 하셨는지 입력해주세요"
+                    placeholder="이름"
                     placeholderTextColor={activeColors.textMuted}
                     value={customCompanionText}
                     onChangeText={setCustomCompanionText}
@@ -1050,18 +1036,12 @@ export default function DiaryWriteScreen({
                 <Text style={[styles.inputLabel, { color: activeColors.textBody, marginBottom: 8 }]}>착용한 굿즈</Text>
                 <View style={{ borderWidth: 1.5, borderRadius: 10, padding: 12, backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }}>
 
-                {goods.length === 0 && (
-                  <Text style={{ fontSize: 12, fontWeight: '600', color: activeColors.textMuted, marginBottom: 10 }}>
-                    아직 등록한 굿즈가 없어요.
-                  </Text>
-                )}
-
                 {selectedGoodsIds.length > 0 && (
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
                     {goods.filter((item) => selectedGoodsIds.includes(item.id)).map((item) => (
                       <View key={item.id} style={styles.selectedGoodsChip}>
                         {item.photo_url ? (
-                          <Image source={{ uri: item.photo_url }} style={styles.selectedGoodsChipImage} />
+                          <Image resizeMethod="resize" source={{ uri: item.photo_url }} style={styles.selectedGoodsChipImage} />
                         ) : (
                           <View style={[styles.selectedGoodsChipImage, styles.goodsImagePlaceholder, { backgroundColor: activeColors.bgTag }]}>
                             <Ionicons name="shirt-outline" size={14} color={activeColors.textMuted} />
@@ -1096,7 +1076,7 @@ export default function DiaryWriteScreen({
                 >
                   <Ionicons name="add" size={16} color={ink} />
                   <Text style={{ fontSize: 13, fontWeight: '800', color: ink }}>
-                    {goods.length > 0 ? '굿즈 보관함에서 선택' : '굿즈 등록하기'}
+                    {goods.length > 0 ? '굿즈 선택' : '굿즈 등록'}
                   </Text>
                 </TouchableOpacity>
                 </View>
@@ -1131,7 +1111,7 @@ export default function DiaryWriteScreen({
                         <Ionicons name="add" size={28} color={ink} />
                       </View>
                       <Text style={{ fontSize: 12, fontWeight: '700', color: ink, marginTop: 4, textAlign: 'center' }} numberOfLines={1}>
-                        새 굿즈 등록
+                        새 굿즈
                       </Text>
                     </TouchableOpacity>
                     {goods.map((item) => {
@@ -1149,7 +1129,7 @@ export default function DiaryWriteScreen({
                         >
                           <View style={[styles.goodsGridImageWrap, { borderColor: isActive ? ink : activeColors.borderColor }]}>
                             {item.photo_url ? (
-                              <Image source={{ uri: item.photo_url }} style={styles.goodsGridImage} />
+                              <Image resizeMethod="resize" source={{ uri: item.photo_url }} style={styles.goodsGridImage} />
                             ) : (
                               <View style={[styles.goodsGridImage, styles.goodsImagePlaceholder, { backgroundColor: activeColors.bgTag }]}>
                                 <Ionicons name="shirt-outline" size={26} color={activeColors.textMuted} />
@@ -1174,7 +1154,7 @@ export default function DiaryWriteScreen({
                     style={[styles.nextBtn, { backgroundColor: activeColors.brandNavy }]}
                     onPress={() => setGoodsPickerVisible(false)}
                   >
-                    <Text style={styles.nextBtnText}>완료 ({selectedGoodsIds.length}개 선택)</Text>
+                    <Text style={styles.nextBtnText}>완료</Text>
                   </TouchableOpacity>
                 </View>
               </SafeAreaView>
@@ -1207,9 +1187,6 @@ export default function DiaryWriteScreen({
                   }}>
                     <Text style={{ fontSize: 24 }}>{status.emoji}</Text>
                     <View style={{ flex: 1 }}>
-                      <Text style={{ fontSize: 12, fontWeight: '700', color: activeColors.textMuted }}>
-                        {status.area}
-                      </Text>
                       <Text style={{ fontSize: 13, fontWeight: '800', color: activeColors.textBody, marginTop: 2 }}>
                         {status.text}
                       </Text>
@@ -1241,31 +1218,25 @@ export default function DiaryWriteScreen({
 
               {/* Min Max Labels */}
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 }}>
-                <Text style={{ fontSize: 10, color: activeColors.textMuted, fontWeight: '700' }}>0 (최악)</Text>
-                <Text style={{ fontSize: 10, color: activeColors.textMuted, fontWeight: '700' }}>50 (보통)</Text>
-                <Text style={{ fontSize: 10, color: activeColors.textMuted, fontWeight: '700' }}>100 (최고)</Text>
+                <Text style={{ fontSize: 10, color: activeColors.textMuted, fontWeight: '700' }}>최악</Text>
+                <Text style={{ fontSize: 10, color: activeColors.textMuted, fontWeight: '700' }}>보통</Text>
+                <Text style={{ fontSize: 10, color: activeColors.textMuted, fontWeight: '700' }}>최고</Text>
               </View>
             </View>
 
             {/* Master ON/OFF switch for expense tracking */}
             <View style={[styles.expenseToggleRow, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
-              <Text style={[styles.rowLabelText, { color: activeColors.textBody, marginBottom: 0 }]}>이날 쓴 돈도 기록하기</Text>
-              <Switch
+              <Text style={[styles.rowLabelText, { color: activeColors.textBody, marginBottom: 0 }]}>쓴 돈</Text>
+              <ToggleSwitch
                 value={expenseTrackingEnabled}
-                onValueChange={(value) => {
-                  setExpenseTrackingEnabled(value);
-                  if (!value) {
-                    setExpenseEntries([]);
-                  }
-                }}
-                trackColor={{ false: activeColors.bgTag, true: isDark ? activeColors.brandRed : activeColors.brandNavy }}
-                thumbColor="#ffffff"
-                activeThumbColor="#ffffff"
+                onChange={setExpenseTrackingEnabled}
+                color={isDark ? activeColors.brandRed : activeColors.brandNavy}
+                track={isDark ? '#3A4150' : '#D5DAE3'}
+                accessibilityLabel="쓴 돈 기록"
               />
             </View>
 
-            {!expenseTrackingEnabled ? null : (
-              <>
+            <Fold open={expenseTrackingEnabled}>
             {/* One ledger: every expense is a row, any category can be added
                 again from the chips under it, and the total sits at the bottom. */}
             {expenseEntries.length > 0 && (
@@ -1281,7 +1252,7 @@ export default function DiaryWriteScreen({
                         <Text style={[styles.ledgerCat, { color: activeColors.textMuted }]}>{cat.label}</Text>
                         <TextInput
                           style={[styles.ledgerMemo, { color: activeColors.textBody }]}
-                          placeholder="메모 입력"
+                          placeholder="메모"
                           placeholderTextColor={activeColors.textMuted}
                           value={entry.memo}
                           onChangeText={(t) => updateExpenseEntry(entry.id, 'memo', t)}
@@ -1321,9 +1292,6 @@ export default function DiaryWriteScreen({
               </View>
             )}
 
-            <Text style={[styles.ledgerAddLabel, { color: activeColors.textMuted }]}>
-              {expenseEntries.length > 0 ? '항목 추가' : '항목을 눌러 추가하세요'}
-            </Text>
             <View style={styles.spendingChipsRow}>
               {EXPENSE_CATEGORY_META.map((cat) => (
                 <TouchableOpacity
@@ -1339,8 +1307,7 @@ export default function DiaryWriteScreen({
                 </TouchableOpacity>
               ))}
             </View>
-              </>
-            )}
+            </Fold>
           </View>
         )}
 
@@ -1380,7 +1347,7 @@ export default function DiaryWriteScreen({
         </View>
         {step === 2 && (
           <TouchableOpacity onPress={handleRegister} style={styles.skipSave} accessibilityRole="button">
-            <Text style={[styles.skipSaveText, { color: activeColors.textMuted }]}>세부 기록 없이 저장</Text>
+            <Text style={[styles.skipSaveText, { color: activeColors.textMuted }]}>바로 저장</Text>
           </TouchableOpacity>
         )}
 
@@ -1398,7 +1365,7 @@ export default function DiaryWriteScreen({
             <View style={{ position: 'absolute', top: 0, left: 0, right: 0, paddingTop: 14, paddingBottom: 10, alignItems: 'center', justifyContent: 'center', zIndex: 10 }} {...teamPanResponder.panHandlers}>
               <View style={[styles.modalHeaderDrag, { marginBottom: 0 }]} />
             </View>
-            <Text style={[styles.modalTitle, { color: activeColors.brandNavy }]}>구단 선택</Text>
+            <Text style={[styles.modalTitle, { color: activeColors.brandNavy }]}>{pickerSeason ? `${pickerSeason} 시즌 구단 선택` : '구단 선택'}</Text>
 
             {/* Picker Division Toggle */}
             <View style={[styles.toggleContainer, { backgroundColor: activeColors.bgInput, borderColor: activeColors.borderColor, marginBottom: 15 }]}>
@@ -1434,7 +1401,7 @@ export default function DiaryWriteScreen({
                 <View style={styles.pickerLeagueSection}>
                   <Text style={[styles.pickerLeagueTitle, { color: activeColors.textMuted }]}>K리그 1</Text>
                   <View style={styles.pickerGrid}>
-                    {LEAGUE_TEAMS.K1.map((name) => (
+                    {pickerTeams.K1.map((name) => (
                       <TouchableOpacity
                         key={name}
                         style={[styles.pickerTeamCard, { backgroundColor: activeColors.bgTag }]}
@@ -1452,7 +1419,7 @@ export default function DiaryWriteScreen({
                 <View style={styles.pickerLeagueSection}>
                   <Text style={[styles.pickerLeagueTitle, { color: activeColors.textMuted }]}>K리그 2</Text>
                   <View style={styles.pickerGrid}>
-                    {LEAGUE_TEAMS.K2.map((name) => (
+                    {pickerTeams.K2.map((name) => (
                       <TouchableOpacity
                         key={name}
                         style={[styles.pickerTeamCard, { backgroundColor: activeColors.bgTag }]}
@@ -1490,9 +1457,17 @@ export default function DiaryWriteScreen({
             <View style={{ position: 'absolute', top: 0, left: 0, right: 0, paddingTop: 14, paddingBottom: 10, alignItems: 'center', justifyContent: 'center', zIndex: 10 }} {...datePanResponder.panHandlers}>
               <View style={[styles.modalHeaderDrag, { marginBottom: 0 }]} />
             </View>
-            <Text style={[styles.modalTitle, { color: activeColors.brandNavy }]}>직관 날짜 선택</Text>
+            <Text style={[styles.modalTitle, { color: activeColors.brandNavy }]}>날짜 선택</Text>
 
             {/* Picker Month Navigation */}
+            <SeasonChips
+              theme={theme}
+              seasons={pickerSeasons}
+              value={pickerCalendarDate.getFullYear()}
+              onChange={(y) => setPickerCalendarDate(new Date(y, pickerCalendarDate.getMonth(), 1))}
+              withAll={false}
+              style={{ marginBottom: 10 }}
+            />
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 15, paddingHorizontal: 10 }}>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel="이전"
                 onPress={() => {
@@ -1559,41 +1534,12 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingHorizontal: 16,
   },
-  stepCircle: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    borderWidth: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stepCircleText: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '900',
-  },
-  stepLine: {
-    width: 40,
-    height: 3,
-  },
   scrollContainer: {
     padding: 16,
     paddingBottom: 40,
   },
   stepWrapper: {
     flex: 1,
-  },
-  stepTitleText: {
-    fontSize: 22,
-    fontWeight: '900',
-    marginBottom: 8,
-    letterSpacing: -0.3,
-  },
-  stepDescText: {
-    fontSize: 12,
-    lineHeight: 18,
-    fontWeight: '500',
-    marginBottom: 20,
   },
   scoreBoardCard: {
     borderWidth: 1,
@@ -1676,19 +1622,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
-  starTouch: {
-    padding: 6,
-  },
-  starIcon: {
-    fontSize: 34,
-    fontWeight: 'bold',
-  },
-  starSelected: {
-    color: '#FBC02D',
-  },
-  starUnselected: {
-    color: '#CBD5E1',
-  },
   photoUploadArea: {
     marginBottom: 20,
   },
@@ -1743,10 +1676,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-  },
-  photoPlaceholderText: {
-    fontSize: 11,
-    fontWeight: '700',
   },
   formTextarea: {
     height: 140,
@@ -1966,55 +1895,10 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '800',
   },
-  integratedExpensesContainer: {
-    marginTop: 12,
-    gap: 12,
-    borderRadius: 18,
-  },
-  integratedExpenseRow: {
-    borderWidth: 1,
-    borderRadius: 10,
-    padding: 10,
-    gap: 8,
-  },
-  integratedExpenseRowLine: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    width: '100%',
-  },
-  integratedExpenseDeleteBtn: {
-    width: 20,
-    height: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   rowLabelText: {
     fontSize: 13,
     fontWeight: '900',
     marginBottom: 2,
-  },
-  integratedInput: {
-    height: 40,
-    borderWidth: 1,
-    borderRadius: 6,
-    paddingHorizontal: 12,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  noExpensesNotice: {
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-    borderRadius: 10,
-    padding: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  noExpensesNoticeText: {
-    fontSize: 12,
-    fontWeight: '600',
-    textAlign: 'center',
-    lineHeight: 18,
   },
   pickerDayCircle: {
     width: 32,
@@ -2050,7 +1934,7 @@ const styles = StyleSheet.create({
   pickFindText: { fontSize: 15, fontWeight: '700' },
   pickManual: { alignSelf: 'center', minHeight: 48, justifyContent: 'center', paddingHorizontal: 12, marginTop: 4 },
   pickManualText: { fontSize: 14, fontWeight: '700', textDecorationLine: 'underline' },
-  formTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
+  formTitleRow: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 2, marginBottom: 8 },
   pickBack: { fontSize: 13, fontWeight: '800' },
   dayGames: { gap: 8, paddingBottom: 12 },
   dayGame: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 14, minHeight: 40, justifyContent: 'center' },
@@ -2096,7 +1980,6 @@ const styles = StyleSheet.create({
   ledgerTotal: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1, paddingVertical: 14 },
   ledgerTotalLabel: { fontSize: 15, fontWeight: '800' },
   ledgerTotalValue: { fontSize: 17, fontWeight: '900', fontVariant: ['tabular-nums'] },
-  ledgerAddLabel: { fontSize: 13, fontWeight: '700', marginTop: 16, marginBottom: 8 },
   ledgerChip: { flexDirection: 'row', alignItems: 'center', gap: 4, borderStyle: 'dashed' },
   sliderTouch: { height: 48, justifyContent: 'center', paddingHorizontal: 12 },
   sliderTrackArea: { justifyContent: 'center' },
@@ -2119,7 +2002,5 @@ const styles = StyleSheet.create({
   stepSegLabel: { fontSize: 13 },
   skipSave: { alignSelf: 'center', minHeight: 48, justifyContent: 'center', paddingHorizontal: 16, marginTop: 4 },
   skipSaveText: { fontSize: 14, fontWeight: '700', textDecorationLine: 'underline' },
-  stepDotsRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  stepCountText: { marginLeft: 'auto', fontSize: 13, fontWeight: '700' },
 });
 

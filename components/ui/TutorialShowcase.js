@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, View, Text, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import TeamBadge from '../TeamBadge';
 import { Stage, CardTitle, Line, showcaseStyles as s } from './LoginShowcase';
 import { useReduceMotion } from '../../utils/motion';
@@ -203,9 +203,9 @@ export function MyPageStep({ colors, active }) {
     <Stage colors={colors} active={active} card={(
       <>
         <CardTitle title="원정 구장 빙고" icon="location" colors={colors} />
-        <Text style={[s.score, { color: colors.ink }]}>8 / 16 구장</Text>
+        <Text style={[s.score, { color: colors.ink }]}>5 / 9 구장</Text>
         <View style={[styles.track, { backgroundColor: colors.bgTag }]}>
-          <View style={{ width: '50%', height: 8, borderRadius: 4, backgroundColor: GOLD }} />
+          <View style={{ width: '56%', height: 8, borderRadius: 4, backgroundColor: GOLD }} />
         </View>
       </>
     )}>

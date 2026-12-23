@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import CharacterAvatar from './CharacterAvatar';
 import PressableScale from './ui/PressableScale';
 import { speechFor, ANIMALS } from '../utils/characterPoints';
@@ -44,7 +44,7 @@ export default function CharacterCard({ character, colors, isDark, onOpenCloset 
       </View>
       <PressableScale onPress={onOpenCloset} style={[styles.btn, { backgroundColor: ink }]} accessibilityRole="button" accessibilityLabel="옷장 꾸미기">
         <Ionicons name="shirt-outline" size={17} color={isDark ? '#0B1F45' : '#FFFFFF'} />
-        <Text style={[styles.btnText, { color: isDark ? '#0B1F45' : '#FFFFFF' }]}>옷장 꾸미기</Text>
+        <Text style={[styles.btnText, { color: isDark ? '#0B1F45' : '#FFFFFF' }]}>옷장</Text>
       </PressableScale>
     </View>
   );

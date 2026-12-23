@@ -97,7 +97,7 @@ export default function RewardSheet({ theme = 'light' }) {
 }
 
 const styles = StyleSheet.create({
-  dim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0, 18, 46, 0.5)' },
+  dim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0, 18, 46, 0.5)' },
   sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, borderTopLeftRadius: Radius.sheet, borderTopRightRadius: Radius.sheet, paddingHorizontal: 22, paddingTop: 10, paddingBottom: 28 },
   grab: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, marginBottom: 6 },
   hero: { alignItems: 'center' },

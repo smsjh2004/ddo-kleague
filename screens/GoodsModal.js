@@ -15,7 +15,8 @@ import KeyboardSpace from '../components/KeyboardSpace';
 import { Colors } from '../constants/Colors';
 import { webContentWidth } from '../constants/sharedStyles';
 import { showAlert } from '../utils/appAlert';
-import { Ionicons } from '@expo/vector-icons';
+import { reportError } from '../utils/reportError';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
 const CATEGORIES = [
   { key: 'jersey', label: '유니폼', emoji: '👕' },
@@ -60,7 +61,7 @@ export default function GoodsModal({
         setPhotoUri(result.assets[0].uri);
       }
     } catch (e) {
-      console.error('Goods Image Picker Error:', e);
+      reportError(e, { where: 'goods photo picker' });
       showAlert('오류', '이미지를 불러오는 도중 오류가 발생했습니다.');
     }
   };
@@ -98,10 +99,10 @@ export default function GoodsModal({
               )}
             </TouchableOpacity>
 
-            <Text style={[styles.label, { color: activeColors.textBody }]}>굿즈 이름 *</Text>
+            <Text style={[styles.label, { color: activeColors.textBody }]}>이름</Text>
             <TextInput
               style={[styles.input, { backgroundColor: activeColors.bgInput, borderColor: activeColors.borderColor, color: activeColors.textBody }]}
-              placeholder="예: 24시즌 원정 유니폼"
+              accessibilityLabel="굿즈 이름"
               placeholderTextColor={activeColors.textMuted}
               value={name}
               onChangeText={setName}

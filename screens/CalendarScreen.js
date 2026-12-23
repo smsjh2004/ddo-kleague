@@ -13,12 +13,15 @@ import {
 } from 'react-native';
 import BottomInset from '../components/BottomInset';
 import MOCK_SCHEDULE from '../constants/schedule.json';
+import { LATEST_SEASON } from '../constants/TeamData';
+import SeasonMenu from '../components/ui/SeasonMenu';
 import { Colors } from '../constants/Colors';
 import { webContentWidth } from '../constants/sharedStyles';
 import TeamBadge from '../components/TeamBadge';
 import { getTodayString, buildMonthGrid } from '../utils/date';
 import useSwipeDismissModal from '../hooks/useSwipeDismissModal';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import Segmented from '../components/ui/Segmented';
 import FadeInUp from '../components/ui/FadeInUp';
 import CoachMarks from '../components/CoachMarks';
 import { busyMonth } from '../utils/coachMarks';
@@ -120,22 +123,13 @@ export default function CalendarScreen({
     return diff > 0 ? `D-${diff}` : '종료';
   };
 
-  // Get next match of myTeam (D-Day countdown)
-  const getNextMyTeamMatch = () => {
-    if (!myTeam) return null;
-    const cleanTeam = myTeam.trim();
-    const futureMatches = matchesSource.filter((m) => {
-      return m.date >= todayStr && (m.home.trim() === cleanTeam || m.away.trim() === cleanTeam);
-    }).sort((a, b) => new Date(a.date) - new Date(b.date));
-    return futureMatches[0] || null;
-  };
-
-  const nextMyTeamMatch = getNextMyTeamMatch();
-
   // Calendar cell math helpers
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth(); // 0-11
-  const { firstDayIndex, lastDate, prevLastDate, monthStr } = buildMonthGrid(year, month);
+  const { firstDayIndex, lastDate, monthStr } = buildMonthGrid(year, month);
+
+  const hasSeasonSchedule = useMemo(() => matchesSource.some((m) => m.date.startsWith(`${year}-`)), [matchesSource, year]);
+  const selectedDate = selectedDay ? `${monthStr}-${String(selectedDay).padStart(2, '0')}` : '';
 
   // Filter matches of this visible month: "내 팀 경기만" narrows to favorite
   // teams, "전체 일정 보기" shows everything (optionally narrowed by division
@@ -227,13 +221,6 @@ export default function CalendarScreen({
       },
     })
   ).current;
-
-  // Jump the calendar to a match's month and focus that day (used by the D-Day widget)
-  const focusOnMatch = (match) => {
-    const [y, m, d] = match.date.split('-').map(Number);
-    setCurrentDate(new Date(y, m - 1, 1));
-    setSelectedDay(d);
-  };
 
   const handleCellClick = (dayNum, isCurrentMonth) => {
     if (!isCurrentMonth) return;
@@ -359,11 +346,6 @@ export default function CalendarScreen({
     });
     return result;
   }, [activeMatch, cleanMyTeam, logs]);
-  const sheetHasLog = !!activeMatch && logs.some((l) =>
-    l.date === activeMatch.date &&
-    ((l.homeTeam === activeMatch.home && l.awayTeam === activeMatch.away) ||
-     (l.homeTeam === activeMatch.away && l.awayTeam === activeMatch.home))
-  );
 
   // A match only counts as "over" once it's a past date, or today with a final
   // score already synced in - keeps same-day matches blocked until they finish.
@@ -406,7 +388,14 @@ export default function CalendarScreen({
         <View style={styles.monthHeader}>
           <View style={styles.monthTitleRow}>
             <Text style={[styles.monthBig, { color: inkColor }]}>{month + 1}월</Text>
-            <Text style={[styles.yearSmall, { color: activeColors.textMuted }]}>{year}</Text>
+            <SeasonMenu
+              theme={theme}
+              year={year}
+              onChange={(season) => {
+                setSelectedDay(null);
+                setCurrentDate(new Date(season, month, 1));
+              }}
+            />
           </View>
           <View style={styles.monthActions}>
             <TouchableOpacity hitSlop={6} onPress={goToday} style={[styles.todayBtn, { borderColor: activeColors.borderColor, backgroundColor: activeColors.bgCard }]} accessibilityLabel="오늘로 이동">
@@ -424,23 +413,14 @@ export default function CalendarScreen({
         {/* Scope is one choice (my team or everything); league and team only
             narrow "everything", so they live behind a single filter button. */}
         <View style={styles.filterBar}>
-          <View ref={coach.scope} collapsable={false} style={[styles.segment, { borderColor: activeColors.borderColor, backgroundColor: activeColors.bgCard }]} accessibilityRole="tablist">
-            {[['myteam', '내 팀'], ['all', '전체']].map(([key, label], index) => {
-              const selected = viewMode === key;
-              return (
-                <TouchableOpacity
-                  key={key}
-                  onPress={() => { setSelectedDay(null); setViewMode(key); }}
-                  style={[styles.segmentBtn, index > 0 && { borderLeftWidth: 1, borderLeftColor: activeColors.borderColor }, selected && { backgroundColor: primaryBg }]}
-                  activeOpacity={0.8}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected }}
-                >
-                  {selected && <Ionicons name="checkmark" size={15} color={primaryInk} />}
-                  <Text style={[styles.segmentText, { color: selected ? primaryInk : activeColors.textBody }]}>{label}</Text>
-                </TouchableOpacity>
-              );
-            })}
+          <View ref={coach.scope} collapsable={false}>
+            <Segmented
+              options={[{ key: 'myteam', label: '내 팀' }, { key: 'all', label: '전체' }]}
+              value={viewMode}
+              onChange={(key) => { setSelectedDay(null); setViewMode(key); }}
+              colors={{ track: activeColors.bgTag, marker: primaryBg, on: primaryInk, off: activeColors.textBody }}
+              style={styles.segment}
+            />
           </View>
           {viewMode === 'all' ? (
             <TouchableOpacity
@@ -469,7 +449,7 @@ export default function CalendarScreen({
           <View style={[styles.teamNudgeBanner, { backgroundColor: 'rgba(238, 50, 36, 0.08)', borderColor: 'rgba(238, 50, 36, 0.2)' }]}>
             <Ionicons name="information-circle-outline" size={14} color={activeColors.brandRed} />
             <Text style={[styles.teamNudgeText, { color: activeColors.brandRed }]}>
-              마이페이지에서 응원 구단을 등록하면 내 팀 경기만 모아볼 수 있어요!
+              마이에서 응원 구단을 골라 주세요
             </Text>
           </View>
         )}
@@ -503,10 +483,6 @@ export default function CalendarScreen({
             <View style={[styles.legendMark, { backgroundColor: status.done.fg }]} />
             <Text style={[styles.legendText, { color: activeColors.textMuted }]}>직관 기록</Text>
           </View>
-          <View style={styles.legendItem}>
-            <View style={[styles.legendMark, { backgroundColor: primaryBg }]} />
-            <Text style={[styles.legendText, { color: activeColors.textMuted }]}>오늘</Text>
-          </View>
           {viewMode === 'all' && (
             <View style={styles.legendItem}>
               <View style={[styles.legendDot, { backgroundColor: activeColors.brandRed }]} />
@@ -519,7 +495,7 @@ export default function CalendarScreen({
         <View ref={coach.list} collapsable={false} style={styles.listSection}>
           <View style={styles.listHeaderRow}>
             <Text style={[styles.listHeaderTitle, { color: activeColors.textBody }]}>
-              {selectedDay ? `${month + 1}월 ${selectedDay}일 ${['일', '월', '화', '수', '목', '금', '토'][new Date(year, month, selectedDay).getDay()]}요일` : `${month + 1}월 전체 일정`}
+              {selectedDay ? `${month + 1}월 ${selectedDay}일 ${['일', '월', '화', '수', '목', '금', '토'][new Date(year, month, selectedDay).getDay()]}요일` : `${month + 1}월 일정`}
             </Text>
             {selectedDay && (
               <TouchableOpacity
@@ -529,16 +505,26 @@ export default function CalendarScreen({
                 <Text style={[styles.resetBtnText, { color: activeColors.textBody }]}>전체 보기</Text>
               </TouchableOpacity>
             )}
-            <Text style={[styles.matchCountBadge, { color: activeColors.textMuted }]}>
-              {displayedMatches.length}경기
-            </Text>
           </View>
 
           {displayedMatches.length === 0 ? (
             <View style={[styles.emptyCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
               <Text style={[styles.emptyText, { color: activeColors.textMuted }]}>
-                오늘은 잔디 구장이 쉬어가는 날! {'\n'}축구 대신 맛집이나 일지 구경은 어떠신가요?
+                {hasSeasonSchedule
+                  ? '경기가 없어요'
+                  : year >= LATEST_SEASON
+                    ? `${year} 시즌 일정은 아직 발표되지 않았어요`
+                    : `${year} 시즌 일정은 없어요.\n날짜를 골라 직접 기록해 주세요.`}
               </Text>
+              {selectedDay && selectedDate <= todayStr && (
+                <TouchableOpacity
+                  onPress={() => onWriteDiary({ date: selectedDate })}
+                  style={[styles.emptyWriteBtn, { backgroundColor: primaryBg }]}
+                  accessibilityRole="button"
+                >
+                  <Text style={[styles.emptyWriteText, { color: primaryInk }]}>직접 기록</Text>
+                </TouchableOpacity>
+              )}
             </View>
           ) : (
             // One sheet, one row per match: the opponent leads, the whole row is
@@ -656,7 +642,7 @@ export default function CalendarScreen({
                   <Text style={[styles.sheetHeaderText, { color: activeColors.textMuted }]}>
                     {activeMatch.league}리그 · {Number(activeMatch.date.substring(5, 7))}월 {Number(activeMatch.date.substring(8))}일 {activeMatch.time}
                   </Text>
-                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="닫기" onPress={() => setSheetVisible(false)} style={[styles.sheetCloseBtn, { backgroundColor: activeColors.bgTag }]} accessibilityLabel="닫기">
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="닫기" onPress={() => setSheetVisible(false)} style={[styles.sheetCloseBtn, { backgroundColor: activeColors.bgTag }]}>
                     <Ionicons name="close" size={18} color={activeColors.textBody} />
                   </TouchableOpacity>
                 </View>
@@ -678,20 +664,16 @@ export default function CalendarScreen({
                 </View>
 
                 <View style={[styles.sheetTable, { borderColor: activeColors.borderColor }]}>
-                  <View style={[styles.sheetRow, { borderBottomColor: activeColors.borderColor }]}>
+                  <View style={[styles.sheetRow, headToHead ? { borderBottomColor: activeColors.borderColor } : { borderBottomWidth: 0 }]}>
                     <Text style={[styles.sheetRowLabel, { color: activeColors.textMuted }]}>경기장</Text>
                     <Text style={[styles.sheetRowValue, { color: activeColors.textBody }]} numberOfLines={1}>{activeMatch.stadium}</Text>
                   </View>
                   {headToHead && (
-                    <View style={[styles.sheetRow, { borderBottomColor: activeColors.borderColor }]}>
-                      <Text style={[styles.sheetRowLabel, { color: activeColors.textMuted }]}>{headToHead.opponent} 상대 (내 직관)</Text>
+                    <View style={[styles.sheetRow, { borderBottomWidth: 0 }]}>
+                      <Text style={[styles.sheetRowLabel, { color: activeColors.textMuted }]}>{headToHead.opponent} 상대 전적</Text>
                       <Text style={[styles.sheetRowValue, { color: activeColors.textBody }]}>{headToHead.wins}승 {headToHead.draws}무 {headToHead.losses}패</Text>
                     </View>
                   )}
-                  <View style={[styles.sheetRow, { borderBottomWidth: 0 }]}>
-                    <Text style={[styles.sheetRowLabel, { color: activeColors.textMuted }]}>기록</Text>
-                    <Text style={[styles.sheetRowValue, { color: sheetHasLog ? status.done.fg : status.todo.fg }]}>{sheetHasLog ? '일지 작성 완료' : '아직 일지가 없어요'}</Text>
-                  </View>
                 </View>
 
                     {(() => {
@@ -707,7 +689,7 @@ export default function CalendarScreen({
                           }}
                           activeOpacity={0.8}
                         >
-                          <Text style={[styles.modalWriteBtnText, { color: primaryInk }]}>직관 일지 보기</Text>
+                          <Text style={[styles.modalWriteBtnText, { color: primaryInk }]}>일지 보기</Text>
                         </TouchableOpacity>
                       </View>
                     );
@@ -718,7 +700,7 @@ export default function CalendarScreen({
                       <View style={[styles.upcomingNotice, { backgroundColor: isDark ? 'rgba(238, 50, 36, 0.08)' : 'rgba(0, 28, 72, 0.05)', borderColor: isDark ? 'rgba(238, 50, 36, 0.2)' : 'rgba(0, 28, 72, 0.12)' }]}>
                         <Ionicons name="time-outline" size={16} color={activeColors.textMuted} />
                         <Text style={[styles.upcomingNoticeText, { color: activeColors.textMuted }]}>
-                          아직 경기 전이에요. 경기가 끝난 뒤에 직관일지를 작성할 수 있어요!
+                          경기가 끝나면 쓸 수 있어요
                         </Text>
                       </View>
                     );
@@ -742,7 +724,7 @@ export default function CalendarScreen({
                         }}
                         activeOpacity={0.8}
                       >
-                        <Text style={[styles.modalWriteBtnText, { color: primaryInk }]}>직관 일지 쓰기</Text>
+                        <Text style={[styles.modalWriteBtnText, { color: primaryInk }]}>일지 쓰기</Text>
                       </TouchableOpacity>
                     </View>
                   );
@@ -883,30 +865,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 8,
   },
-  viewModeToggle: {
-    flexDirection: 'row',
-    borderWidth: 1,
-    borderRadius: 10,
-    padding: 3,
-    marginBottom: 10,
-  },
-  viewModeBtn: {
-    flex: 1,
-    paddingVertical: 9,
-    alignItems: 'center',
-    borderRadius: 8,
-  },
-  viewModeBtnActive: {
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.08,
-    shadowRadius: 2,
-    elevation: 1,
-  },
-  viewModeBtnText: {
-    fontSize: 12.5,
-    fontWeight: '800',
-  },
   teamNudgeBanner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -944,27 +902,6 @@ const styles = StyleSheet.create({
     right: 16,
     height: 3,
     borderRadius: 2,
-  },
-  filterTriggerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    alignSelf: 'flex-start',
-    borderWidth: 1,
-    borderRadius: 16,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    marginBottom: 10,
-  },
-  filterTriggerText: {
-    fontSize: 11.5,
-    fontWeight: '800',
-    maxWidth: 160,
-  },
-  filterActiveDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
   },
   filterSheet: {
     ...webContentWidth,
@@ -1022,12 +959,6 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 8,
   },
-  calendarNavHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 12,
-  },
   navBtn: {
     width: 36,
     height: 36,
@@ -1035,14 +966,6 @@ const styles = StyleSheet.create({
     borderWidth: 0,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  navBtnText: {
-    fontSize: 12,
-    fontWeight: '900',
-  },
-  monthTitleText: {
-    fontSize: 15,
-    fontWeight: '900',
   },
   weekdaysRow: {
     flexDirection: 'row',
@@ -1078,39 +1001,12 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
   },
-  mutedText: {
-    color: '#CBD5E1',
-    opacity: 0.5,
-  },
   dayCircle: {
     width: 28,
     height: 28,
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  haBadge: {
-    position: 'absolute',
-    bottom: 2,
-    paddingHorizontal: 4,
-    paddingVertical: 1,
-    borderRadius: 3,
-  },
-  logBadge: {
-    position: 'absolute',
-    top: 5,
-    right: 9,
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    borderWidth: 1.5,
-    backgroundColor: '#FBC02D',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  logBadgeEmoji: {
-    fontSize: 8,
-    lineHeight: 9,
   },
   dotIndicator: {
     position: 'relative',
@@ -1119,19 +1015,6 @@ const styles = StyleSheet.create({
     height: 6,
     borderRadius: 3,
     marginTop: 4,
-  },
-  dotIndicatorFav: {
-    backgroundColor: '#EE3224',
-    shadowColor: '#EE3224',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.9,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  haBadgeText: {
-    color: '#ffffff',
-    fontSize: 7,
-    fontWeight: '900',
   },
   listSection: {
     marginTop: 18,
@@ -1159,10 +1042,6 @@ const styles = StyleSheet.create({
     fontSize: 9.5,
     fontWeight: '800',
   },
-  matchCountBadge: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
   emptyCard: {
     borderWidth: 1.5,
     borderRadius: Radius.card,
@@ -1175,88 +1054,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     textAlign: 'center',
     lineHeight: 18,
-  },
-  matchCard: {
-    borderWidth: 1,
-    borderRadius: Radius.card,
-    padding: 12,
-    marginBottom: 10,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-  },
-  cardHighlighted: {
-    borderColor: '#EE3224',
-    borderWidth: 1.8,
-  },
-  cardMetaRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
-    gap: 8,
-  },
-  leagueBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 4,
-  },
-  leagueBadgeText: {
-    fontSize: 10,
-    fontWeight: '700',
-  },
-  kickoffText: {
-    fontSize: 12,
-    fontWeight: '600',
-    flex: 1,
-  },
-  teamsGridRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 0,
-  },
-  teamCol: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-    gap: 8,
-  },
-  teamNameLabel: {
-    fontSize: 15,
-    fontWeight: '700',
-    flexShrink: 1,
-  },
-  teamNameLabelFiltered: {
-    fontWeight: '900',
-  },
-  vsText: {
-    fontSize: 18,
-    fontWeight: '900',
-    color: '#EE3224',
-    marginHorizontal: 10,
-  },
-  cardFooterRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: 12,
-    borderTopWidth: 1,
-    paddingTop: 12,
-    gap: 10,
-  },
-  stadiumText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  ddayBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 4,
-  },
-  ddayText: {
-    color: '#ffffff',
-    fontSize: 9.5,
-    fontWeight: '900',
   },
   modalOverlay: {
     flex: 1,
@@ -1284,51 +1081,6 @@ const styles = StyleSheet.create({
     alignItems: 'stretch',
     width: '100%',
     gap: 16,
-  },
-  modalTeamsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
-    marginVertical: 10,
-  },
-  modalTeamText: {
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  modalVsText: {
-    fontSize: 14,
-    fontWeight: '900',
-    color: '#EE3224',
-  },
-  modalStadiumText: {
-    fontSize: 12,
-    fontWeight: '600',
-    marginVertical: 6,
-  },
-  futureAlertBox: {
-    width: '100%',
-    padding: 12,
-    borderRadius: 8,
-    backgroundColor: 'rgba(238, 50, 36, 0.08)',
-    marginTop: 15,
-    alignItems: 'center',
-  },
-  futureAlertText: {
-    color: '#EE3224',
-    fontSize: 12,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  pastWriteBox: {
-    width: '100%',
-    alignItems: 'center',
-    marginTop: 15,
-  },
-  pastAlertText: {
-    fontSize: 13,
-    fontWeight: '700',
-    marginBottom: 8,
   },
   upcomingNotice: {
     flexDirection: 'row',
@@ -1363,97 +1115,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '900',
   },
-  modalCloseBtn: {
-    width: '100%',
-    height: 44,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 20,
-  },
-  modalCloseBtnText: {
-    fontSize: 13,
-    fontWeight: '800',
-  },
-  ddayWidget: {
-    borderRadius: 12,
-    padding: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 16,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.1,
-    shadowRadius: 5,
-    elevation: 3,
-  },
-  ddayHeaderLeft: {
-    alignItems: 'flex-start',
-  },
-  ddayTitleText: {
-    color: 'rgba(255, 255, 255, 0.7)',
-    fontSize: 9.5,
-    fontWeight: '700',
-    marginBottom: 2,
-  },
-  ddayCountdownText: {
-    color: '#ffffff',
-    fontSize: 22,
-    fontWeight: '900',
-  },
-  ddayHeaderRight: {
-    alignItems: 'flex-end',
-    flex: 1,
-    marginLeft: 15,
-  },
-  ddayMatchTeamsText: {
-    color: '#ffffff',
-    fontSize: 13,
-    fontWeight: '900',
-    marginBottom: 4,
-  },
-  ddayMatchMetaText: {
-    color: 'rgba(255, 255, 255, 0.8)',
-    fontSize: 10,
-    fontWeight: '700',
-    textAlign: 'right',
-  },
-  logIndicatorDot: {
-    width: 5,
-    height: 5,
-    borderRadius: 2.5,
-    backgroundColor: '#10B981',
-    marginTop: 2,
-    alignSelf: 'center',
-  },
-  loggedBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    backgroundColor: 'rgba(16, 185, 129, 0.1)',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-  },
-  myTeamBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-  },
-  myTeamBadgeText: {
-    color: '#ffffff',
-    fontSize: 9,
-    fontWeight: '900',
-  },
-  loggedBadgeText: {
-    color: '#10B981',
-    fontSize: 9,
-    fontWeight: '900',
-  },
   nudge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1479,14 +1140,13 @@ const styles = StyleSheet.create({
   },
   monthTitleRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
   monthBig: { fontSize: 28, fontWeight: '900', letterSpacing: -0.5 },
-  yearSmall: { fontSize: 15, fontWeight: '700' },
+  emptyWriteBtn: { marginTop: 14, height: 44, paddingHorizontal: 20, borderRadius: 12, justifyContent: 'center' },
+  emptyWriteText: { fontSize: 14, fontWeight: '800' },
   monthActions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   todayBtn: { height: 36, paddingHorizontal: 12, borderRadius: Radius.pill, borderWidth: 1, justifyContent: 'center' },
   todayBtnText: { fontSize: 13, fontWeight: '700' },
   filterBar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4, paddingBottom: 12 },
-  segment: { flexDirection: 'row', height: 40, borderWidth: 1, borderRadius: Radius.pill, overflow: 'hidden' },
-  segmentBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, minWidth: 76, paddingHorizontal: 14 },
-  segmentText: { fontSize: 14, fontWeight: '800' },
+  segment: { width: 156, height: 40 },
   filterBtn: {
     flex: 1,
     flexDirection: 'row',
@@ -1499,10 +1159,6 @@ const styles = StyleSheet.create({
   },
   filterBtnText: { flexShrink: 1, fontSize: 13, fontWeight: '700' },
   myTeamTag: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 6, paddingHorizontal: 6 },
-  chipRow: { gap: 6, paddingHorizontal: 4, paddingBottom: 12 },
-  chip: { height: 34, paddingHorizontal: 14, borderRadius: Radius.pill, borderWidth: 1, justifyContent: 'center' },
-  chipWithIcon: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  chipText: { fontSize: 13, fontWeight: '700' },
   haText: { fontSize: 10, lineHeight: 12, fontWeight: '800' },
   legendRow: { flexDirection: 'row', gap: 16, paddingHorizontal: 8, paddingTop: 12 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -1527,10 +1183,6 @@ const styles = StyleSheet.create({
   rowState: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   rowDoneDot: { width: 6, height: 6, borderRadius: 3 },
   rowStateText: { fontSize: 12, fontWeight: '800' },
-  statusChip: { height: 24, paddingHorizontal: 8, borderRadius: 6, justifyContent: 'center' },
-  statusChipText: { fontSize: 11, fontWeight: '800' },
-  cardAction: { height: 36, paddingHorizontal: 14, borderRadius: Radius.sm, justifyContent: 'center' },
-  cardActionText: { fontSize: 13, fontWeight: '800' },
   sheetHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sheetHeaderText: { fontSize: 13, fontWeight: '700' },
   sheetCloseBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },

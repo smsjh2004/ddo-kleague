@@ -47,7 +47,7 @@ export default function useCharacter({ userId, logs, myTeam, goods, goodsLogLink
       adPoints: closet.ad?.points || 0,
       adWatched: cleanAd(closet.ad).watched,
     }),
-    [logs, today, myTeam, goods, goodsLogLinks, closet.ad?.points]
+    [logs, today, myTeam, goods, goodsLogLinks, closet.ad]
   );
   const level = useMemo(() => levelFor(earned.xp), [earned.xp]);
   const statsRef = useRef({ points: 0, level: 1 });

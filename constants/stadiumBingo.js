@@ -1,10 +1,10 @@
-// K-League stadiums for the "원정 구단 도장깨기" bingo grids on My Page,
-// split by division: K1 is a 3x3 grid (9 clubs), K2 is a 4x4 grid (16 clubs).
-// Full club rosters per division (ordered by curation priority) so the
-// user's own team can be excluded and the grid still filled back up to size.
-// `match` substrings are checked against each diary log's `stadium` field
-// (see TEAM_STADIUMS in screens/DiaryWriteScreen.js for the canonical names).
-export const ALL_STADIUMS_K1 = [
+// Stadiums for the "원정 구장 도장깨기" bingo on My Page, by 2027 division.
+// Each board is 3x3; the lists are ordered by priority and longer than a board
+// so the user's own ground can be left out. Sangmu has no home ground in 2027.
+// `match` substrings are checked against each diary log's `stadium` field.
+const BOARD_SIZE = 9;
+
+const ALL_STADIUMS_K1 = [
   { key: 'seoul', label: '서울', teamName: 'FC 서울', match: ['서울월드컵'] },
   { key: 'ulsan', label: '울산', teamName: '울산 HD FC', match: ['울산문수'] },
   { key: 'jeonju', label: '전주', teamName: '전북 현대 모터스', match: ['전주월드컵'] },
@@ -14,19 +14,18 @@ export const ALL_STADIUMS_K1 = [
   { key: 'gwangju', label: '광주', teamName: '광주 FC', match: ['광주축구전용', '광주월드컵'] },
   { key: 'daejeon', label: '대전', teamName: '대전 하나 시티즌', match: ['대전월드컵'] },
   { key: 'incheon', label: '인천', teamName: '인천 유나이티드 FC', match: ['인천축구전용'] },
-  { key: 'gimcheon', label: '김천', teamName: '김천 상무 FC', match: ['김천종합'] },
   { key: 'bucheon', label: '부천', teamName: '부천 FC 1995', match: ['부천종합'] },
   { key: 'anyang', label: '안양', teamName: 'FC 안양', match: ['안양종합'] },
+  { key: 'suwonbw', label: '수원W', teamName: '수원삼성블루윙즈', match: ['수원월드컵'] },
+  { key: 'suwonfc', label: '수원종', teamName: '수원 FC', match: ['수원종합'] },
+  { key: 'daegu', label: '대구', teamName: '대구 FC', match: ['대구은행파크', '대구iM뱅크', 'iM뱅크PARK'] },
 ];
 
-export const ALL_STADIUMS_K2 = [
-  { key: 'suwonbw', label: '수원W', teamName: '수원삼성블루윙즈', match: ['수원월드컵'] },
+const ALL_STADIUMS_K2 = [
   { key: 'busan', label: '부산', teamName: '부산아이파크', match: ['부산아시아드', '구덕'] },
   { key: 'seoule', label: '목동', teamName: '서울 이랜드 FC', match: ['목동종합'] },
-  { key: 'daegu', label: '대구', teamName: '대구 FC', match: ['대구은행파크', '대구iM뱅크', 'iM뱅크PARK'] },
   { key: 'hwaseong', label: '화성', teamName: '화성 FC', match: ['화성종합'] },
   { key: 'gimpo', label: '김포', teamName: '김포 FC', match: ['김포솔터'] },
-  { key: 'suwonfc', label: '수원종', teamName: '수원 FC', match: ['수원종합'] },
   { key: 'asan', label: '아산', teamName: '충남아산 FC', match: ['이순신종합'] },
   { key: 'cheonan', label: '천안', teamName: '천안 시티 FC', match: ['천안종합'] },
   { key: 'seongnam', label: '성남', teamName: '성남 FC', match: ['탄천종합'] },
@@ -39,28 +38,22 @@ export const ALL_STADIUMS_K2 = [
   { key: 'gimhae', label: '김해', teamName: '김해 FC 2008', match: ['김해종합운동장', '김해종합'] },
 ];
 
-function buildLines(size) {
-  const lines = [];
-  for (let r = 0; r < size; r++) lines.push(Array.from({ length: size }, (_, c) => r * size + c));
-  for (let c = 0; c < size; c++) lines.push(Array.from({ length: size }, (_, r) => r * size + c));
-  lines.push(Array.from({ length: size }, (_, i) => i * size + i));
-  lines.push(Array.from({ length: size }, (_, i) => i * size + (size - 1 - i)));
-  return lines;
-}
-const LINES_3X3 = buildLines(3);
-const LINES_4X4 = buildLines(4);
+const LINES = [
+  [0, 1, 2], [3, 4, 5], [6, 7, 8],
+  [0, 3, 6], [1, 4, 7], [2, 5, 8],
+  [0, 4, 8], [2, 4, 6],
+];
 
 // Builds the current grid for a division: excludes the user's own team (can't
 // "away-trip" to your own home ground), then rotates through the remaining
 // pool by `round` so completing a board and starting the next one shows a
-// fresh set of clubs instead of the exact same 9/16 again.
+// fresh set of clubs instead of the exact same 9 again.
 export function getBingoGrid(division, myTeam, round = 0) {
-  const size = division === 'k1' ? 9 : 16;
   const fullList = division === 'k1' ? ALL_STADIUMS_K1 : ALL_STADIUMS_K2;
   const cleanTeam = (myTeam || '').trim();
   const filtered = fullList.filter((t) => t.teamName !== cleanTeam);
   const n = filtered.length;
-  return Array.from({ length: size }, (_, i) => filtered[(round * size + i) % n]);
+  return Array.from({ length: BOARD_SIZE }, (_, i) => filtered[(round * BOARD_SIZE + i) % n]);
 }
 
 // Real-world stadium strings come from scraped schedule data with
@@ -82,8 +75,7 @@ export function getStampedStadiumKeys(logs, stadiumList) {
 }
 
 export function countCompletedBingoLines(stampedKeys, stadiumList) {
-  const lines = stadiumList.length === 16 ? LINES_4X4 : LINES_3X3;
-  return lines.filter((line) =>
+  return LINES.filter((line) =>
     line.every((i) => stampedKeys.has(stadiumList[i].key))
   ).length;
 }
@@ -97,7 +89,7 @@ export function totalBingoLines(logs, myTeam) {
   ['k1', 'k2'].forEach((division) => {
     // Boards repeat stadiums after the pool is used up; count each pass once.
     const pool = (division === 'k1' ? ALL_STADIUMS_K1 : ALL_STADIUMS_K2).filter((t) => t.teamName !== (myTeam || '').trim()).length;
-    const rounds = Math.max(1, Math.ceil(pool / (division === 'k1' ? 9 : 16)));
+    const rounds = Math.max(1, Math.ceil(pool / BOARD_SIZE));
     for (let round = 0; round < rounds; round += 1) {
       const grid = getBingoGrid(division, myTeam, round);
       const stamped = getStampedStadiumKeys(logs || [], grid);

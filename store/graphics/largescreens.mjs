@@ -15,7 +15,7 @@ const NAVY = "#0B1F45", CREAM = "#F6F3EC", ORANGE = "#F26A21", YELLOW = "#FFD23F
 
 const C = {
   ticket: { tag: "직관 일지", title: ["직관의 순간을", "<em>티켓처럼</em> 모아요"], sub: "스코어, 구장, 별점에 사진 한 장까지" },
-  deco: { tag: "다꾸 카드 · 캐릭터", title: ["스티커 붙이고", "<em>내 캐릭터</em> 꾸미기"], sub: "직관할수록 쌓이는 포인트로 꾸며요" },
+  closet: { tag: "내 캐릭터", title: ["직관할수록", "<em>자라는</em> 내 캐릭터"], sub: "쌓이는 포인트로 유니폼과 마킹을 꾸며요" },
   ana: { tag: "직관 분석", title: ["나는 <em>승리요정</em>일까?", "승률과 도장깨기"], sub: "구장별 승률, 원정 구장 빙고까지" },
   plan: { tag: "일정 · 지출", title: ["경기 일정부터", "<em>직관 지출</em>까지"], sub: "캘린더와 가계부를 한 앱에서" },
   hero: { tag: "또직관", title: ["K리그 직관,", "<em>또</em> 기록해요"], sub: "나만의 직관 일지" },
@@ -25,13 +25,13 @@ const C = {
 const sets = {
   tablet: [
     { w: 2560, h: 1440, layout: "side", shots: ["diary-ticket", "detail"], ...C.ticket },
-    { w: 2560, h: 1440, layout: "side", shots: ["sticker", "closet"], ...C.deco },
+    { w: 2560, h: 1440, layout: "side", shots: ["closet", "my"], ...C.closet },
     { w: 2560, h: 1440, layout: "side", shots: ["ana", "bingo"], ...C.ana },
     { w: 2560, h: 1440, layout: "side", shots: ["cal", "wal"], ...C.plan },
   ],
   foldable: [
     { w: 2160, h: 2160, layout: "top", shots: ["diary-ticket", "detail"], ...C.ticket, name: "unfolded-1x1" },
-    { w: 2400, h: 1800, layout: "side", shots: ["sticker", "closet"], ...C.deco, name: "unfolded-4x3" },
+    { w: 2400, h: 1800, layout: "side", shots: ["closet", "my"], ...C.closet, name: "unfolded-4x3" },
     { w: 1200, h: 1920, layout: "top", shots: ["diary-ticket"], ...C.hero, name: "folded-10x16" },
     { w: 2400, h: 1800, layout: "side", shots: ["ana", "bingo"], ...C.ana, name: "unfolded-4x3-ana" },
     { w: 2160, h: 2160, layout: "top", shots: ["cal", "wal"], ...C.plan, name: "unfolded-1x1-plan" },

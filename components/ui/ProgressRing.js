@@ -1,7 +1,8 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, View, Text, StyleSheet } from 'react-native';
+import { Animated, View, StyleSheet } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { useReduceMotion } from '../../utils/motion';
+import RollingNumber from './RollingNumber';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
@@ -41,7 +42,7 @@ export default function ProgressRing({ value = 0, size = 116, stroke = 12, color
       </Svg>
       <View style={StyleSheet.absoluteFill} pointerEvents="none">
         <View style={styles.center}>
-          <Text style={[styles.text, { color: labelColor }]}>{label}</Text>
+          <RollingNumber style={[styles.text, { color: labelColor }]}>{label}</RollingNumber>
         </View>
       </View>
     </View>

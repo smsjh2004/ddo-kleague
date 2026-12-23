@@ -71,16 +71,6 @@
           "organization": "4a4577ebef10",
           "project": "ddo-kleague"
         }
-      ],
-      "expo-sharing",
-      [
-        "expo-media-library",
-        {
-          "photosPermission": false,
-          "savePhotosPermission": "다꾸 카드를 사진첩에 저장하기 위해 권한이 필요합니다.",
-          "isAccessMediaLocationEnabled": false,
-          "granularPermissions": []
-        }
       ]
     ],
     "owner": "saminyong",

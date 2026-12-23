@@ -13,8 +13,10 @@ import { Colors } from '../constants/Colors';
 import { LEAGUE_TEAMS } from '../constants/TeamData';
 import TeamBadge from '../components/TeamBadge';
 import { showAlert } from '../utils/appAlert';
+import { reportError } from '../utils/reportError';
 import { showInterstitialAd } from '../utils/ads';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import Segmented from '../components/ui/Segmented';
 import ScreenHeader, { headerAction } from '../components/ui/ScreenHeader';
 
 export default function ProfileEditScreen({
@@ -26,7 +28,6 @@ export default function ProfileEditScreen({
   onSave,
 }) {
   const activeColors = Colors[theme];
-  const isDark = theme === 'dark';
 
   const [localNickname, setLocalNickname] = useState(nickname || '');
   const [avatarUri, setAvatarUri] = useState(avatarUrl || '');
@@ -45,7 +46,7 @@ export default function ProfileEditScreen({
         setAvatarUri(result.assets[0].uri);
       }
     } catch (e) {
-      console.error('Avatar Image Picker Error:', e);
+      reportError(e, { where: 'avatar picker' });
       showAlert('오류', '이미지를 불러오는 도중 오류가 발생했습니다.');
     }
   };
@@ -87,11 +88,6 @@ export default function ProfileEditScreen({
         onPress={() => handleTeamClick(teamName)}
         activeOpacity={0.7}
       >
-        {isSelected && (
-          <View style={[styles.rankBadge, styles.bgRed]}>
-            <Text style={styles.rankBadgeText}>마이팀</Text>
-          </View>
-        )}
         <TeamBadge teamName={teamName} size={22} />
         <Text style={[styles.teamNameText, { color: activeColors.textBody }]} numberOfLines={1}>
           {teamName}
@@ -126,13 +122,11 @@ export default function ProfileEditScreen({
             <Ionicons name="camera" size={12} color="#ffffff" />
           </View>
         </TouchableOpacity>
-        <Text style={[styles.avatarHintText, { color: activeColors.textMuted }]}>탭해서 프로필 사진 변경</Text>
 
-        <Text style={[styles.label, { color: activeColors.textBody }]}>닉네임 *</Text>
+        <Text style={[styles.label, { color: activeColors.textBody }]}>닉네임</Text>
         <TextInput
           style={[styles.input, { backgroundColor: activeColors.bgInput, borderColor: activeColors.borderColor, color: activeColors.textBody }]}
-          placeholder="직관러 닉네임을 입력하세요"
-          placeholderTextColor={activeColors.textMuted}
+          accessibilityLabel="닉네임"
           value={localNickname}
           onChangeText={setLocalNickname}
           maxLength={12}
@@ -142,27 +136,17 @@ export default function ProfileEditScreen({
           마이팀
         </Text>
 
-        <View style={[styles.toggleContainer, { backgroundColor: activeColors.bgInput, borderColor: activeColors.borderColor }]}>
-          <TouchableOpacity
-            style={[styles.toggleBtn, activeDivision === 'k1' && { backgroundColor: activeColors.bgTag }]}
-            onPress={() => setActiveDivision('k1')}
-          >
-            <Text style={[styles.toggleBtnText, { color: activeDivision === 'k1' ? activeColors.textBody : activeColors.textMuted }]}>
-              K리그 1
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.toggleBtn, activeDivision === 'k2' && { backgroundColor: activeColors.bgTag }]}
-            onPress={() => setActiveDivision('k2')}
-          >
-            <Text style={[styles.toggleBtnText, { color: activeDivision === 'k2' ? activeColors.textBody : activeColors.textMuted }]}>
-              K리그 2
-            </Text>
-          </TouchableOpacity>
-        </View>
+        <Segmented
+          options={[{ key: 'k1', label: 'K리그 1' }, { key: 'k2', label: 'K리그 2' }]}
+          value={activeDivision}
+          onChange={setActiveDivision}
+          colors={{ track: activeColors.bgTag, marker: activeColors.bgCard, on: activeColors.textBody, off: activeColors.textMuted }}
+        />
 
         <View style={styles.grid}>
           {(activeDivision === 'k1' ? LEAGUE_TEAMS.K1 : LEAGUE_TEAMS.K2).map((name) => renderTeamCard(name))}
+          {/* Fills the last row, so two clubs do not drift apart. */}
+          <View style={styles.gridFill} />
         </View>
       </ScrollView>
     </View>
@@ -211,13 +195,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarHintText: {
-    fontSize: 10.5,
-    fontWeight: '700',
-    textAlign: 'center',
-    marginTop: 8,
-    marginBottom: 24,
-  },
   label: {
     fontSize: 12.5,
     fontWeight: '800',
@@ -232,24 +209,9 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     marginBottom: 24,
   },
-  toggleContainer: {
-    flexDirection: 'row',
-    borderWidth: 1,
-    borderRadius: 8,
-    padding: 3,
-    marginBottom: 14,
-  },
-  toggleBtn: {
-    flex: 1,
-    paddingVertical: 8,
-    alignItems: 'center',
-    borderRadius: 6,
-  },
-  toggleBtnText: {
-    fontSize: 11.5,
-    fontWeight: '800',
-  },
+  gridFill: { width: '31%' },
   grid: {
+    marginTop: 12,
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
@@ -271,23 +233,6 @@ const styles = StyleSheet.create({
     marginTop: 6,
     textAlign: 'center',
     width: '100%',
-  },
-  rankBadge: {
-    position: 'absolute',
-    top: 4,
-    left: 4,
-    paddingHorizontal: 4,
-    paddingVertical: 1,
-    borderRadius: 3,
-    zIndex: 20,
-  },
-  bgRed: {
-    backgroundColor: '#EE3224',
-  },
-  rankBadgeText: {
-    color: '#ffffff',
-    fontSize: 7,
-    fontWeight: '900',
   },
   cardMyTeam: {
     borderColor: '#EE3224',

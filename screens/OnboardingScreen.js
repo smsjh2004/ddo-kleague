@@ -15,7 +15,9 @@ import { LEAGUE_TEAMS, TEAM_COLORS } from '../constants/TeamData';
 import { Colors } from '../constants/Colors';
 import { webContentWidth } from '../constants/sharedStyles';
 import { showAlert } from '../utils/appAlert';
-import { Ionicons } from '@expo/vector-icons';
+import { reportError } from '../utils/reportError';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import Segmented from '../components/ui/Segmented';
 
 // Native color badge preview helper using flex splits
 const TeamBadgePreview = ({ colors }) => {
@@ -60,7 +62,7 @@ async function cropToSquare(asset) {
     );
     return result.uri;
   } catch (e) {
-    console.warn('cropToSquare failed, using original image:', e.message);
+    reportError(e, { where: 'avatar crop' });
     return asset.uri;
   }
 }
@@ -88,7 +90,7 @@ export default function OnboardingScreen({ theme = 'light', onComplete, defaultA
         setAvatarUri(await cropToSquare(result.assets[0]));
       }
     } catch (e) {
-      console.error('Avatar Image Picker Error:', e);
+      reportError(e, { where: 'avatar picker' });
       showAlert('오류', '이미지를 불러오는 도중 오류가 발생했습니다.');
     }
   };
@@ -142,11 +144,6 @@ export default function OnboardingScreen({ theme = 'light', onComplete, defaultA
         onPress={() => handleTeamClick(teamName)}
         activeOpacity={0.7}
       >
-        {isSelected && (
-          <View style={[styles.rankBadge, styles.bgRed]}>
-            <Text style={styles.rankBadgeText}>마이팀</Text>
-          </View>
-        )}
         <TeamBadgePreview colors={colors} />
         <Text style={[styles.teamNameText, { color: activeColors.textBody }]} numberOfLines={1}>
           {teamName}
@@ -163,9 +160,6 @@ export default function OnboardingScreen({ theme = 'light', onComplete, defaultA
           <Text style={[styles.headerTitle, { color: activeColors.brandNavy }]}>
             또직관
           </Text>
-          <Text style={[styles.headerSubtitle, { color: activeColors.textMuted }]}>
-            나만의 K리그 직관 기록과 승률 통계를 시작해 보세요!
-          </Text>
         </View>
 
         {/* STEP 1: TEAM SELECTION (3 Columns, k1 and k2 only) */}
@@ -175,40 +169,24 @@ export default function OnboardingScreen({ theme = 'light', onComplete, defaultA
               <Text style={[styles.sectionLabel, { color: activeColors.textBody }]}>
                 마이팀 선택
               </Text>
-              <Text style={[styles.sectionSubtext, { color: activeColors.textMuted }]}>
-                응원하는 구단을 하나 선택해주세요.
-              </Text>
 
               {/* Segment Controls (K리그1, K리그2만 존재) */}
-              <View style={[styles.toggleContainer, { backgroundColor: activeColors.bgInput, borderColor: activeColors.borderColor }]}>
-                <TouchableOpacity
-                  style={[styles.toggleBtn, activeDivision === 'k1' && { backgroundColor: activeColors.bgTag }]}
-                  onPress={() => setActiveDivision('k1')}
-                >
-                  <Text style={[styles.toggleBtnText, { color: activeDivision === 'k1' ? activeColors.textBody : activeColors.textMuted }]}>
-                    K리그 1
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.toggleBtn, activeDivision === 'k2' && { backgroundColor: activeColors.bgTag }]}
-                  onPress={() => setActiveDivision('k2')}
-                >
-                  <Text style={[styles.toggleBtnText, { color: activeDivision === 'k2' ? activeColors.textBody : activeColors.textMuted }]}>
-                    K리그 2
-                  </Text>
-                </TouchableOpacity>
-              </View>
+              <Segmented
+                options={[{ key: 'k1', label: 'K리그 1' }, { key: 'k2', label: 'K리그 2' }]}
+                value={activeDivision}
+                onChange={setActiveDivision}
+                colors={{ track: activeColors.bgTag, marker: activeColors.bgCard, on: activeColors.textBody, off: activeColors.textMuted }}
+              />
             </View>
 
             {/* Team Grid Lists (3 Columns) */}
             <View style={styles.gridSection}>
-              <Text style={[styles.gridTitle, { color: activeColors.textMuted }]}>
-                {activeDivision === 'k1' ? 'K리그 1 구단 목록' : 'K리그 2 구단 목록'}
-              </Text>
               <View style={styles.grid}>
                 {activeDivision === 'k1'
                   ? LEAGUE_TEAMS.K1.map((name) => renderTeamCard(name))
                   : LEAGUE_TEAMS.K2.map((name) => renderTeamCard(name))}
+                {/* Fills the last row, so two clubs do not drift apart. */}
+                <View style={styles.gridFill} />
               </View>
             </View>
 
@@ -223,7 +201,7 @@ export default function OnboardingScreen({ theme = 'light', onComplete, defaultA
               disabled={!tempSelectedTeam}
               activeOpacity={0.8}
             >
-              <Text style={styles.submitBtnText}>다음 단계로</Text>
+              <Text style={styles.submitBtnText}>다음</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -245,15 +223,12 @@ export default function OnboardingScreen({ theme = 'light', onComplete, defaultA
                   <Ionicons name="camera" size={12} color="#ffffff" />
                 </View>
               </TouchableOpacity>
-              <Text style={[styles.avatarHintText, { color: activeColors.textMuted }]}>
-                탭해서 프로필 사진 변경
-              </Text>
             </View>
 
             {/* Nickname Input Form */}
             <View style={styles.section}>
               <Text style={[styles.sectionLabel, { color: activeColors.textBody }]}>
-                닉네임 설정 *
+                닉네임
               </Text>
               <TextInput
                 style={[
@@ -264,8 +239,7 @@ export default function OnboardingScreen({ theme = 'light', onComplete, defaultA
                     color: activeColors.textBody,
                   },
                 ]}
-                placeholder="직관러 닉네임을 입력하세요"
-                placeholderTextColor={activeColors.textMuted}
+                accessibilityLabel="닉네임"
                 value={nickname}
                 onChangeText={setNickname}
                 maxLength={12}
@@ -275,11 +249,9 @@ export default function OnboardingScreen({ theme = 'light', onComplete, defaultA
 
             {/* Selected Summary Section */}
             <View style={[styles.summaryCard, { backgroundColor: activeColors.bgInput, borderColor: activeColors.borderColor }]}>
-              <Text style={[styles.summaryTitle, { color: activeColors.textMuted }]}>선택 구단 정보</Text>
               <View style={styles.summaryTeamRow}>
                 <TeamBadgePreview colors={getTeamColors(tempSelectedTeam)} />
                 <View style={styles.summaryTeamTextWrap}>
-                  <Text style={[styles.summaryTeamTag, { color: activeColors.textMuted }]}>마이팀</Text>
                   <Text style={[styles.summaryTeamName, { color: activeColors.brandNavy }]} numberOfLines={1}>
                     {tempSelectedTeam || '선택 안됨'}
                   </Text>
@@ -306,7 +278,7 @@ export default function OnboardingScreen({ theme = 'light', onComplete, defaultA
                 disabled={!nickname.trim()}
                 activeOpacity={0.8}
               >
-                <Text style={styles.submitBtnText}>시작하기 (직관 등록하기)</Text>
+                <Text style={styles.submitBtnText}>시작하기</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -335,12 +307,6 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     letterSpacing: -0.5,
   },
-  headerSubtitle: {
-    fontSize: 11,
-    textAlign: 'center',
-    marginTop: 6,
-    fontWeight: '600',
-  },
   stepWrapper: {
     width: '100%',
   },
@@ -352,11 +318,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '900',
     marginBottom: 8,
-  },
-  sectionSubtext: {
-    fontSize: 11,
-    fontWeight: '600',
-    marginBottom: 10,
   },
   input: {
     height: 48,
@@ -401,36 +362,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarHintText: {
-    fontSize: 10.5,
-    fontWeight: '700',
-    marginTop: 8,
-  },
-  toggleContainer: {
-    flexDirection: 'row',
-    borderWidth: 1,
-    borderRadius: 8,
-    padding: 3,
-  },
-  toggleBtn: {
-    flex: 1,
-    paddingVertical: 8,
-    alignItems: 'center',
-    borderRadius: 6,
-  },
-  toggleBtnText: {
-    fontSize: 11.5,
-    fontWeight: '800',
-  },
   gridSection: {
     marginTop: 20,
   },
-  gridTitle: {
-    fontSize: 11,
-    fontWeight: '800',
-    marginBottom: 8,
-    paddingLeft: 4,
-  },
+  gridFill: { width: '31%' },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -471,23 +406,6 @@ const styles = StyleSheet.create({
     flex: 1,
     height: '100%',
   },
-  rankBadge: {
-    position: 'absolute',
-    top: 4,
-    left: 4,
-    paddingHorizontal: 4,
-    paddingVertical: 1,
-    borderRadius: 3,
-    zIndex: 20,
-  },
-  bgRed: {
-    backgroundColor: '#EE3224',
-  },
-  rankBadgeText: {
-    color: '#ffffff',
-    fontSize: 7,
-    fontWeight: '900',
-  },
   cardMyTeam: {
     borderColor: '#EE3224',
     borderWidth: 2,
@@ -498,11 +416,6 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     padding: 16,
   },
-  summaryTitle: {
-    fontSize: 11,
-    fontWeight: '800',
-    marginBottom: 10,
-  },
   summaryTeamRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -510,11 +423,6 @@ const styles = StyleSheet.create({
   },
   summaryTeamTextWrap: {
     flex: 1,
-  },
-  summaryTeamTag: {
-    fontSize: 10.5,
-    fontWeight: '700',
-    marginBottom: 2,
   },
   summaryTeamName: {
     fontSize: 15,

@@ -1,38 +1,146 @@
-export const LEAGUE_TEAMS = {
-  "K1": [
-    "강원 FC",
-    "광주 FC",
-    "김천 상무 FC",
-    "대전 하나 시티즌",
-    "부천 FC 1995",
-    "FC 서울",
-    "FC 안양",
-    "울산 HD FC",
-    "인천 유나이티드 FC",
-    "전북 현대 모터스",
-    "제주 SK FC",
-    "포항 스틸러스"
-  ],
-  "K2": [
-    "수원삼성블루윙즈",
-    "부산아이파크",
-    "서울 이랜드 FC",
-    "대구 FC",
-    "화성 FC",
-    "김포 FC",
-    "수원 FC",
-    "충남아산 FC",
-    "천안 시티 FC",
-    "성남 FC",
-    "경남 FC",
-    "파주 프런티어 FC",
-    "용인 FC",
-    "안산 그리너스 FC",
-    "전남 드래곤즈",
-    "김해 FC 2008",
-    "충북 청주 FC"
-  ],
+// Clubs of each division, by season. Add the next season here once promotion
+// and relegation are settled; every screen follows from this table.
+export const SEASON_TEAMS = {
+  2025: {
+    K1: [
+      '강원 FC',
+      '광주 FC',
+      '김천 상무 FC',
+      '대전 하나 시티즌',
+      'FC 서울',
+      'FC 안양',
+      '울산 HD FC',
+      '전북 현대 모터스',
+      '제주 SK FC',
+      '포항 스틸러스',
+      '대구 FC',
+      '수원 FC',
+    ],
+    K2: [
+      '수원삼성블루윙즈',
+      '부산아이파크',
+      '서울 이랜드 FC',
+      '화성 FC',
+      '김포 FC',
+      '충남아산 FC',
+      '천안 시티 FC',
+      '성남 FC',
+      '경남 FC',
+      '안산 그리너스 FC',
+      '전남 드래곤즈',
+      '충북 청주 FC',
+      '부천 FC 1995',
+      '인천 유나이티드 FC',
+    ],
+  },
+  2026: {
+    K1: [
+      '강원 FC',
+      '광주 FC',
+      '김천 상무 FC',
+      '대전 하나 시티즌',
+      '부천 FC 1995',
+      'FC 서울',
+      'FC 안양',
+      '울산 HD FC',
+      '인천 유나이티드 FC',
+      '전북 현대 모터스',
+      '제주 SK FC',
+      '포항 스틸러스',
+    ],
+    K2: [
+      '수원삼성블루윙즈',
+      '부산아이파크',
+      '서울 이랜드 FC',
+      '대구 FC',
+      '화성 FC',
+      '김포 FC',
+      '수원 FC',
+      '충남아산 FC',
+      '천안 시티 FC',
+      '성남 FC',
+      '경남 FC',
+      '파주 프런티어 FC',
+      '용인 FC',
+      '안산 그리너스 FC',
+      '전남 드래곤즈',
+      '김해 FC 2008',
+      '충북 청주 FC',
+    ],
+  },
+  2027: {
+    K1: [
+      '강원 FC',
+      '광주 FC',
+      '대전 하나 시티즌',
+      '부천 FC 1995',
+      'FC 서울',
+      'FC 안양',
+      '울산 HD FC',
+      '인천 유나이티드 FC',
+      '전북 현대 모터스',
+      '제주 SK FC',
+      '포항 스틸러스',
+      '수원삼성블루윙즈',
+      '수원 FC',
+      '대구 FC',
+    ],
+    // Sangmu left Gimcheon and is run by the league from 2027. Its new name was
+    // not announced as of 2026-12-23, so the old one stays: diaries and the
+    // fan's own team are stored by name.
+    K2: [
+      '부산아이파크',
+      '서울 이랜드 FC',
+      '화성 FC',
+      '김포 FC',
+      '충남아산 FC',
+      '천안 시티 FC',
+      '성남 FC',
+      '경남 FC',
+      '파주 프런티어 FC',
+      '용인 FC',
+      '안산 그리너스 FC',
+      '전남 드래곤즈',
+      '김해 FC 2008',
+      '충북 청주 FC',
+      '김천 상무 FC',
+    ],
+  },
 };
+
+export const SEASONS = Object.keys(SEASON_TEAMS).map(Number).sort((a, b) => b - a); // newest first
+export const LATEST_SEASON = SEASONS[0];
+
+// The clubs a fan picks from today (sign-up, profile, bingo).
+export const LEAGUE_TEAMS = SEASON_TEAMS[LATEST_SEASON];
+
+// K League runs within one calendar year, so a game's year is its season.
+export function seasonOf(date) {
+  const year = Number(String(date || '').slice(0, 4));
+  return year >= 1983 ? year : null;
+}
+
+// Clubs for a season; one outside the table uses the closest season in it.
+export function teamsOf(season) {
+  const oldest = SEASONS[SEASONS.length - 1];
+  return SEASON_TEAMS[Math.min(LATEST_SEASON, Math.max(oldest, season || LATEST_SEASON))];
+}
+
+export function leagueOf(team, date) {
+  const { K1, K2 } = teamsOf(seasonOf(date));
+  return K1.includes(team) ? 'K1' : K2.includes(team) ? 'K2' : null;
+}
+
+// Seasons that have at least one dated entry, newest first.
+export function seasonsIn(entries) {
+  return [...new Set((entries || []).map((e) => seasonOf(e.date)).filter(Boolean))].sort((a, b) => b - a);
+}
+
+// Home ground on a given date, or '' when the club has none (Sangmu from 2027).
+export function homeStadium(team, date) {
+  if (team === '김천 상무 FC' && (seasonOf(date) || LATEST_SEASON) >= 2027) return '';
+  return TEAM_STADIUMS[team] || '';
+}
 
 export const TEAM_STADIUMS = {
   "강원 FC": "강릉하이원아레나",
@@ -184,3 +292,14 @@ export const TEAM_COLORS = {
     "colors": ["#000000", "#E30613"]
   }
 };
+
+// One name per ground. Schedules and older diaries space the names differently
+// ("광양 전용 구장"), which would count one ground as two.
+const squash = (name) => (name || '').replace(/\s+/g, '').toLowerCase();
+const STADIUM_NAMES = new Map(Object.values(TEAM_STADIUMS).map((name) => [squash(name), name]));
+STADIUM_NAMES.set('대구im뱅크park', TEAM_STADIUMS['대구 FC']);
+STADIUM_NAMES.set('청주종합경기장', TEAM_STADIUMS['충북 청주 FC']);
+
+export function stadiumName(name) {
+  return STADIUM_NAMES.get(squash(name)) || (name || '').trim();
+}

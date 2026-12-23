@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, View, Text, StyleSheet } from 'react-native';
 import { getRefereeStatus } from '../../utils/refereeStatus';
 import { useReduceMotion } from '../../utils/motion';
+import RollingNumber from './RollingNumber';
 
 // Referee verdict on the same faces the diary form uses: five zones from
 // worst to best, the average marked on a scale under them. The face of the
@@ -22,8 +23,10 @@ export default function RefereeMeter({ value, zones, ink, track, muted, message 
   return (
     <View accessible accessibilityLabel={`심판 판정 평균 ${value}점, ${message}`}>
       <View style={styles.scoreRow}>
-        <Text style={[styles.score, { color: ink }]}>{value}<Text style={[styles.max, { color: muted }]}> / 100</Text></Text>
-        <Text style={[styles.message, { color: muted }]} numberOfLines={2}>{message}</Text>
+        <View style={styles.scoreValue}>
+          <RollingNumber style={[styles.score, { color: ink }]}>{value}</RollingNumber>
+          <Text style={[styles.max, { color: muted }]}> / 100</Text>
+        </View>
       </View>
 
       <View style={styles.faces}>
@@ -35,7 +38,7 @@ export default function RefereeMeter({ value, zones, ink, track, muted, message 
             <View key={z.label} style={styles.faceCol}>
               <Text style={[styles.face, on ? styles.faceOn : { opacity: z.count > 0 ? 0.55 : 0.25 }]}>{face}</Text>
               <Text style={[styles.faceLabel, { color: on ? ink : muted, fontWeight: on ? '900' : '700' }]}>{z.label}</Text>
-              <Text style={[styles.faceCount, { color: on ? ink : muted }]}>{z.count}경기</Text>
+              <RollingNumber style={[styles.faceCount, { color: on ? ink : muted }]}>{z.count}경기</RollingNumber>
             </View>
           );
         })}
@@ -57,9 +60,9 @@ export default function RefereeMeter({ value, zones, ink, track, muted, message 
 
 const styles = StyleSheet.create({
   scoreRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 16 },
+  scoreValue: { flexDirection: 'row', alignItems: 'baseline' },
   score: { fontSize: 34, fontWeight: '900', fontVariant: ['tabular-nums'] },
   max: { fontSize: 14, fontWeight: '700' },
-  message: { flex: 1, fontSize: 14, fontWeight: '700', textAlign: 'right' },
   faces: { flexDirection: 'row', justifyContent: 'space-between' },
   faceCol: { flex: 1, alignItems: 'center', gap: 2 },
   face: { fontSize: 26, height: 46, lineHeight: 46, textAlign: 'center' },

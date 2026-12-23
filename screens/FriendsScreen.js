@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import {
+  Animated,
   Text,
   View,
   Image,
   TextInput,
   TouchableOpacity,
+  FlatList,
   ScrollView,
   StyleSheet,
   ActivityIndicator,
@@ -31,11 +33,14 @@ import {
   listBlocks,
   unblockUser,
 } from '../utils/api';
-import SafetySheet from '../components/SafetySheet';
+import { photosOf } from '../utils/photoRefs';
+import SafetyMenu from '../components/SafetyMenu';
 import TeamBadge from '../components/TeamBadge';
 import FriendProfileScreen from './FriendProfileScreen';
 import FriendLogDetailScreen from './FriendLogDetailScreen';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import DetailLayer from '../components/ui/DetailLayer';
+import usePhotoTransition from '../hooks/usePhotoTransition';
 import ScreenHeader from '../components/ui/ScreenHeader';
 
 
@@ -61,6 +66,8 @@ function toCamelFeedLog(row) {
     author: row.author,
   };
 }
+
+const NO_CORNERS = {};
 
 export default function FriendsScreen({
   theme = 'light',
@@ -88,7 +95,6 @@ export default function FriendsScreen({
   const [viewingFeedLog, setViewingFeedLog] = useState(null);
   const [feedPhotoIndex, setFeedPhotoIndex] = useState({}); // logId -> current slideshow index
   const [blocks, setBlocks] = useState([]);
-  const [safetyTarget, setSafetyTarget] = useState(null); // a request's sender, for 신고·차단
 
   useEffect(() => {
     if (!userId) return;
@@ -290,14 +296,19 @@ export default function FriendsScreen({
       : `https://smsjh2004.github.io/ddo-kleague/friend.html?friend=${myCode}`;
     try {
       await Share.share({ message: `또직관에서 친구 추가하기!\n친구코드: ${myCode}\n${link}` });
-    } catch (e) {
+    } catch {
       showAlert('공유하기 실패', '잠시 후 다시 시도해주세요.');
     }
   };
 
+  // The photo sits between the author row and the text, so no corner is rounded.
+  const transition = usePhotoTransition({ onClosed: () => setViewingFeedLog(null) });
+  const flightOf = (log) => ({ id: log.id, uri: log.photo, radii: NO_CORNERS });
+  const closeFeedLog = () => transition.close(viewingFeedLog?.photo ? flightOf(viewingFeedLog) : null);
+
   useBack(!viewingFriend && !viewingFeedLog, onBack);
   useBack(!!viewingFriend || !!viewingFeedLog, () => {
-    if (viewingFeedLog) setViewingFeedLog(null);
+    if (viewingFeedLog) closeFeedLog();
     else setViewingFriend(null);
   });
 
@@ -310,18 +321,6 @@ export default function FriendsScreen({
         onBlocked={handleBlocked}
         myLogs={myLogs}
         myTeam={myTeam}
-      />
-    );
-  }
-
-  if (viewingFeedLog) {
-    return (
-      <FriendLogDetailScreen
-        theme={theme}
-        log={viewingFeedLog}
-        author={viewingFeedLog.author}
-        onBack={() => setViewingFeedLog(null)}
-        onBlocked={handleBlocked}
       />
     );
   }
@@ -340,7 +339,7 @@ export default function FriendsScreen({
             styles.tabBtnText,
             { color: activeTab === 'list' ? (isDark ? activeColors.brandRed : activeColors.brandNavy) : activeColors.textMuted }
           ]}>
-            친구목록
+            목록
           </Text>
           {activeTab === 'list' && <View style={[styles.tabUnderline, { backgroundColor: activeColors.brandRed }]} />}
         </TouchableOpacity>
@@ -353,150 +352,153 @@ export default function FriendsScreen({
             styles.tabBtnText,
             { color: activeTab === 'feed' ? (isDark ? activeColors.brandRed : activeColors.brandNavy) : activeColors.textMuted }
           ]}>
-            친구피드
+            피드
           </Text>
           {activeTab === 'feed' && <View style={[styles.tabUnderline, { backgroundColor: activeColors.brandRed }]} />}
         </TouchableOpacity>
       </View>
 
       {activeTab === 'feed' ? (
-        <ScrollView contentContainerStyle={styles.scrollContainer}>
-          {friends.length === 0 ? (
-            <View style={[styles.emptyBox, { borderColor: activeColors.borderColor }]}>
-              <Ionicons name="newspaper-outline" size={28} color={activeColors.textMuted} />
-              <Text style={[styles.emptyText, { color: activeColors.textMuted }]}>
-                친구를 추가하면 친구들의 직관 피드를 볼 수 있어요.
-              </Text>
-            </View>
-          ) : feedLoading || feedLogs === null ? (
-            <ActivityIndicator size="small" color={activeColors.brandNavy} style={{ marginTop: 20 }} />
-          ) : feedLogs.length === 0 ? (
-            <View style={[styles.emptyBox, { borderColor: activeColors.borderColor }]}>
-              <Ionicons name="football-outline" size={28} color={activeColors.textMuted} />
-              <Text style={[styles.emptyText, { color: activeColors.textMuted }]}>
-                아직 친구들이 기록한 직관일지가 없어요.
-              </Text>
-            </View>
-          ) : (
-            feedLogs.map((log) => {
-              const author = log.author || {};
-              const outcome = calculateOutcome(log, author.my_team);
-              const isWin = outcome === '승';
-              const isLose = outcome === '패';
-              const photoList = log.photos && log.photos.length > 0
-                ? log.photos
-                : (log.photo ? [log.photo] : []);
-              const safeIndex = Math.min(feedPhotoIndex[log.id] || 0, Math.max(photoList.length - 1, 0));
-
-              return (
-                <TouchableOpacity
-                  key={log.id}
-                  style={[styles.feedCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}
-                  onPress={() => setViewingFeedLog(log)}
-                  activeOpacity={0.8}
-                >
-                  <View style={styles.feedAuthorRow}>
-                    {author.avatar_url ? (
-                      <Image source={{ uri: author.avatar_url }} style={styles.feedAuthorAvatar} />
-                    ) : (
-                      <View style={[styles.feedAuthorAvatar, styles.feedAuthorAvatarPlaceholder, { backgroundColor: activeColors.bgTag }]}>
-                        <Ionicons name="person" size={13} color={activeColors.textMuted} />
-                      </View>
-                    )}
-                    <Text style={[styles.feedAuthorName, { color: activeColors.textBody }]} numberOfLines={1}>
-                      {author.nickname || '알 수 없음'}
-                    </Text>
-                  </View>
-
-                  {/* Photo (square, Instagram-style) - same slideshow layout as DiaryListScreen's 피드모드 */}
-                  <View style={styles.feedPhotoContainer}>
-                    {photoList.length === 0 ? (
-                      <View style={[styles.feedPhotoPlaceholder, { backgroundColor: isDark ? activeColors.brandRed : '#001C48' }]}>
-                        <Ionicons name="football-outline" size={40} color="rgba(255,255,255,0.2)" />
-                        <Text style={styles.feedPlaceholderText}>⚽ 직관의 순간</Text>
-                      </View>
-                    ) : (
-                      <>
-                        <Image source={{ uri: photoList[safeIndex] }} style={styles.feedImage} />
-                        {photoList.length > 1 && (
-                          <>
-                            <TouchableOpacity accessibilityRole="button" accessibilityLabel="이전"
-                              style={[styles.feedPhotoNavBtn, styles.feedPhotoNavBtnLeft]}
-                              onPress={(e) => {
-                                e.stopPropagation && e.stopPropagation();
-                                setFeedPhotoIndex((prev) => ({
-                                  ...prev,
-                                  [log.id]: (safeIndex - 1 + photoList.length) % photoList.length,
-                                }));
-                              }}
-                              activeOpacity={0.7}
-                            >
-                              <Ionicons name="chevron-back" size={16} color="#ffffff" />
-                            </TouchableOpacity>
-                            <TouchableOpacity accessibilityRole="button" accessibilityLabel="다음"
-                              style={[styles.feedPhotoNavBtn, styles.feedPhotoNavBtnRight]}
-                              onPress={(e) => {
-                                e.stopPropagation && e.stopPropagation();
-                                setFeedPhotoIndex((prev) => ({
-                                  ...prev,
-                                  [log.id]: (safeIndex + 1) % photoList.length,
-                                }));
-                              }}
-                              activeOpacity={0.7}
-                            >
-                              <Ionicons name="chevron-forward" size={16} color="#ffffff" />
-                            </TouchableOpacity>
-                            <View style={styles.feedPhotoDotsRow}>
-                              {photoList.map((_, i) => (
-                                <View key={i} style={[styles.feedPhotoDot, i === safeIndex && styles.feedPhotoDotActive]} />
-                              ))}
-                            </View>
-                          </>
-                        )}
-                      </>
-                    )}
-                  </View>
-
-                  <View style={styles.feedBodyContainer}>
-                    <View style={[
-                      styles.feedOutcomeBadge,
-                      { backgroundColor: OutcomeColors[isWin ? '승' : isLose ? '패' : '무'] }
-                    ]}>
-                      <Text style={styles.feedOutcomeText}>
-                        {isWin ? '승리' : isLose ? '패배' : '무승부'}
-                      </Text>
-                    </View>
-
-                    <View style={styles.feedMatchupRow}>
-                      <TeamBadge teamName={log.homeTeam} size={18} />
-                      <Text style={[styles.feedMatchupText, { color: activeColors.textBody }]} numberOfLines={1}>
-                        {log.homeTeam} {log.homeScore} VS {log.awayScore} {log.awayTeam}
-                      </Text>
-                      <TeamBadge teamName={log.awayTeam} size={18} />
-                    </View>
-
-                    <Text style={[styles.feedMetaText, { color: activeColors.textMuted }]}>
-                      {log.date} | {log.stadium}
-                    </Text>
-
-                    <View style={[styles.feedThoughtsBox, { backgroundColor: activeColors.bgTag }]}>
-                      <Text style={[styles.feedThoughtsText, { color: activeColors.textBody }]} numberOfLines={3}>
-                        {log.review || '작성된 소감이 없습니다.'}
-                      </Text>
-                    </View>
-                  </View>
-                </TouchableOpacity>
-              );
-            })
+        // Virtualized: up to 50 photos should not all be loaded at once.
+        <FlatList
+          data={friends.length > 0 && !feedLoading ? feedLogs : null}
+          keyExtractor={(log) => log.id}
+          contentContainerStyle={styles.scrollContainer}
+          initialNumToRender={3}
+          windowSize={5}
+          ListEmptyComponent={(
+            friends.length === 0 ? (
+              <View style={[styles.emptyBox, { borderColor: activeColors.borderColor }]}>
+                <Ionicons name="newspaper-outline" size={28} color={activeColors.textMuted} />
+                <Text style={[styles.emptyText, { color: activeColors.textMuted }]}>
+                  아직 친구가 없어요
+                </Text>
+              </View>
+            ) : feedLoading || feedLogs === null ? (
+              <ActivityIndicator size="small" color={activeColors.brandNavy} style={{ marginTop: 20 }} />
+            ) : (
+              <View style={[styles.emptyBox, { borderColor: activeColors.borderColor }]}>
+                <Ionicons name="football-outline" size={28} color={activeColors.textMuted} />
+                <Text style={[styles.emptyText, { color: activeColors.textMuted }]}>
+                  아직 일지가 없어요
+                </Text>
+              </View>
+            )
           )}
-        </ScrollView>
+          renderItem={({ item: log }) => {
+            const author = log.author || {};
+            const outcome = calculateOutcome(log, author.my_team);
+            const isWin = outcome === '승';
+            const isLose = outcome === '패';
+            const photoList = photosOf(log);
+            const safeIndex = Math.min(feedPhotoIndex[log.id] || 0, Math.max(photoList.length - 1, 0));
+
+            return (
+              <TouchableOpacity
+                style={[styles.feedCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}
+                onPress={() => transition.open(flightOf(log), () => setViewingFeedLog(log))}
+                activeOpacity={0.8}
+              >
+                <View style={styles.feedAuthorRow}>
+                  {author.avatar_url ? (
+                    <Image resizeMethod="resize" source={{ uri: author.avatar_url }} style={styles.feedAuthorAvatar} />
+                  ) : (
+                    <View style={[styles.feedAuthorAvatar, styles.feedAuthorAvatarPlaceholder, { backgroundColor: activeColors.bgTag }]}>
+                      <Ionicons name="person" size={13} color={activeColors.textMuted} />
+                    </View>
+                  )}
+                  <Text style={[styles.feedAuthorName, { color: activeColors.textBody }]} numberOfLines={1}>
+                    {author.nickname || '알 수 없음'}
+                  </Text>
+                </View>
+
+                {/* Photo (square, Instagram-style) - same slideshow layout as DiaryListScreen's 피드모드 */}
+                <View style={styles.feedPhotoContainer}>
+                  {photoList.length === 0 ? (
+                    <View style={[styles.feedPhotoPlaceholder, { backgroundColor: isDark ? activeColors.brandRed : '#001C48' }]}>
+                      <Ionicons name="football-outline" size={40} color="rgba(255,255,255,0.2)" />
+                    </View>
+                  ) : (
+                    <>
+                      <Animated.Image resizeMethod="resize" {...transition.thumbProps(log.id)} source={{ uri: photoList[safeIndex] }} style={[styles.feedImage, { opacity: transition.thumbOpacity(log.id) }]} />
+                      {photoList.length > 1 && (
+                        <>
+                          <TouchableOpacity accessibilityRole="button" accessibilityLabel="이전"
+                            style={[styles.feedPhotoNavBtn, styles.feedPhotoNavBtnLeft]}
+                            onPress={(e) => {
+                              e.stopPropagation && e.stopPropagation();
+                              setFeedPhotoIndex((prev) => ({
+                                ...prev,
+                                [log.id]: (safeIndex - 1 + photoList.length) % photoList.length,
+                              }));
+                            }}
+                            activeOpacity={0.7}
+                          >
+                            <Ionicons name="chevron-back" size={16} color="#ffffff" />
+                          </TouchableOpacity>
+                          <TouchableOpacity accessibilityRole="button" accessibilityLabel="다음"
+                            style={[styles.feedPhotoNavBtn, styles.feedPhotoNavBtnRight]}
+                            onPress={(e) => {
+                              e.stopPropagation && e.stopPropagation();
+                              setFeedPhotoIndex((prev) => ({
+                                ...prev,
+                                [log.id]: (safeIndex + 1) % photoList.length,
+                              }));
+                            }}
+                            activeOpacity={0.7}
+                          >
+                            <Ionicons name="chevron-forward" size={16} color="#ffffff" />
+                          </TouchableOpacity>
+                          <View style={styles.feedPhotoDotsRow}>
+                            {photoList.map((_, i) => (
+                              <View key={i} style={[styles.feedPhotoDot, i === safeIndex && styles.feedPhotoDotActive]} />
+                            ))}
+                          </View>
+                        </>
+                      )}
+                    </>
+                  )}
+                </View>
+
+                <View style={styles.feedBodyContainer}>
+                  <View style={[
+                    styles.feedOutcomeBadge,
+                    { backgroundColor: OutcomeColors[outcome] }
+                  ]}>
+                    <Text style={styles.feedOutcomeText}>
+                      {isWin ? '승리' : isLose ? '패배' : outcome === '무' ? '무승부' : outcome}
+                    </Text>
+                  </View>
+
+                  <View style={styles.feedMatchupRow}>
+                    <TeamBadge teamName={log.homeTeam} size={18} />
+                    <Text style={[styles.feedMatchupText, { color: activeColors.textBody }]} numberOfLines={1}>
+                      {log.homeTeam} {log.homeScore} VS {log.awayScore} {log.awayTeam}
+                    </Text>
+                    <TeamBadge teamName={log.awayTeam} size={18} />
+                  </View>
+
+                  <Text style={[styles.feedMetaText, { color: activeColors.textMuted }]}>
+                    {log.date} | {log.stadium}
+                  </Text>
+
+                  {!!log.review && (
+                    <View style={[styles.feedThoughtsBox, { backgroundColor: activeColors.bgTag }]}>
+                      <Text style={[styles.feedThoughtsText, { color: activeColors.textBody }]} numberOfLines={3}>{log.review}</Text>
+                    </View>
+                  )}
+                </View>
+              </TouchableOpacity>
+            );
+          }}
+        />
       ) : (
       <ScrollView contentContainerStyle={styles.scrollContainer} keyboardShouldPersistTaps="handled">
         {!userId && (
           <View style={[styles.loginBanner, { backgroundColor: 'rgba(238, 50, 36, 0.08)', borderColor: 'rgba(238, 50, 36, 0.2)' }]}>
             <Ionicons name="information-circle-outline" size={14} color={activeColors.brandRed} />
             <Text style={[styles.loginBannerText, { color: activeColors.brandRed }]}>
-              로그인하면 친구코드가 발급되고 친구를 추가할 수 있어요.
+              로그인하면 친구를 추가할 수 있어요
             </Text>
           </View>
         )}
@@ -510,21 +512,21 @@ export default function FriendsScreen({
           <View style={styles.myCodeBtnRow}>
             <TouchableOpacity style={styles.shareBtn} onPress={handleCopyCode} activeOpacity={0.8}>
               <Ionicons name="copy-outline" size={15} color="#ffffff" />
-              <Text style={styles.shareBtnText}>코드 복사하기</Text>
+              <Text style={styles.shareBtnText}>코드 복사</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.shareBtn} onPress={handleShareLink} activeOpacity={0.8}>
               <Ionicons name="share-social-outline" size={15} color="#ffffff" />
-              <Text style={styles.shareBtnText}>링크 공유하기</Text>
+              <Text style={styles.shareBtnText}>링크 공유</Text>
             </TouchableOpacity>
           </View>
         </View>
 
         {/* 친구코드로 추가 */}
-        <Text style={[styles.sectionLabel, { color: activeColors.textMuted }]}>친구코드로 추가</Text>
+        <Text style={[styles.sectionLabel, { color: activeColors.textMuted }]}>친구 추가</Text>
         <View style={styles.searchRow}>
           <TextInput
             style={[styles.searchInput, { backgroundColor: activeColors.bgInput, borderColor: activeColors.borderColor, color: activeColors.textBody }]}
-            placeholder="친구코드 입력 (예: AB12CD34)"
+            placeholder="친구코드"
             placeholderTextColor={activeColors.textMuted}
             value={searchCode}
             onChangeText={(t) => setSearchCode(t.toUpperCase())}
@@ -544,7 +546,7 @@ export default function FriendsScreen({
         {searchResult === 'notfound' && (
           <View style={[styles.notFoundBox, { borderColor: activeColors.borderColor }]}>
             <Text style={[styles.notFoundText, { color: activeColors.textMuted }]}>
-              해당 친구코드를 가진 사용자를 찾을 수 없어요.
+              친구를 찾을 수 없어요
             </Text>
           </View>
         )}
@@ -555,7 +557,7 @@ export default function FriendsScreen({
             <View style={{ flex: 1 }}>
               <Text style={[styles.friendName, { color: activeColors.textBody }]}>{searchResult.nickname}</Text>
               <Text style={[styles.friendTeam, { color: activeColors.textMuted }]}>
-                {searchResult.my_team || '응원 구단 미등록'}
+                {searchResult.my_team || ''}
               </Text>
             </View>
             <TouchableOpacity
@@ -573,7 +575,7 @@ export default function FriendsScreen({
         {pendingRequests.length > 0 && (
           <>
             <Text style={[styles.sectionLabel, { color: activeColors.textMuted, marginTop: 24 }]}>
-              받은 친구 요청 ({pendingRequests.length})
+              받은 요청 {pendingRequests.length}
             </Text>
             {pendingRequests.map((p) => (
               <View key={p.id} style={[styles.friendRow, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
@@ -581,7 +583,7 @@ export default function FriendsScreen({
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.friendName, { color: activeColors.textBody }]}>{p.nickname}</Text>
                   <Text style={[styles.friendTeam, { color: activeColors.textMuted }]}>
-                    {p.my_team || '응원 구단 미등록'}
+                    {p.my_team || ''}
                   </Text>
                 </View>
                 <TouchableOpacity accessibilityRole="button" accessibilityLabel="친구 요청 수락"
@@ -598,13 +600,7 @@ export default function FriendsScreen({
                 >
                   <Ionicons name="close" size={16} color={activeColors.textMuted} />
                 </TouchableOpacity>
-                <TouchableOpacity accessibilityRole="button" accessibilityLabel="신고 또는 차단"
-                  onPress={() => setSafetyTarget(p)}
-                  style={styles.requestMoreBtn}
-                  activeOpacity={0.7}
-                >
-                  <Ionicons name="ellipsis-vertical" size={16} color={activeColors.textMuted} />
-                </TouchableOpacity>
+                <SafetyMenu theme={theme} target={p} style={styles.requestMoreBtn} size={16} onBlocked={handleBlocked} />
               </View>
             ))}
           </>
@@ -612,13 +608,13 @@ export default function FriendsScreen({
 
         {/* 친구 목록 */}
         <Text style={[styles.sectionLabel, { color: activeColors.textMuted, marginTop: 24 }]}>
-          내 친구 ({friends.length})
+          내 친구 {friends.length}
         </Text>
         {friends.length === 0 ? (
           <View style={[styles.emptyBox, { borderColor: activeColors.borderColor }]}>
             <Ionicons name="people-outline" size={28} color={activeColors.textMuted} />
             <Text style={[styles.emptyText, { color: activeColors.textMuted }]}>
-              아직 추가한 친구가 없어요.{'\n'}친구코드를 공유하고 직관 메이트를 모아보세요!
+              아직 친구가 없어요
             </Text>
           </View>
         ) : (
@@ -633,7 +629,7 @@ export default function FriendsScreen({
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.friendName, { color: activeColors.textBody }]}>{f.nickname}</Text>
                   <Text style={[styles.friendTeam, { color: activeColors.textMuted }]}>
-                    {f.my_team || '응원 구단 미등록'}
+                    {f.my_team || ''}
                   </Text>
                 </View>
               </TouchableOpacity>
@@ -648,7 +644,7 @@ export default function FriendsScreen({
         {blocks.length > 0 && (
           <>
             <Text style={[styles.sectionLabel, { color: activeColors.textMuted, marginTop: 24 }]}>
-              차단한 사용자 ({blocks.length})
+              차단한 사용자 {blocks.length}
             </Text>
             {blocks.map((b) => (
               <View key={b.blocked_id} style={[styles.friendRow, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
@@ -669,13 +665,18 @@ export default function FriendsScreen({
         )}
       </ScrollView>
       )}
-      <SafetySheet
-        visible={!!safetyTarget}
-        theme={theme}
-        target={safetyTarget}
-        onClose={() => setSafetyTarget(null)}
-        onBlocked={handleBlocked}
-      />
+      {viewingFeedLog && (
+        <DetailLayer transition={transition}>
+          <FriendLogDetailScreen
+            theme={theme}
+            log={viewingFeedLog}
+            author={viewingFeedLog.author}
+            transition={transition}
+            onBack={closeFeedLog}
+            onBlocked={handleBlocked}
+          />
+        </DetailLayer>
+      )}
     </View>
   );
 }
@@ -956,11 +957,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-  },
-  feedPlaceholderText: {
-    color: 'rgba(255,255,255,0.4)',
-    fontSize: 11,
-    fontWeight: '800',
   },
   feedPhotoNavBtn: {
     position: 'absolute',

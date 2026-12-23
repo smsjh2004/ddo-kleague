@@ -11,7 +11,7 @@ const SIGNED = new RegExp(`/storage/v1/object/sign/${PHOTO_BUCKET}/([^?]+)\\?`);
 
 export const isLocalUri = (value) => typeof value === 'string' && /^(file|content):/.test(value);
 export const isRef = (value) => typeof value === 'string' && value.startsWith(PREFIX);
-export const refPath = (ref) => ref.slice(PREFIX.length);
+const refPath = (ref) => ref.slice(PREFIX.length);
 export const makeRef = (path) => PREFIX + path;
 
 export function toStored(value) {
@@ -64,3 +64,6 @@ export async function storeAll(values, upload) {
   }
   return { stored, error };
 }
+
+// Diaries from before several photos were allowed have only `photo`.
+export const photosOf = (log) => (log.photos?.length > 0 ? log.photos : (log.photo ? [log.photo] : []));

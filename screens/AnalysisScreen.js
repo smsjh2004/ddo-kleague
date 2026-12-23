@@ -4,34 +4,41 @@ import {
   Text,
   View,
   ScrollView,
-  Dimensions,
   Modal,
   TouchableOpacity,
   Animated,
 } from 'react-native';
 import BottomInset from '../components/BottomInset';
 import { Colors } from '../constants/Colors';
+import RollingNumber, { RollGate, RollScroll } from '../components/ui/RollingNumber';
 import ProgressRing from '../components/ui/ProgressRing';
 import { Accent } from '../constants/theme';
 import { webContentWidth } from '../constants/sharedStyles';
 import TeamBadge from '../components/TeamBadge';
 import RefereeMeter from '../components/ui/RefereeMeter';
-import { LEAGUE_TEAMS } from '../constants/TeamData';
+import { seasonOf, seasonsIn, stadiumName } from '../constants/TeamData';
+import SeasonChips from '../components/ui/SeasonChips';
 import { getTodayString } from '../utils/date';
 import { storage } from '../utils/storage';
-import { calculateOutcome } from '../utils/achievements';
+import { calculateOutcome, WATCHED } from '../utils/achievements';
 import useSwipeDismissModal from '../hooks/useSwipeDismissModal';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import Segmented from '../components/ui/Segmented';
 
-const { width } = Dimensions.get('window');
 
 const CARD_ORDER = ['overall', 'form', 'monthly', 'opponent', 'stadium', 'companion', 'weather', 'referee'];
 const STATS_FILTER_KEY = 'kleague_analysis_stats_filter';
 
-export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
+export default function AnalysisScreen({ theme = 'light', logs: allLogs = [], myTeam }) {
+  const [seasonPick, setSeason] = useState('all'); // 'all' or a year
+  const seasons = useMemo(() => seasonsIn(allLogs), [allLogs]);
+  const season = seasons.includes(seasonPick) ? seasonPick : 'all';
+  const logs = useMemo(
+    () => (season === 'all' ? allLogs : allLogs.filter((l) => seasonOf(l.date) === season)),
+    [allLogs, season]
+  );
   const activeColors = Colors[theme];
   const isDark = theme === 'dark';
-  const segmentActiveColor = isDark ? activeColors.brandRed : activeColors.brandNavy;
 
   const [opponentModalVisible, setOpponentModalVisible] = useState(false);
   const [companionModalVisible, setCompanionModalVisible] = useState(false);
@@ -78,26 +85,31 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
   const derivedStats = useMemo(() => {
     // 1. Overall Stats calculations
     const totalMatches = filteredLogs.length;
+    // Rates are about the fan's own club; other games count as visits only.
+    const played = filteredLogs.filter((log) => calculateOutcome(log, myTeam) !== WATCHED);
+    const watched = totalMatches - played.length;
     let wins = 0;
     let draws = 0;
     let losses = 0;
 
-    filteredLogs.forEach((log) => {
+    played.forEach((log) => {
       const outcome = calculateOutcome(log, myTeam);
       if (outcome === '승') wins++;
       else if (outcome === '무') draws++;
       else if (outcome === '패') losses++;
     });
 
-    const winRate = totalMatches > 0 ? ((wins / totalMatches) * 100).toFixed(1) : '0.0';
+    const winRate = played.length > 0 ? ((wins / played.length) * 100).toFixed(1) : '0.0';
 
     // Home vs Away Stats
     let homeMatches = 0, homeWins = 0, homeDraws = 0, homeLosses = 0;
     let awayMatches = 0, awayWins = 0, awayDraws = 0, awayLosses = 0;
 
-    filteredLogs.forEach((log) => {
+    played.forEach((log) => {
       const outcome = calculateOutcome(log, myTeam);
       const isHome = log.homeTeam.trim() === myTeam.trim();
+      // Another team's game is neither home nor away for the fan.
+      if (!isHome && log.awayTeam.trim() !== myTeam.trim()) return;
       if (isHome) {
         homeMatches++;
         if (outcome === '승') homeWins++;
@@ -115,7 +127,7 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
     const awayWinRate = awayMatches > 0 ? ((awayWins / awayMatches) * 100).toFixed(1) : '0.0';
 
     // 2. Recent 10 Matches (Form Guide)
-    const recentLogs = [...filteredLogs].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 10).reverse();
+    const recentLogs = [...played].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 10).reverse();
 
     // 3. Monthly Attendances Chart data
     const monthlyData = Array.from({ length: 12 }, (_, i) => ({ month: i + 1, count: 0 }));
@@ -132,7 +144,7 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
 
     // 4. Opponent Leaderboard
     const opponentMap = {};
-    filteredLogs.forEach((log) => {
+    played.forEach((log) => {
       const opponent = log.homeTeam.trim() === myTeam.trim() ? log.awayTeam.trim() : log.homeTeam.trim();
       if (!opponentMap[opponent]) {
         opponentMap[opponent] = { wins: 0, draws: 0, losses: 0, total: 0 };
@@ -154,16 +166,16 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
 
     // 5. Stadium win-rate leaderboard
     const stadiumMap = {};
-    filteredLogs.forEach((log) => {
-      const stadiumName = (log.stadium || '경기장 미상').trim() || '경기장 미상';
-      if (!stadiumMap[stadiumName]) {
-        stadiumMap[stadiumName] = { wins: 0, draws: 0, losses: 0, total: 0 };
+    played.forEach((log) => {
+      const place = stadiumName(log.stadium) || '경기장 미상';
+      if (!stadiumMap[place]) {
+        stadiumMap[place] = { wins: 0, draws: 0, losses: 0, total: 0 };
       }
       const outcome = calculateOutcome(log, myTeam);
-      stadiumMap[stadiumName].total++;
-      if (outcome === '승') stadiumMap[stadiumName].wins++;
-      else if (outcome === '무') stadiumMap[stadiumName].draws++;
-      else if (outcome === '패') stadiumMap[stadiumName].losses++;
+      stadiumMap[place].total++;
+      if (outcome === '승') stadiumMap[place].wins++;
+      else if (outcome === '무') stadiumMap[place].draws++;
+      else if (outcome === '패') stadiumMap[place].losses++;
     });
 
     const stadiumStatsList = Object.keys(stadiumMap).map((name) => {
@@ -174,7 +186,7 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
 
     // 6. Companion analysis
     const companionMap = {};
-    filteredLogs.forEach((log) => {
+    played.forEach((log) => {
       const companionName = (log.companion || '혼관').trim() || '혼관';
       if (!companionMap[companionName]) {
         companionMap[companionName] = { wins: 0, draws: 0, losses: 0, total: 0 };
@@ -192,12 +204,6 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
       return { name, ...stats, winRate: wr };
     }).sort((a, b) => b.winRate - a.winRate || b.total - a.total);
 
-    const candidates = companionStatsList.filter(c => c.total >= 1);
-    let defeatTotem = null;
-    if (candidates.length > 0) {
-      defeatTotem = [...candidates].sort((a, b) => a.winRate - b.winRate || b.total - a.total)[0];
-    }
-
     // 7. Weather analysis
     const weatherMap = {
       '☀️맑음': { wins: 0, draws: 0, losses: 0, total: 0 },
@@ -206,7 +212,7 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
       '❄️눈': { wins: 0, draws: 0, losses: 0, total: 0 },
     };
 
-    filteredLogs.forEach((log) => {
+    played.forEach((log) => {
       const w = log.weather || '☀️맑음';
       if (!weatherMap[w]) {
         weatherMap[w] = { wins: 0, draws: 0, losses: 0, total: 0 };
@@ -232,29 +238,24 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
 
     return {
       totalMatches, wins, draws, losses, winRate,
-      homeMatches, homeWins, homeDraws, homeLosses, awayMatches, awayWins, awayDraws, awayLosses,
-      homeWinRate, awayWinRate, recentLogs, monthlyData, maxMonthlyCount,
-      leaderboard, stadiumStatsList, companionStatsList, defeatTotem,
+      homeWins, homeDraws, homeLosses, awayWins, awayDraws, awayLosses,
+      homeWinRate, awayWinRate, watched, recentLogs, monthlyData, maxMonthlyCount,
+      leaderboard, stadiumStatsList, companionStatsList,
       weatherStatsList, bestWeather,
     };
   }, [filteredLogs, myTeam]);
 
   const {
     totalMatches, wins, draws, losses, winRate,
-    homeMatches, homeWins, homeDraws, homeLosses, awayMatches, awayWins, awayDraws, awayLosses,
-    homeWinRate, awayWinRate, recentLogs, monthlyData, maxMonthlyCount,
-    leaderboard, stadiumStatsList, companionStatsList, defeatTotem,
+    homeWins, homeDraws, homeLosses, awayWins, awayDraws, awayLosses,
+    homeWinRate, awayWinRate, watched, recentLogs, monthlyData, maxMonthlyCount,
+    leaderboard, stadiumStatsList, companionStatsList,
     weatherStatsList, bestWeather,
   } = derivedStats;
 
   const currentMonthNum = parseInt(getTodayString().split('-')[1]);
 
-  // Circular progress calculations (clockwise from 12 o'clock)
-  const wrNum = parseFloat(winRate);
-  const rightAngle = wrNum <= 50 ? (wrNum * 3.6) - 180 : 0;
-  const leftAngle = wrNum > 50 ? ((wrNum - 50) * 3.6) - 180 : -180;
   const winColor = isDark ? activeColors.brandRed : activeColors.brandNavy;
-  const baseColor = activeColors.bgTag;
 
   const ink = isDark ? '#F2F4F7' : activeColors.brandNavy;
   const WEATHER = {
@@ -267,7 +268,7 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
   const bestOf = (list) => list[0] || null;
   // Lowest win rate; with a tie, the one seen more often.
   const worstOf = (list) => (list.length > 1 ? [...list].sort((a, b) => a.winRate - b.winRate || b.total - a.total)[0] : null);
-  const visitedStadiums = new Set(filteredLogs.map((l) => l.stadium).filter(Boolean)).size;
+  const visitedStadiums = new Set(filteredLogs.map((l) => stadiumName(l.stadium)).filter(Boolean)).size;
 
   const renderOverallCard = () => (
     <View key="overall" style={[styles.statsCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
@@ -283,25 +284,25 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
         />
         <View style={styles.summaryCol}>
           <Text style={[styles.summaryEyebrow, { color: activeColors.textMuted }]}>직관 승률</Text>
-          <Text style={[styles.summaryBig, { color: ink }]}>{totalMatches}경기</Text>
+          <RollingNumber style={[styles.summaryBig, { color: ink }]}>{totalMatches}경기</RollingNumber>
           <View style={[styles.wdlBar, { backgroundColor: activeColors.bgTag }]}>
             {wins > 0 && <View style={{ flex: wins, backgroundColor: winColor }} />}
             {draws > 0 && <View style={{ flex: draws, backgroundColor: '#98A2B3' }} />}
             {losses > 0 && <View style={{ flex: losses, backgroundColor: activeColors.brandRed }} />}
           </View>
-          <Text style={[styles.summarySub, { color: activeColors.textMuted }]}>{wins}승 · {draws}무 · {losses}패</Text>
+          <RollingNumber style={[styles.summarySub, { color: activeColors.textMuted }]}>{wins}승 · {draws}무 · {losses}패{watched > 0 ? ` · 관전 ${watched}` : ''}</RollingNumber>
         </View>
       </View>
       <View style={styles.miniGrid}>
         {[
           ['홈', `${Math.round(Number(homeWinRate))}%`, `${homeWins}승 ${homeDraws}무 ${homeLosses}패`],
           ['원정', `${Math.round(Number(awayWinRate))}%`, `${awayWins}승 ${awayDraws}무 ${awayLosses}패`],
-          ['방문 구장', `${visitedStadiums}곳`, '구장 빙고'],
+          ['방문 구장', `${visitedStadiums}곳`, ''],
         ].map(([label, value, sub]) => (
           <View key={label} style={[styles.miniCell, { backgroundColor: activeColors.bgBody }]}>
             <Text style={[styles.miniLabel, { color: activeColors.textMuted }]}>{label}</Text>
-            <Text style={[styles.miniValue, { color: ink }]}>{value}</Text>
-            <Text style={[styles.miniSub, { color: activeColors.textMuted }]} numberOfLines={1}>{sub}</Text>
+            <RollingNumber style={[styles.miniValue, { color: ink }]}>{value}</RollingNumber>
+            {!!sub && <RollingNumber style={[styles.miniSub, { color: activeColors.textMuted }]}>{sub}</RollingNumber>}
           </View>
         ))}
       </View>
@@ -322,7 +323,7 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
                 <Ionicons name={icon} size={16} color={activeColors.textMuted} />
                 <Text style={[styles.glanceLabel, { color: activeColors.textMuted }]}>{label}</Text>
                 <Text style={[styles.glanceName, { color: activeColors.textBody }]} numberOfLines={1}>{name}</Text>
-                <Text style={[styles.glanceRate, { color: ink }]}>{Math.round(rate)}%</Text>
+                <RollingNumber style={[styles.glanceRate, { color: ink }]}>{Math.round(rate)}%</RollingNumber>
               </View>
             ))}
           </View>
@@ -334,8 +335,7 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
   const renderFormCard = () => (
     <View key="form" style={[styles.statsCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
       <View style={styles.cardHeaderRow}>
-        <Text style={[styles.cardTitle, { color: ink, marginBottom: 0 }]}>최근 흐름</Text>
-        <Text style={[styles.cardHeaderSub, { color: activeColors.textMuted }]}>최근 10경기</Text>
+        <Text style={[styles.cardTitle, { color: ink, marginBottom: 0 }]}>최근 10경기</Text>
       </View>
       {recentLogs.length === 0 ? (
         <Text style={[styles.emptyText, { color: activeColors.textMuted }]}>기록된 경기가 없어요.</Text>
@@ -430,9 +430,7 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
                         // Fixed at the top of the 120px track (not barHeight-relative) so every
                         // month's count lines up in one row instead of drifting to whatever
                         // height that month's own bar happens to reach.
-                        <Text style={[styles.barValueText, { color: isCurrentMonth ? accentColor : activeColors.textMuted, bottom: 124 }]}>
-                          {d.count}
-                        </Text>
+                        <RollingNumber style={[styles.barValueText, { color: isCurrentMonth ? accentColor : activeColors.textMuted, bottom: 124 }]}>{d.count}</RollingNumber>
                       )}
                     </View>
                     <Text style={[
@@ -461,10 +459,10 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
         {leading(item)}
         <View style={styles.rankMain}>
           <Text style={[styles.rankName, { color: activeColors.textBody }]} numberOfLines={1}>{item.name}</Text>
-          <Text style={[styles.rankRecord, { color: activeColors.textMuted }]}>{item.total}전 {item.wins}승 {item.draws}무 {item.losses}패</Text>
+          <RollingNumber style={[styles.rankRecord, { color: activeColors.textMuted }]}>{item.total}전 {item.wins}승 {item.draws}무 {item.losses}패</RollingNumber>
         </View>
         <View style={styles.rankRight}>
-          <Text style={[styles.rankRate, { color: ink }]}>{Math.round(item.winRate)}%</Text>
+          <RollingNumber style={[styles.rankRate, { color: ink }]}>{Math.round(item.winRate)}%</RollingNumber>
           <View style={[styles.rankBar, { backgroundColor: activeColors.bgTag }]}>
             <View style={{ width: `${item.winRate}%`, height: 4, borderRadius: 2, backgroundColor: ink }} />
           </View>
@@ -495,13 +493,13 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
         <View style={[styles.mateTile, { backgroundColor: isDark ? '#222833' : activeColors.brandNavy }]}>
           <Text style={[styles.mateTileLabel, { color: '#C7D2E5' }]}>{bestLabel}</Text>
           <Text style={[styles.mateTileName, { color: '#FFFFFF' }]} numberOfLines={1}>{best.name}</Text>
-          <Text style={[styles.mateTileValue, { color: '#FFFFFF' }]}>{Math.round(best.winRate)}%</Text>
+          <RollingNumber style={[styles.mateTileValue, { color: '#FFFFFF' }]}>{Math.round(best.winRate)}%</RollingNumber>
         </View>
         {worst && worst.name !== best.name && (
           <View style={[styles.mateTile, { backgroundColor: isDark ? 'rgba(240, 68, 56, 0.16)' : '#FEF3F2' }]}>
             <Text style={[styles.mateTileLabel, { color: isDark ? '#FDA29B' : '#B42318' }]}>{worstLabel}</Text>
             <Text style={[styles.mateTileName, { color: isDark ? '#FDA29B' : '#B42318' }]} numberOfLines={1}>{worst.name}</Text>
-            <Text style={[styles.mateTileValue, { color: isDark ? '#FDA29B' : '#B42318' }]}>{Math.round(worst.winRate)}%</Text>
+            <RollingNumber style={[styles.mateTileValue, { color: isDark ? '#FDA29B' : '#B42318' }]}>{Math.round(worst.winRate)}%</RollingNumber>
           </View>
         )}
       </View>
@@ -521,7 +519,7 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
             {top.map((item, idx) => renderRankRow(item, idx, leading, idx > 0))}
             {list.length > top.length && (
               <TouchableOpacity style={[styles.moreBtn, { borderTopColor: activeColors.dividerColor }]} onPress={onMore} accessibilityRole="button">
-                <Text style={[styles.moreBtnText, { color: ink }]}>전체 {list.length}개 보기</Text>
+                <Text style={[styles.moreBtnText, { color: ink }]}>전체 보기</Text>
               </TouchableOpacity>
             )}
           </View>
@@ -532,7 +530,7 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
 
   const renderOpponentCard = () => renderRanking({
     key: 'opponent',
-    title: '상대 구단별 전적',
+    title: '상대 전적',
     list: leaderboard,
     leading: leadTeam,
     empty: '전적 정보가 없어요.',
@@ -570,8 +568,8 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
             <View key={w.name} style={[styles.weatherCell, { backgroundColor: activeColors.bgBody }]}>
               <Ionicons name={(WEATHER[label] || {}).icon || 'partly-sunny-outline'} size={18} color={has ? ink : activeColors.textMuted} />
               <Text style={[styles.weatherName, { color: activeColors.textMuted }]}>{label}</Text>
-              <Text style={[styles.weatherValue, { color: has ? ink : activeColors.textMuted }]}>{has ? `${Math.round(w.winRate)}%` : '–'}</Text>
-              <Text style={[styles.weatherGames, { color: activeColors.textMuted }]}>{w.total}경기</Text>
+              <RollingNumber style={[styles.weatherValue, { color: has ? ink : activeColors.textMuted }]}>{has ? `${Math.round(w.winRate)}%` : '–'}</RollingNumber>
+              <RollingNumber style={[styles.weatherGames, { color: activeColors.textMuted }]}>{w.total}경기</RollingNumber>
             </View>
           );
         })}
@@ -633,37 +631,28 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
 
   return (
     <View style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
-      <ScrollView contentContainerStyle={styles.scrollContainer}>
+      <RollScroll contentContainerStyle={styles.scrollContainer}>
+
+        {seasons.length > 1 && (
+          <SeasonChips theme={theme} seasons={seasons} value={season} onChange={setSeason} style={styles.seasonRow} />
+        )}
 
         {/* 마이팀/전체 기록 필터 (마이팀 아닌 경기 기록이 있을 때만) */}
         {hasNeutralMatch && (
           <View style={styles.topBarRow}>
-            <View style={[styles.filterToggle, { borderColor: activeColors.borderColor }]}>
-              <TouchableOpacity
-                style={[styles.filterToggleBtn, statsFilter === 'all' && [styles.filterToggleBtnActive, { backgroundColor: activeColors.bgCard }]]}
-                onPress={() => setStatsFilterMode('all')}
-                activeOpacity={0.8}
-              >
-                <Text style={[styles.filterToggleBtnText, { color: statsFilter === 'all' ? segmentActiveColor : activeColors.textMuted }]}>
-                  전체
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.filterToggleBtn, statsFilter === 'my' && [styles.filterToggleBtnActive, { backgroundColor: activeColors.bgCard }]]}
-                onPress={() => setStatsFilterMode('my')}
-                activeOpacity={0.8}
-              >
-                <Text style={[styles.filterToggleBtnText, { color: statsFilter === 'my' ? segmentActiveColor : activeColors.textMuted }]}>
-                  마이팀
-                </Text>
-              </TouchableOpacity>
-            </View>
+            <Segmented
+              options={[{ key: 'all', label: '전체' }, { key: 'my', label: '내 팀' }]}
+              value={statsFilter}
+              onChange={setStatsFilterMode}
+              colors={{ track: activeColors.bgTag, marker: isDark ? '#F2F4F7' : activeColors.brandNavy, on: isDark ? '#0E1116' : '#FFFFFF', off: activeColors.textBody }}
+              style={styles.filterToggle}
+            />
           </View>
         )}
 
-        {CARD_ORDER.map((key) => (CARD_RENDERERS[key] ? CARD_RENDERERS[key]() : null))}
+        {CARD_ORDER.map((key, i) => (CARD_RENDERERS[key] ? <RollGate key={key} first={i === 0}>{CARD_RENDERERS[key]()}</RollGate> : null))}
 
-      </ScrollView>
+      </RollScroll>
 
       {/* 1. Opponent Team Detailed Modal */}
       <Modal
@@ -681,7 +670,7 @@ export default function AnalysisScreen({ theme = 'light', logs = [], myTeam }) {
             {/* Header */}
             <View style={[styles.modalHeader, { borderBottomColor: activeColors.borderColor }]}>
               <Text style={[styles.modalTitle, { color: ink }]}>
-                상대 구단별 전적
+                상대 전적
               </Text>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel="닫기"
                 onPress={() => setOpponentModalVisible(false)}
@@ -778,38 +767,13 @@ const styles = StyleSheet.create({
     padding: 16,
     paddingBottom: 40,
   },
+  seasonRow: { marginBottom: 12 },
   topBarRow: {
     flexDirection: 'row',
     gap: 8,
     marginBottom: 16,
   },
-  filterToggle: {
-    flexDirection: 'row',
-    borderWidth: 1,
-    borderRadius: 999,
-    padding: 3,
-  },
-  filterToggleBtn: {
-    paddingVertical: 7,
-    paddingHorizontal: 12,
-    alignItems: 'center',
-    borderRadius: 999,
-  },
-  filterToggleBtnActive: {
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.08,
-    shadowRadius: 2,
-    elevation: 1,
-  },
-  filterToggleBtnText: {
-    fontSize: 12.5,
-    fontWeight: '800',
-  },
-  reorderControls: {
-    flexDirection: 'row',
-    gap: 10,
-  },
+  filterToggle: { width: 156, height: 40 },
   statsCard: {
     borderWidth: 1,
     borderRadius: 18,
@@ -825,68 +789,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '900',
     marginBottom: 4,
-  },
-  sectionToggleHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 15,
-  },
-  donutArea: {
-    alignItems: 'center',
-    marginVertical: 10,
-    flexDirection: 'row',
-    gap: 20,
-    paddingVertical: 12,
-  },
-  outerCircle: {
-    width: 140,
-    height: 140,
-    borderRadius: 70,
-    borderWidth: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  innerCircle: {
-    width: 116,
-    height: 116,
-    borderRadius: 58,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  winRatePercentText: {
-    fontSize: 22,
-    fontWeight: '900',
-  },
-  winRateLabel: {
-    fontSize: 13,
-    fontWeight: '700',
-    marginTop: 2,
-  },
-  statsSummaryRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 20,
-    borderTopWidth: 1,
-    paddingTop: 15,
-  },
-  summaryItem: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  summaryLabel: {
-    fontSize: 10,
-    fontWeight: '600',
-    marginBottom: 4,
-  },
-  summaryVal: {
-    fontSize: 11,
-    fontWeight: '800',
-  },
-  verticalDivider: {
-    width: 1,
-    height: 24,
   },
   emptyText: {
     fontSize: 12.5,
@@ -914,15 +816,6 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 12,
     fontWeight: '800',
-  },
-  bgWin: {
-    backgroundColor: '#10B981',
-  },
-  bgDraw: {
-    backgroundColor: '#64748B',
-  },
-  bgLose: {
-    backgroundColor: '#EE3224',
   },
   chartWrapper: {
     flexDirection: 'row',
@@ -992,57 +885,6 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     marginTop: 6,
   },
-  leaderboardList: {
-    marginTop: 4,
-  },
-  leaderboardRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderRadius: 14,
-  },
-  leaderboardLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    width: 44,
-    gap: 8,
-  },
-  rankText: {
-    fontSize: 12.5,
-    fontWeight: '700',
-  },
-  leaderboardCenter: {
-    flex: 1,
-    paddingRight: 12,
-  },
-  leaderboardTeamName: {
-    fontSize: 12.5,
-    fontWeight: '800',
-    marginBottom: 4,
-  },
-  progressBarTrack: {
-    height: 8,
-    borderRadius: 999,
-    width: '100%',
-  },
-  progressBarFill: {
-    height: '100%',
-    borderRadius: 999,
-  },
-  leaderboardRight: {
-    alignItems: 'flex-end',
-    width: 70,
-  },
-  leaderboardWinRateText: {
-    fontSize: 13,
-    fontWeight: '900',
-  },
-  leaderboardStatsDetail: {
-    fontSize: 9.5,
-    fontWeight: '600',
-    marginTop: 2,
-  },
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.6)',
@@ -1074,9 +916,6 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     marginTop: 8,
   },
-  ringTextCol: { flex: 1, gap: 4 },
-  ringTitle: { fontSize: 20, fontWeight: '900' },
-  tileRow: { flexDirection: 'row', gap: 10, marginBottom: 12 },
   summaryTop: { flexDirection: 'row', alignItems: 'center', gap: 18 },
   summaryCol: { flex: 1, gap: 6 },
   summaryEyebrow: { fontSize: 12, fontWeight: '600' },
@@ -1089,17 +928,13 @@ const styles = StyleSheet.create({
   miniValue: { fontSize: 17, fontWeight: '900' },
   miniSub: { fontSize: 10, fontWeight: '600' },
   cardHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 12 },
-  cardHeaderSub: { fontSize: 12, fontWeight: '600' },
   cardBody: { marginTop: 10, gap: 12 },
-  insight: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12 },
-  insightText: { flex: 1, fontSize: 13, fontWeight: '700' },
   glance: { borderTopWidth: 1, marginTop: 16, paddingTop: 8 },
   glanceRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 36 },
   glanceLabel: { width: 104, fontSize: 13, fontWeight: '600' },
   glanceName: { flex: 1, fontSize: 14, fontWeight: '800' },
   glanceRate: { fontSize: 15, fontWeight: '900', fontVariant: ['tabular-nums'] },
   rankList: { marginTop: 8, gap: 0 },
-  rankTiles: { marginBottom: 8 },
   rankRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   rankNo: { width: 14, fontSize: 14, fontWeight: '900', textAlign: 'center' },
   rankIcon: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
@@ -1112,38 +947,16 @@ const styles = StyleSheet.create({
   sheetList: { paddingHorizontal: 20, paddingBottom: 32 },
   weatherRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
   weatherCell: { flex: 1, alignItems: 'center', borderRadius: 14, paddingVertical: 12, gap: 4 },
-  refMessage: { fontSize: 14, fontWeight: '700', marginTop: 2 },
   mateHighlights: { flexDirection: 'row', gap: 8, marginTop: 6, marginBottom: 8 },
   mateTile: { flex: 1, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14, gap: 2 },
   mateTileLabel: { fontSize: 11, fontWeight: '700' },
   mateTileName: { fontSize: 15, fontWeight: '800' },
   mateTileValue: { fontSize: 20, fontWeight: '900' },
-  mateRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  mateAvatar: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   mateAvatarText: { fontSize: 13, fontWeight: '800' },
-  mateInfo: { flex: 1, gap: 6 },
-  mateInfoTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
-  mateName: { flexShrink: 1, fontSize: 13, fontWeight: '800' },
-  mateRecord: { fontSize: 12, fontWeight: '600' },
-  mateBarTrack: { height: 6, borderRadius: 3, overflow: 'hidden' },
-  mateBarFill: { height: 6, borderRadius: 3 },
   moreBtn: { minHeight: 48, alignItems: 'center', justifyContent: 'center', borderTopWidth: 1, marginTop: 4 },
   moreBtnText: { fontSize: 13, fontWeight: '800' },
-  weatherGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  weatherTile: { width: '48.5%', borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14, gap: 6 },
-  weatherTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  weatherNameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   weatherName: { fontSize: 13, fontWeight: '700' },
   weatherGames: { fontSize: 11, fontWeight: '600' },
   weatherValue: { fontSize: 18, fontWeight: '900', fontVariant: ['tabular-nums'] },
-  refScoreRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  refScoreLabel: { fontSize: 13, fontWeight: '600' },
-  refScore: { fontSize: 22, fontWeight: '900' },
-  refScoreMax: { fontSize: 12, fontWeight: '600' },
-  refBar: { flexDirection: 'row', height: 10, borderRadius: 5, overflow: 'hidden', gap: 2 },
-  refZones: { flexDirection: 'row', justifyContent: 'space-between' },
-  refZone: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  refDot: { width: 7, height: 7, borderRadius: 4 },
-  refZoneText: { fontSize: 11, fontWeight: '600' },
 });
 

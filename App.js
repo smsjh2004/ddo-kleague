@@ -36,7 +36,7 @@ import { keepLocalCopy, hasLocalPhoto, clearSignedUrls } from './utils/photos';
 import { showAlert } from './utils/appAlert';
 import useAuthSession from './hooks/useAuthSession';
 import useBack from './hooks/useBack';
-import { getAchievements } from './utils/achievements';
+import { calculateOutcome, getAchievements } from './utils/achievements';
 import { showAchievementUnlock } from './utils/achievementAlert';
 import { initAds } from './utils/ads';
 import AdBanner from './components/AdBanner';
@@ -54,12 +54,13 @@ import MyPageScreen from './screens/MyPageScreen';
 import AppAlertHost from './components/AppAlertHost';
 import TabBar from './components/ui/TabBar';
 import AchievementModal from './components/AchievementModal';
+import SaveStamp, { showSaveStamp } from './components/SaveStamp';
 import RewardSheet, { showReward } from './components/RewardSheet';
 import useCharacter, { localToday } from './hooks/useCharacter';
-import { calculateOutcome } from './utils/achievements';
+import { sendConsent } from './utils/consent';
 import { earnings, earningsGained, levelFor, POINTS, cleanAd } from './utils/characterPoints';
 import { totalBingoLines } from './constants/stadiumBingo';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
 export default function App() {
   const auth = useAuthSession();
@@ -101,7 +102,6 @@ export default function App() {
   const theme = themeMode === 'system' ? (systemScheme || 'light') : themeMode;
   const activeColors = Colors[theme];
   const isDark = theme === 'dark';
-  const activeTabColor = isDark ? activeColors.brandRed : activeColors.brandNavy;
   const isAdFree = isPremium || adFreeUntil > Date.now();
   // Android paints the status bar itself; match the screen so its icons stay visible.
   const statusBg = activeColors.bgApp;
@@ -120,12 +120,11 @@ export default function App() {
     setConfigError(null);
     async function loadConfig() {
       try {
-        const [savedThemeMode, savedAccent, savedIsPremium, savedAdFreeUntil, cachedSchedule] = await withTimeout(Promise.all([
+        const [savedThemeMode, savedAccent, savedIsPremium, savedAdFreeUntil] = await withTimeout(Promise.all([
           storage.getItem('kleague_theme_mode', 'system'),
           storage.getItem('kleague_custom_accent', ''),
           storage.getItem('kleague_is_premium', false),
           storage.getItem('kleague_adfree_until', 0),
-          storage.getItem('kleague_schedule_cache', null),
         ]), 5000);
         if (cancelled) return;
         setThemeModeState(['system', 'light', 'dark'].includes(savedThemeMode) ? savedThemeMode : 'system');
@@ -134,8 +133,8 @@ export default function App() {
         applyAccentColor(accent);
         setIsPremiumState(PREMIUM_ENABLED && savedIsPremium === true);
         setAdFreeUntilState(Number(savedAdFreeUntil) || 0);
-        // Keep the existing static/manual schedule policy.
-        setSchedule(Array.isArray(cachedSchedule) ? cachedSchedule : require('./constants/schedule.json'));
+        // The schedule ships with the app, so an update always brings the new one.
+        setSchedule(require('./constants/schedule.json'));
         setConfigReady(true);
       } catch (error) {
         if (!cancelled) setConfigError(error);
@@ -148,6 +147,12 @@ export default function App() {
   useEffect(() => {
     Promise.resolve().then(initAds).catch(() => {});
   }, []);
+
+  // The agreement given on the login screen, saved once the account is known.
+  const sessionUserId = session?.user.id;
+  useEffect(() => {
+    if (sessionUserId && supabase) void sendConsent(supabase).catch(() => {});
+  }, [sessionUserId]);
 
   // User content is not part of the login gate. Failed reads retain that user's
   // cache; an account switch invalidates every late result from the old user.
@@ -334,6 +339,7 @@ export default function App() {
   // Runs after AppAlertHost has registered its listener (child effects first).
   useEffect(() => {
     if (loadError) {
+      // eslint-disable-next-line no-console -- an offline start is expected, so it is not a crash report
       console.warn('[startup]', loadError.code || '', loadError.message);
       showLoadError();
     }
@@ -398,7 +404,8 @@ export default function App() {
     const before = earnings(logs, today, prevUnlocked.size, extra(logs));
     const after = earnings(nextLogs, today, prevUnlocked.size + newlyUnlocked.length, extra(nextLogs));
     const gain = earningsGained(before, after);
-    if (gain.total > 0) {
+    const celebrate = () => {
+      if (gain.total <= 0) { showAchievementUnlock(newlyUnlocked); return; }
       const lvBefore = levelFor(before.xp);
       const lvAfter = levelFor(after.xp);
       const outcome = calculateOutcome(newLog, myTeam);
@@ -409,14 +416,14 @@ export default function App() {
           .filter((i) => i.level && i.level > lvBefore.level && i.level <= lvAfter.level)
           .map((i) => i.name),
         look: character.look,
-        mood: outcome === '승' ? 'win' : outcome === '패' ? 'lose' : 'draw',
+        mood: { 승: 'win', 무: 'draw', 패: 'lose' }[outcome] || 'idle',
         title: exists ? '직관 기록 수정 완료!' : '직관 기록 완료!',
         subtitle: [newLog.homeTeam && newLog.awayTeam ? `${newLog.homeTeam} ${newLog.homeScore ?? ''} : ${newLog.awayScore ?? ''} ${newLog.awayTeam}` : '', newLog.stadium].filter(Boolean).join(' · '),
         then: () => showAchievementUnlock(newlyUnlocked),
       });
-    } else {
-      showAchievementUnlock(newlyUnlocked);
-    }
+    };
+    if (exists) celebrate();
+    else showSaveStamp(newLog, celebrate);
   };
 
   const handleDeleteLog = async (logId) => {
@@ -652,12 +659,12 @@ export default function App() {
               />
             </TouchableOpacity>
             {avatarUrl ? (
-              <Image source={{ uri: avatarUrl }} style={styles.headerAvatar} />
+              <Image resizeMethod="resize" source={{ uri: avatarUrl }} style={styles.headerAvatar} />
             ) : (
               <Ionicons name="person-circle" size={22} color={activeColors.textMuted} />
             )}
             <Text style={[styles.headerUserText, { color: activeColors.textBody }]}>
-              {nickname}님
+              {nickname}
             </Text>
           </View>
         </View>
@@ -717,6 +724,8 @@ export default function App() {
                   logs={logs}
                   expenses={expenses}
                   myTeam={myTeam}
+                  nickname={nickname}
+                  avatarUrl={avatarUrl}
                   isAdFree={isAdFree}
                   goods={goods}
                   goodsLogLinks={goodsLogLinks}
@@ -724,9 +733,6 @@ export default function App() {
                   onOpenWriteForm={() => setIsWriting(true)}
                   focusedLogId={focusedLogId}
                   clearFocusedLogId={() => setFocusedLogId(null)}
-                  nickname={nickname}
-                  avatarUrl={avatarUrl}
-                  characterLook={character.look}
                   onEditLog={(log) => {
                     setEditingLog(log);
                     setIsWriting(true);
@@ -788,6 +794,7 @@ export default function App() {
       {!isWriting && ['schedule', 'record', 'wallet', 'mypage'].includes(activeTab) && <AdBanner hidden={isAdFree} />}
       {!isWriting && <TabBar active={activeTab} onChange={setActiveTab} theme={theme} />}
       <AppAlertHost theme={theme} />
+      <SaveStamp theme={theme} />
       <RewardSheet theme={theme} />
       <AchievementModal theme={theme} />
     </SafeAreaView>
@@ -840,62 +847,6 @@ const styles = StyleSheet.create({
   },
   mainViewport: {
     flex: 1,
-  },
-  tabBar: {
-    height: 60,
-    flexDirection: 'row',
-    borderTopWidth: 1,
-    paddingHorizontal: 8,
-  },
-  tabItem: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 0,
-    position: 'relative',
-  },
-  tabItemActive: {
-    backgroundColor: 'rgba(0, 28, 72, 0.03)',
-  },
-  tabItemText: {
-    fontSize: 13,
-    fontWeight: '800',
-    marginTop: 0,
-  },
-  subTabsContainer: {
-    height: 'auto',
-    flexDirection: 'row',
-    borderBottomWidth: 0,
-    gap: 6,
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-  },
-  subTab: {
-    flex: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderBottomWidth: 1,
-    borderColor: 'rgba(91, 101, 120, 0.25)',
-    height: 34,
-    paddingHorizontal: 16,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  subTabActive: {
-    borderBottomWidth: 1,
-  },
-  subTabText: {
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  tabIndicator: {
-    position: 'absolute',
-    top: 0,
-    left: '30%',
-    right: '30%',
-    height: 3,
-    borderBottomLeftRadius: 3,
-    borderBottomRightRadius: 3,
   },
 });
 

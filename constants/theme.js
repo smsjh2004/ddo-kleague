@@ -20,12 +20,6 @@ export const Accent = {
   orangeInk: '#7A5A00',
 };
 
-// v2 cards are flat: a 1px line instead of a shadow.
-export const Shadow = {
-  card: { shadowOpacity: 0, elevation: 0 },
-  lifted: { shadowColor: '#0B1F45', shadowOffset: { width: 0, height: 12 }, shadowOpacity: 0.16, shadowRadius: 24, elevation: 6 },
-};
-
 // Motion presets (see "모션 가이드" on the design canvas).
 export const Motion = {
   press: { scale: 0.96 },
@@ -38,7 +32,7 @@ export const Motion = {
 export const Gold = '#F5B301';
 
 // 승/무/패 badges on list rows and feed cards.
-export const OutcomeColors = { 승: '#10B981', 무: '#64748B', 패: '#EE3224' };
+export const OutcomeColors = { 승: '#10B981', 무: '#64748B', 패: '#EE3224', 관전: '#475467' };
 
 // Status chips (기록 완료 / 기록 전). Dark mode uses translucent fills.
 export function statusColors(isDark) {

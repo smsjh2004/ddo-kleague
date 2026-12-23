@@ -1,4 +1,4 @@
-// Google Play phone screenshots: 8 slides, 1080x1920 (9:16), each with a
+// Google Play phone screenshots: 7 slides, 1080x1920 (9:16), each with a
 // headline and the app screen inside a phone frame. Renders with headless Chrome.
 // Run: node store/graphics/screenshots.mjs
 import { writeFileSync, mkdtempSync, copyFileSync, mkdirSync } from "node:fs";
@@ -16,7 +16,6 @@ const NAVY = "#0B1F45", CREAM = "#F6F3EC", ORANGE = "#F26A21", YELLOW = "#FFD23F
 const slides = [
   { shot: "diary-ticket", tag: "직관 일지", title: ["직관의 순간을", "<em>티켓처럼</em> 모아요"], sub: "스코어, 구장, 별점까지 한 장에 담아요" },
   { shot: "detail", tag: "사진 일지", title: ["그날의 직관,", "<em>사진 한 장</em>으로"], sub: "사진과 한 줄 후기로 남기는 나만의 기록" },
-  { shot: "sticker", tag: "다꾸 카드", title: ["스티커 붙여", "<em>다꾸 카드</em> 완성"], sub: "폴라로이드, 포토카드로 저장하고 공유해요" },
   { shot: "closet", tag: "캐릭터", title: ["직관할수록", "<em>자라는</em> 내 캐릭터"], sub: "포인트로 유니폼과 마킹을 꾸며요" },
   { shot: "ana", tag: "직관 분석", title: ["나는 <em>승리요정</em>일까?", "직관 승률 분석"], sub: "홈, 원정, 날씨, 구장별 승률까지" },
   { shot: "bingo", tag: "도장깨기", title: ["원정 구장", "<em>도장깨기</em>"], sub: "다녀온 구장에 도장 쾅, 빙고를 채워요" },

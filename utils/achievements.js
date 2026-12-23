@@ -1,4 +1,6 @@
-import { LEAGUE_TEAMS, TEAM_STADIUMS } from '../constants/TeamData';
+import { SEASONS, homeStadium, leagueOf, stadiumName, teamsOf } from '../constants/TeamData';
+
+export const WATCHED = '관전';
 
 // Helper to determine match outcome relative to myTeam (same rule used in
 // DiaryListScreen.js / AnalysisScreen.js).
@@ -8,17 +10,13 @@ export function calculateOutcome(log, myTeam) {
   const homeScore = parseInt(log.homeScore);
   const awayScore = parseInt(log.awayScore);
 
-  if (isNaN(homeScore) || isNaN(awayScore)) return '무';
 
   const cleanMyTeam = (myTeam || '').trim();
   const isHome = home === cleanMyTeam;
   const isAway = away === cleanMyTeam;
 
-  if (!isHome && !isAway) {
-    if (homeScore > awayScore) return '승';
-    if (homeScore < awayScore) return '패';
-    return '무';
-  }
+  // Another club's game (or one without a score) is no result for this fan.
+  if ((!isHome && !isAway) || isNaN(homeScore) || isNaN(awayScore)) return WATCHED;
 
   if (homeScore === awayScore) return '무';
 
@@ -27,6 +25,16 @@ export function calculateOutcome(log, myTeam) {
   }
   return awayScore > homeScore ? '승' : '패';
 }
+
+// Win-draw-loss of the fan's own club. Watched games count as visits only.
+export function recordOf(logs, myTeam) {
+  const count = { 승: 0, 무: 0, 패: 0, [WATCHED]: 0 };
+  logs.forEach((log) => { count[calculateOutcome(log, myTeam)] += 1; });
+  const played = count.승 + count.무 + count.패;
+  return { wins: count.승, draws: count.무, losses: count.패, watched: count[WATCHED], played, winRate: played ? (count.승 / played) * 100 : 0 };
+}
+
+const playedLogs = (logs, myTeam) => logs.filter((log) => calculateOutcome(log, myTeam) !== WATCHED);
 
 function sortByDate(logs) {
   return [...logs].sort((a, b) => new Date(a.date) - new Date(b.date));
@@ -48,22 +56,15 @@ function getLongestRun(sortedLogs, predicate) {
 }
 
 function getLongestOutcomeStreak(logs, myTeam, outcome) {
-  const sorted = sortByDate(logs);
+  const sorted = sortByDate(playedLogs(logs, myTeam));
   return getLongestRun(sorted, (log) => calculateOutcome(log, myTeam) === outcome);
-}
-
-function getLongestWinStreak(logs, myTeam) {
-  return getLongestOutcomeStreak(logs, myTeam, '승');
 }
 
 // A fun, dynamically computed "current title" summarizing the fan's overall
 // win rate - shown as a pill next to the nickname on My Page.
 export function getAchievementTitle(logs, myTeam) {
-  const total = logs.length;
-  if (total === 0) return { emoji: '🌱', text: '새싹 직관러' };
-
-  const wins = logs.filter((log) => calculateOutcome(log, myTeam) === '승').length;
-  const winRate = (wins / total) * 100;
+  const { played, winRate } = recordOf(logs, myTeam);
+  if (played === 0) return { emoji: '🌱', text: '새싹 직관러' };
 
   if (winRate >= 80) return { emoji: '🏆', text: '걸어다니는 승리요정' };
   if (winRate >= 60) return { emoji: '😎', text: '근본있는 직관러' };
@@ -100,8 +101,8 @@ export function getAchievements(logs, myTeam, goods = [], goodsLogLinks = []) {
   const rainyCount = logs.filter((log) => log.weather === '🌧️비').length;
   const hasFiveStarLog = logs.some((log) => log.rating === 5);
   const weatherSeen = new Set(logs.map((log) => log.weather).filter(Boolean));
-  const stadiumsSeen = new Set(logs.map((log) => (log.stadium || '').trim()).filter(Boolean));
-  const awayStadiumsSeen = new Set(awayLogs.map((log) => (log.stadium || '').trim()).filter(Boolean));
+  const stadiumsSeen = new Set(logs.map((log) => stadiumName(log.stadium)).filter(Boolean));
+  const awayStadiumsSeen = new Set(awayLogs.map((log) => stadiumName(log.stadium)).filter(Boolean));
   const companionsSeen = new Set(
     logs.map((log) => (log.companion || '').trim()).filter((c) => c && c !== '혼관')
   );
@@ -133,7 +134,7 @@ export function getAchievements(logs, myTeam, goods = [], goodsLogLinks = []) {
 
   // 2연패 이상 뒤 첫 승리가 등장하는지 (날짜순).
   const jinxBroken = (() => {
-    const outcomes = sorted.map((log) => calculateOutcome(log, myTeam));
+    const outcomes = playedLogs(sorted, myTeam).map((log) => calculateOutcome(log, myTeam));
     for (let i = 2; i < outcomes.length; i++) {
       if (outcomes[i] === '승' && outcomes[i - 1] === '패' && outcomes[i - 2] === '패') return true;
     }
@@ -165,9 +166,13 @@ export function getAchievements(logs, myTeam, goods = [], goodsLogLinks = []) {
   });
 
   // 전 구장 도장깨기 - 내 팀이 속한 리그(K1/K2)의 모든 홈구장을 방문했는지.
-  const myLeague = LEAGUE_TEAMS.K1.includes(cleanMyTeam) ? 'K1' : LEAGUE_TEAMS.K2.includes(cleanMyTeam) ? 'K2' : null;
-  const leagueStadiums = myLeague ? LEAGUE_TEAMS[myLeague].map((t) => TEAM_STADIUMS[t]).filter(Boolean) : [];
-  const hasVisitedAllLeagueStadiums = leagueStadiums.length > 0 && leagueStadiums.every((s) => stadiumsSeen.has(s));
+  // 어느 한 시즌 기준으로 다 채우면 달성 - 승격·강등으로 업적이 다시 잠기지 않게.
+  const hasVisitedAllLeagueStadiums = SEASONS.some((season) => {
+    const day = `${season}-06-01`;
+    const league = leagueOf(cleanMyTeam, day);
+    if (!league) return false;
+    return teamsOf(season)[league].map((t) => homeStadium(t, day)).filter(Boolean).every((s) => stadiumsSeen.has(s));
+  });
 
   // 직관템(goods) 착용 기록 - goods_id -> 착용한 diary_log 배열.
   const logsById = new Map(logs.map((log) => [log.id, log]));
@@ -190,7 +195,8 @@ export function getAchievements(logs, myTeam, goods = [], goodsLogLinks = []) {
   let hasLuckyGear = false;
   let hasCursedGear = false;
   let hasBrokeGearCurse = false;
-  wornByGoodsId.forEach((wornLogs) => {
+  wornByGoodsId.forEach((allWorn) => {
+    const wornLogs = playedLogs(allWorn, myTeam);
     if (wornLogs.length >= 5) {
       const gearWins = wornLogs.filter((log) => calculateOutcome(log, myTeam) === '승').length;
       const winRate = gearWins / wornLogs.length;

@@ -14,7 +14,8 @@ import { storage } from '../utils/storage';
 import { getBingoGrid, getStampedStadiumKeys } from '../constants/stadiumBingo';
 import { getAchievementTitle, getAchievements } from '../utils/achievements';
 import useDragReorder from '../hooks/useDragReorder';
-import { Ionicons, MaterialIcons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import SettingsScreen from './SettingsScreen';
 import ProfileEditScreen from './ProfileEditScreen';
 import AchievementsScreen from './AchievementsScreen';
@@ -261,14 +262,14 @@ export default function MyPageScreen({
         activeOpacity={0.7}
         disabled={editMode}
         accessibilityRole="button"
-        accessibilityLabel={`${label}, ${subtitle}`}
+        accessibilityLabel={[label, subtitle].filter(Boolean).join(', ')}
       >
         <View style={[styles.tileEmojiWrap, { backgroundColor: activeColors.bgTag }]}>
           <Ionicons name={icon} size={22} color={ink} />
         </View>
         <View style={{ flex: 1 }}>
           <Text style={[styles.tileTitle, { color: ink }]}>{label}</Text>
-          <Text style={[styles.tileSubtitle, { color: activeColors.textMuted }]} numberOfLines={1}>{subtitle}</Text>
+          {!!subtitle && <Text style={[styles.tileSubtitle, { color: activeColors.textMuted }]} numberOfLines={1}>{subtitle}</Text>}
           {progress != null && (
             <View style={[styles.tileBar, { backgroundColor: activeColors.bgTag }]}>
               <View style={[styles.tileBarFill, { width: `${Math.round(progress * 100)}%`, backgroundColor: ink }]} />
@@ -282,11 +283,11 @@ export default function MyPageScreen({
   );
 
   const SECTION_RENDERERS = {
-    achievements: () => renderTile('achievements', 'ribbon-outline', '업적', `${unlockedCount} / ${achievements.length} 달성`,
+    achievements: () => renderTile('achievements', 'ribbon-outline', '업적', `${unlockedCount} / ${achievements.length}`,
       achievements.length ? unlockedCount / achievements.length : 0),
-    friends: () => renderTile('friends', 'people-outline', '친구', friendCount > 0 ? `친구 ${friendCount}명` : '친구 코드로 추가해 보세요'),
-    goods: () => renderTile('goods', 'shirt-outline', '굿즈 보관함', goods.length > 0 ? `${goods.length}개 보관 중` : '유니폼, 머플러를 모아 보세요'),
-    bingo: () => renderTile('bingo', 'location-outline', '원정 구장 도장깨기', `K리그1 ${k1Stamped}/9 · K리그2 ${k2Stamped}/16`, (k1Stamped + k2Stamped) / 25),
+    friends: () => renderTile('friends', 'people-outline', '친구', friendCount > 0 ? `${friendCount}명` : ''),
+    goods: () => renderTile('goods', 'shirt-outline', '굿즈 보관함', goods.length > 0 ? `${goods.length}개` : ''),
+    bingo: () => renderTile('bingo', 'location-outline', '원정 구장 도장깨기', `K리그1 ${k1Stamped}/9 · K리그2 ${k2Stamped}/9`, (k1Stamped + k2Stamped) / 18),
   };
 
   return (
@@ -320,7 +321,7 @@ export default function MyPageScreen({
             accessibilityLabel={`${nickname}, 프로필 편집`}
           >
             {avatarUrl ? (
-              <Image source={{ uri: avatarUrl }} style={styles.avatarImg} />
+              <Image resizeMethod="resize" source={{ uri: avatarUrl }} style={styles.avatarImg} />
             ) : (
               <View style={[styles.avatarImg, styles.avatarPlaceholder]}>
                 <Ionicons name="person" size={28} color="rgba(255,255,255,0.55)" />
@@ -342,12 +343,6 @@ export default function MyPageScreen({
           <View ref={coach.closet} collapsable={false}>
             <CharacterCard character={character} colors={activeColors} isDark={isDark} onOpenCloset={() => setActiveSubScreen('closet')} />
           </View>
-        )}
-
-        {editMode && (
-          <Text style={[styles.editHint, { color: activeColors.textMuted }]}>
-            손잡이를 끌거나 화살표로 순서를 바꾸세요.
-          </Text>
         )}
 
         {sectionOrder.map((key) => (SECTION_RENDERERS[key] ? SECTION_RENDERERS[key]() : null))}
@@ -443,13 +438,6 @@ const styles = StyleSheet.create({
     color: '#F5B301',
     fontSize: 12,
     fontWeight: '800',
-  },
-  editHint: {
-    fontSize: 11,
-    fontWeight: '600',
-    lineHeight: 16,
-    marginBottom: 10,
-    marginLeft: 2,
   },
   tile: {
     flexDirection: 'row',

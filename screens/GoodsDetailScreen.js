@@ -1,12 +1,13 @@
 import React from 'react';
-import { Text, View, Image, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
+import { Animated, Text, View, ScrollView, StyleSheet } from 'react-native';
 import { Colors } from '../constants/Colors';
 import { OutcomeColors } from '../constants/theme';
 import { sectionLabelBase } from '../constants/sharedStyles';
-import { calculateOutcome } from '../utils/achievements';
+import { calculateOutcome, recordOf } from '../utils/achievements';
 import { showAlert } from '../utils/appAlert';
-import { Ionicons } from '@expo/vector-icons';
-import ScreenHeader, { headerAction } from '../components/ui/ScreenHeader';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import ScreenHeader from '../components/ui/ScreenHeader';
+import KebabMenu from '../components/ui/KebabMenu';
 
 const CATEGORY_LABELS = {
   jersey: { label: '유니폼', emoji: '👕' },
@@ -14,40 +15,29 @@ const CATEGORY_LABELS = {
   etc: { label: '기타', emoji: '🎽' },
 };
 
-
 export default function GoodsDetailScreen({
   theme = 'light',
   goodsItem,
   logs = [],
   myTeam,
   goodsLogLinks = [],
+  transition,
   onBack,
   onEdit,
   onDelete,
 }) {
   const activeColors = Colors[theme];
-  const isDark = theme === 'dark';
 
   const linkedLogIds = goodsLogLinks.filter((l) => l.goods_id === goodsItem.id).map((l) => l.diary_log_id);
   const linkedLogs = logs.filter((l) => linkedLogIds.includes(l.id));
-  const wins = linkedLogs.filter((l) => calculateOutcome(l, myTeam) === '승').length;
-  const draws = linkedLogs.filter((l) => calculateOutcome(l, myTeam) === '무').length;
-  const losses = linkedLogs.length - wins - draws;
-  const winRate = linkedLogs.length > 0 ? Math.round((wins / linkedLogs.length) * 100) : null;
+  const { wins, draws, losses, played, winRate: rate } = recordOf(linkedLogs, myTeam);
+  const winRate = played > 0 ? Math.round(rate) : null;
   const category = CATEGORY_LABELS[goodsItem.category] || CATEGORY_LABELS.etc;
 
   const confirmDelete = () => {
     showAlert('굿즈 삭제', '이 굿즈를 삭제하시겠습니까?', [
       { text: '취소', style: 'cancel' },
       { text: '삭제', style: 'destructive', onPress: () => onDelete(goodsItem.id) },
-    ]);
-  };
-
-  const openMoreMenu = () => {
-    showAlert('굿즈 관리', null, [
-      { text: '취소', style: 'cancel' },
-      { text: '수정', onPress: onEdit },
-      { text: '삭제', style: 'destructive', onPress: confirmDelete },
     ]);
   };
 
@@ -58,15 +48,19 @@ export default function GoodsDetailScreen({
         title="굿즈 상세"
         onBack={onBack}
         right={(
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="더보기" onPress={openMoreMenu} style={headerAction} activeOpacity={0.7}>
-            <Ionicons name="ellipsis-vertical" size={20} color={activeColors.textBody} />
-          </TouchableOpacity>
+          <KebabMenu
+            theme={theme}
+            items={[
+              { icon: 'create-outline', label: '수정', onPress: onEdit },
+              { icon: 'trash-outline', label: '삭제', danger: true, onPress: confirmDelete },
+            ]}
+          />
         )}
       />
 
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         {goodsItem.photo_url ? (
-          <Image source={{ uri: goodsItem.photo_url }} style={styles.photo} />
+          <Animated.Image {...transition.targetProps} source={{ uri: goodsItem.photo_url }} style={[styles.photo, { opacity: transition.target }]} />
         ) : (
           <View style={[styles.photo, styles.photoPlaceholder, { backgroundColor: activeColors.bgTag }]}>
             <Ionicons name="shirt-outline" size={40} color={activeColors.textMuted} />
@@ -88,23 +82,18 @@ export default function GoodsDetailScreen({
               <Text style={styles.winRateValue}>{winRate}%</Text>
               <Text style={styles.winRateLabel}>착용 승률</Text>
               <View style={styles.statsSubRow}>
-                <Text style={styles.statsSubText}>{linkedLogs.length}전 {wins}승 {draws}무 {losses}패</Text>
+                <Text style={styles.statsSubText}>{played}전 {wins}승 {draws}무 {losses}패</Text>
               </View>
             </>
           ) : (
-            <Text style={styles.noStatsText}>전투복 개시 전! 입고 직관을 다녀오면 승률을 알려드릴게요.</Text>
+            <Text style={styles.noStatsText}>아직 입고 간 경기가 없어요</Text>
           )}
         </View>
 
-        <Text style={[styles.sectionLabel, { color: activeColors.textMuted }]}>
-          착용하고 관람한 경기 ({linkedLogs.length})
-        </Text>
-        {linkedLogs.length === 0 ? (
-          <View style={[styles.emptyBox, { borderColor: activeColors.borderColor }]}>
-            <Text style={[styles.emptyText, { color: activeColors.textMuted }]}>연결된 직관일지가 없습니다.</Text>
-          </View>
-        ) : (
-          linkedLogs.map((log) => {
+        {linkedLogs.length > 0 && (
+          <Text style={[styles.sectionLabel, { color: activeColors.textMuted }]}>착용한 경기 {linkedLogs.length}</Text>
+        )}
+        {linkedLogs.map((log) => {
             const outcome = calculateOutcome(log, myTeam);
             return (
               <View key={log.id} style={[styles.logRow, { borderColor: activeColors.borderColor, backgroundColor: activeColors.bgCard }]}>
@@ -119,8 +108,7 @@ export default function GoodsDetailScreen({
                 </View>
               </View>
             );
-          })
-        )}
+        })}
       </ScrollView>
     </View>
   );
@@ -195,17 +183,6 @@ const styles = StyleSheet.create({
     ...sectionLabelBase,
     marginBottom: 10,
     marginLeft: 2,
-  },
-  emptyBox: {
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-    borderRadius: 10,
-    paddingVertical: 24,
-    alignItems: 'center',
-  },
-  emptyText: {
-    fontSize: 12,
-    fontWeight: '600',
   },
   logRow: {
     flexDirection: 'row',

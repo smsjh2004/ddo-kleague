@@ -14,7 +14,7 @@ export function onError(sink) {
 export function reportError(error, context = {}) {
   if (typeof __DEV__ !== 'undefined' && __DEV__) console.warn('[reportError]', error, context);
   sinks.forEach((sink) => {
-    try { sink(error, context); } catch (e) { /* a broken sink must not throw again */ }
+    try { sink(error, context); } catch { /* a broken sink must not throw again */ }
   });
 }
 

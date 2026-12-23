@@ -7,6 +7,8 @@
 .idea/
 .impeccable/
 design-before/
+design-mockups/
+CLAUDE-SECURITY-*/
 
 # dependencies and build output
 node_modules/

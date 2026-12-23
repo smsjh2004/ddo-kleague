@@ -1,0 +1,97 @@
+{
+  "App.js": {
+    "react-hooks/exhaustive-deps": {
+      "count": 5
+    }
+  },
+  "components/AchievementModal.js": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "components/CoachMarks.js": {
+    "react-hooks/exhaustive-deps": {
+      "count": 2
+    }
+  },
+  "components/FlipCharacter.js": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "components/RewardSheet.js": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "components/ui/Carousel.js": {
+    "react-hooks/exhaustive-deps": {
+      "count": 2
+    }
+  },
+  "components/ui/FadeInUp.js": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "components/ui/GrowBar.js": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "components/ui/ProgressRing.js": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "components/ui/RefereeMeter.js": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "components/ui/TutorialShowcase.js": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "hooks/useCharacter.js": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "screens/BingoScreen.js": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "screens/CalendarScreen.js": {
+    "react-hooks/exhaustive-deps": {
+      "count": 2
+    }
+  },
+  "screens/ClosetScreen.js": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "screens/DiaryListScreen.js": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "screens/DiaryWriteScreen.js": {
+    "react-hooks/exhaustive-deps": {
+      "count": 2
+    }
+  },
+  "screens/FriendsScreen.js": {
+    "react-hooks/exhaustive-deps": {
+      "count": 2
+    }
+  },
+  "screens/WalletScreen.js": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  }
+}

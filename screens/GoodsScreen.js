@@ -1,11 +1,16 @@
 import React, { useState } from 'react';
-import { Text, View, Image, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
+import { Animated, Text, View, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
 import { Colors } from '../constants/Colors';
-import { calculateOutcome } from '../utils/achievements';
-import { Ionicons } from '@expo/vector-icons';
+import { recordOf } from '../utils/achievements';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import GoodsModal from './GoodsModal';
 import GoodsDetailScreen from './GoodsDetailScreen';
+import useBack from '../hooks/useBack';
+import DetailLayer from '../components/ui/DetailLayer';
+import usePhotoTransition from '../hooks/usePhotoTransition';
 import ScreenHeader, { headerAction } from '../components/ui/ScreenHeader';
+
+const PHOTO_CORNERS = { borderTopLeftRadius: 12, borderTopRightRadius: 12, borderBottomLeftRadius: 12, borderBottomRightRadius: 12 };
 
 export default function GoodsScreen({
   theme = 'light',
@@ -18,7 +23,6 @@ export default function GoodsScreen({
   onDeleteGoods,
 }) {
   const activeColors = Colors[theme];
-  const isDark = theme === 'dark';
 
   const [goodsModalVisible, setGoodsModalVisible] = useState(false);
   const [editingGoods, setEditingGoods] = useState(null);
@@ -27,8 +31,8 @@ export default function GoodsScreen({
   const getGoodsStats = (goodsId) => {
     const linkedLogIds = goodsLogLinks.filter((l) => l.goods_id === goodsId).map((l) => l.diary_log_id);
     const linkedLogs = logs.filter((l) => linkedLogIds.includes(l.id));
-    const wins = linkedLogs.filter((l) => calculateOutcome(l, myTeam) === '승').length;
-    const winRate = linkedLogs.length > 0 ? Math.round((wins / linkedLogs.length) * 100) : null;
+    const record = recordOf(linkedLogs, myTeam);
+    const winRate = record.played > 0 ? Math.round(record.winRate) : null;
     return { total: linkedLogs.length, winRate };
   };
 
@@ -44,89 +48,89 @@ export default function GoodsScreen({
 
   const viewingGoods = goods.find((g) => g.id === viewingGoodsId) || null;
 
-  // GoodsModal is rendered unconditionally below so it can still open as an
-  // overlay while GoodsDetailScreen is showing (editing from the detail
-  // screen's "..." menu needs the modal available in both branches).
+  const transition = usePhotoTransition({ onClosed: () => setViewingGoodsId(null) });
+  const flightOf = (item) => ({ id: item.id, uri: item.photo_url, radii: PHOTO_CORNERS, targetRadius: 14 });
+  const closeGoods = () => transition.close(viewingGoods?.photo_url ? flightOf(viewingGoods) : null);
+  useBack(!!viewingGoods, closeGoods);
+
   return (
     <View style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
-      {viewingGoods ? (
-        <GoodsDetailScreen
-          theme={theme}
-          goodsItem={viewingGoods}
-          logs={logs}
-          myTeam={myTeam}
-          goodsLogLinks={goodsLogLinks}
-          onBack={() => setViewingGoodsId(null)}
-          onEdit={() => openEdit(viewingGoods)}
-          onDelete={(goodsId) => {
-            onDeleteGoods(goodsId);
-            setViewingGoodsId(null);
-          }}
-        />
-      ) : (
-        <>
-          <ScreenHeader
-            theme={theme}
-            title="굿즈 보관함"
-            onBack={onBack}
-            right={(
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel="굿즈 추가" onPress={openNew} style={headerAction} activeOpacity={0.7}>
-                <Ionicons name="add" size={24} color={activeColors.textBody} />
-              </TouchableOpacity>
-            )}
-          />
+      <ScreenHeader
+        theme={theme}
+        title="굿즈 보관함"
+        onBack={onBack}
+        right={(
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="굿즈 추가" onPress={openNew} style={headerAction} activeOpacity={0.7}>
+            <Ionicons name="add" size={24} color={activeColors.textBody} />
+          </TouchableOpacity>
+        )}
+      />
 
-          <ScrollView contentContainerStyle={styles.scrollContainer}>
-            <Text style={[styles.hint, { color: activeColors.textMuted }]}>
-              내가 소유한 굿즈를 등록하고, 착용 시 승률 데이터를 확인하세요.
-            </Text>
+      <ScrollView contentContainerStyle={styles.scrollContainer}>
 
-            {goods.length === 0 ? (
-              <View style={[styles.emptyBox, { borderColor: activeColors.borderColor }]}>
-                <Ionicons name="shirt-outline" size={32} color={activeColors.textMuted} />
-                <Text style={[styles.emptyText, { color: activeColors.textMuted }]}>아직 등록된 굿즈가 없습니다.</Text>
-                <TouchableOpacity style={[styles.emptyAddBtn, { backgroundColor: activeColors.brandNavy }]} onPress={openNew}>
-                  <Text style={styles.emptyAddBtnText}>+ 굿즈 등록하기</Text>
-                </TouchableOpacity>
-              </View>
-            ) : (
-              <View style={styles.grid}>
-                {goods.map((item) => {
-                  const stats = getGoodsStats(item.id);
-                  return (
-                    <TouchableOpacity
-                      key={item.id}
-                      style={styles.gridItem}
-                      onPress={() => setViewingGoodsId(item.id)}
-                      activeOpacity={0.8}
-                    >
-                      <View style={styles.photoWrap}>
-                        {item.photo_url ? (
-                          <Image source={{ uri: item.photo_url }} style={styles.photo} />
-                        ) : (
-                          <View style={[styles.photo, styles.photoPlaceholder, { backgroundColor: activeColors.bgTag }]}>
-                            <Ionicons name="shirt-outline" size={28} color={activeColors.textMuted} />
-                          </View>
-                        )}
-                        {stats.winRate !== null && (
-                          <View style={[styles.winRateBadge, { backgroundColor: activeColors.brandRed }]}>
-                            <Text style={styles.winRateBadgeText}>{stats.winRate}%</Text>
-                          </View>
-                        )}
+        {goods.length === 0 ? (
+          <View style={[styles.emptyBox, { borderColor: activeColors.borderColor }]}>
+            <Ionicons name="shirt-outline" size={32} color={activeColors.textMuted} />
+            <Text style={[styles.emptyText, { color: activeColors.textMuted }]}>아직 굿즈가 없어요</Text>
+            <TouchableOpacity style={[styles.emptyAddBtn, { backgroundColor: activeColors.brandNavy }]} onPress={openNew}>
+              <Text style={styles.emptyAddBtnText}>굿즈 등록</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <View style={styles.grid}>
+            {goods.map((item) => {
+              const stats = getGoodsStats(item.id);
+              return (
+                <TouchableOpacity
+                  key={item.id}
+                  style={styles.gridItem}
+                  onPress={() => transition.open(flightOf(item), () => setViewingGoodsId(item.id))}
+                  activeOpacity={0.8}
+                >
+                  <View style={styles.photoWrap}>
+                    {item.photo_url ? (
+                      <Animated.Image resizeMethod="resize" {...transition.thumbProps(item.id)} source={{ uri: item.photo_url }} style={[styles.photo, { opacity: transition.thumbOpacity(item.id) }]} />
+                    ) : (
+                      <View style={[styles.photo, styles.photoPlaceholder, { backgroundColor: activeColors.bgTag }]}>
+                        <Ionicons name="shirt-outline" size={28} color={activeColors.textMuted} />
                       </View>
-                      <Text style={[styles.itemName, { color: activeColors.textBody }]} numberOfLines={1}>
-                        {item.name}
-                      </Text>
-                      <Text style={[styles.itemSub, { color: activeColors.textMuted }]}>
-                        {stats.total > 0 ? `${stats.total}경기 착용` : '착용 기록 없음'}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            )}
-          </ScrollView>
-        </>
+                    )}
+                    {stats.winRate !== null && (
+                      <View style={[styles.winRateBadge, { backgroundColor: activeColors.brandRed }]}>
+                        <Text style={styles.winRateBadgeText}>{stats.winRate}%</Text>
+                      </View>
+                    )}
+                  </View>
+                  <Text style={[styles.itemName, { color: activeColors.textBody }]} numberOfLines={1}>
+                    {item.name}
+                  </Text>
+                  <Text style={[styles.itemSub, { color: activeColors.textMuted }]}>
+                    {stats.total > 0 ? `${stats.total}경기 착용` : ''}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        )}
+      </ScrollView>
+
+      {viewingGoods && (
+        <DetailLayer transition={transition}>
+          <GoodsDetailScreen
+            theme={theme}
+            goodsItem={viewingGoods}
+            logs={logs}
+            myTeam={myTeam}
+            goodsLogLinks={goodsLogLinks}
+            transition={transition}
+            onBack={closeGoods}
+            onEdit={() => openEdit(viewingGoods)}
+            onDelete={(goodsId) => {
+              onDeleteGoods(goodsId);
+              setViewingGoodsId(null);
+            }}
+          />
+        </DetailLayer>
       )}
 
       <GoodsModal
@@ -150,12 +154,6 @@ const styles = StyleSheet.create({
   scrollContainer: {
     padding: 16,
     paddingBottom: 40,
-  },
-  hint: {
-    fontSize: 12,
-    fontWeight: '600',
-    lineHeight: 18,
-    marginBottom: 16,
   },
   emptyBox: {
     borderWidth: 1.5,

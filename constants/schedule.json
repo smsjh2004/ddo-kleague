@@ -17,7 +17,7 @@
     "league": "K2",
     "home": "용인 FC",
     "away": "천안 시티 FC",
-    "stadium": "용인 미르스타디움",
+    "stadium": "용인미르스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -28,7 +28,7 @@
     "league": "K2",
     "home": "대구 FC",
     "away": "화성 FC",
-    "stadium": "대구iM뱅크PARK",
+    "stadium": "대구iM뱅크파크",
     "homeScore": null,
     "awayScore": null
   },
@@ -39,7 +39,7 @@
     "league": "K2",
     "home": "충북 청주 FC",
     "away": "수원 FC",
-    "stadium": "청주 종합 경기장",
+    "stadium": "청주종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -50,7 +50,7 @@
     "league": "K1",
     "home": "제주 SK FC",
     "away": "광주 FC",
-    "stadium": "제주 월드컵 경기장",
+    "stadium": "제주월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -61,7 +61,7 @@
     "league": "K2",
     "home": "경남 FC",
     "away": "전남 드래곤즈",
-    "stadium": "창원 축구센터",
+    "stadium": "창원축구센터",
     "homeScore": null,
     "awayScore": null
   },
@@ -72,7 +72,7 @@
     "league": "K1",
     "home": "대전 하나 시티즌",
     "away": "FC 안양",
-    "stadium": "대전 월드컵 경기장",
+    "stadium": "대전월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -83,7 +83,7 @@
     "league": "K2",
     "home": "충남아산 FC",
     "away": "파주 프런티어 FC",
-    "stadium": "이순신 종합운동장",
+    "stadium": "이순신종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -94,7 +94,7 @@
     "league": "K2",
     "home": "부산아이파크",
     "away": "성남 FC",
-    "stadium": "부산 구덕 운동장",
+    "stadium": "부산구덕운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -116,7 +116,7 @@
     "league": "K2",
     "home": "파주 프런티어 FC",
     "away": "수원삼성블루윙즈",
-    "stadium": "파주 스타디움",
+    "stadium": "파주스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -127,7 +127,7 @@
     "league": "K1",
     "home": "광주 FC",
     "away": "인천 유나이티드 FC",
-    "stadium": "광주 월드컵 경기장",
+    "stadium": "광주월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -138,7 +138,7 @@
     "league": "K1",
     "home": "부천 FC 1995",
     "away": "대전 하나 시티즌",
-    "stadium": "부천 종합 운동장",
+    "stadium": "부천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -149,7 +149,7 @@
     "league": "K2",
     "home": "대구 FC",
     "away": "전남 드래곤즈",
-    "stadium": "대구iM뱅크PARK",
+    "stadium": "대구iM뱅크파크",
     "homeScore": null,
     "awayScore": null
   },
@@ -171,7 +171,7 @@
     "league": "K1",
     "home": "김천 상무 FC",
     "away": "전북 현대 모터스",
-    "stadium": "김천 종합 운동장",
+    "stadium": "김천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -182,7 +182,7 @@
     "league": "K2",
     "home": "안산 그리너스 FC",
     "away": "부산아이파크",
-    "stadium": "안산 와~스타디움",
+    "stadium": "안산와~스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -193,7 +193,7 @@
     "league": "K2",
     "home": "성남 FC",
     "away": "충북 청주 FC",
-    "stadium": "탄천 종합 운동장",
+    "stadium": "탄천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -204,7 +204,7 @@
     "league": "K1",
     "home": "FC 안양",
     "away": "제주 SK FC",
-    "stadium": "안양 종합 운동장",
+    "stadium": "안양종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -215,7 +215,7 @@
     "league": "K2",
     "home": "천안 시티 FC",
     "away": "김포 FC",
-    "stadium": "천안 종합 운동장",
+    "stadium": "천안종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -237,7 +237,7 @@
     "league": "K1",
     "home": "광주 FC",
     "away": "전북 현대 모터스",
-    "stadium": "광주 월드컵 경기장",
+    "stadium": "광주월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -248,7 +248,7 @@
     "league": "K2",
     "home": "김해 FC 2008",
     "away": "수원 FC",
-    "stadium": "김해 종합 운동장",
+    "stadium": "김해종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -281,7 +281,7 @@
     "league": "K1",
     "home": "대전 하나 시티즌",
     "away": "김천 상무 FC",
-    "stadium": "대전 월드컵 경기장",
+    "stadium": "대전월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -292,7 +292,7 @@
     "league": "K2",
     "home": "용인 FC",
     "away": "김포 FC",
-    "stadium": "용인 미르스타디움",
+    "stadium": "용인미르스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -303,7 +303,7 @@
     "league": "K2",
     "home": "경남 FC",
     "away": "충북 청주 FC",
-    "stadium": "창원 축구센터",
+    "stadium": "창원축구센터",
     "homeScore": null,
     "awayScore": null
   },
@@ -314,7 +314,7 @@
     "league": "K1",
     "home": "부천 FC 1995",
     "away": "울산 HD FC",
-    "stadium": "부천 종합 운동장",
+    "stadium": "부천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -325,7 +325,7 @@
     "league": "K1",
     "home": "제주 SK FC",
     "away": "FC 서울",
-    "stadium": "제주 월드컵 경기장",
+    "stadium": "제주월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -336,7 +336,7 @@
     "league": "K2",
     "home": "충남아산 FC",
     "away": "대구 FC",
-    "stadium": "이순신 종합운동장",
+    "stadium": "이순신종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -347,7 +347,7 @@
     "league": "K2",
     "home": "안산 그리너스 FC",
     "away": "파주 프런티어 FC",
-    "stadium": "안산 와~스타디움",
+    "stadium": "안산와~스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -391,7 +391,7 @@
     "league": "K1",
     "home": "김천 상무 FC",
     "away": "광주 FC",
-    "stadium": "김천 종합 운동장",
+    "stadium": "김천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -402,7 +402,7 @@
     "league": "K1",
     "home": "부천 FC 1995",
     "away": "강원 FC",
-    "stadium": "부천 종합 운동장",
+    "stadium": "부천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -424,7 +424,7 @@
     "league": "K1",
     "home": "제주 SK FC",
     "away": "울산 HD FC",
-    "stadium": "제주 월드컵 경기장",
+    "stadium": "제주월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -457,7 +457,7 @@
     "league": "K1",
     "home": "대전 하나 시티즌",
     "away": "전북 현대 모터스",
-    "stadium": "대전 월드컵 경기장",
+    "stadium": "대전월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -468,7 +468,7 @@
     "league": "K2",
     "home": "성남 FC",
     "away": "충남아산 FC",
-    "stadium": "탄천 종합 운동장",
+    "stadium": "탄천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -479,7 +479,7 @@
     "league": "K2",
     "home": "파주 프런티어 FC",
     "away": "전남 드래곤즈",
-    "stadium": "파주 스타디움",
+    "stadium": "파주스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -490,7 +490,7 @@
     "league": "K2",
     "home": "김해 FC 2008",
     "away": "수원삼성블루윙즈",
-    "stadium": "김해 종합 운동장",
+    "stadium": "김해종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -501,7 +501,7 @@
     "league": "K2",
     "home": "천안 시티 FC",
     "away": "서울 이랜드 FC",
-    "stadium": "천안 종합 운동장",
+    "stadium": "천안종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -512,7 +512,7 @@
     "league": "K2",
     "home": "충북 청주 FC",
     "away": "안산 그리너스 FC",
-    "stadium": "청주 종합 경기장",
+    "stadium": "청주종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -556,7 +556,7 @@
     "league": "K2",
     "home": "부산아이파크",
     "away": "대구 FC",
-    "stadium": "부산 구덕 운동장",
+    "stadium": "부산구덕운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -567,7 +567,7 @@
     "league": "K1",
     "home": "FC 안양",
     "away": "인천 유나이티드 FC",
-    "stadium": "안양 종합 운동장",
+    "stadium": "안양종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -600,7 +600,7 @@
     "league": "K2",
     "home": "경남 FC",
     "away": "김포 FC",
-    "stadium": "창원 축구센터",
+    "stadium": "창원축구센터",
     "homeScore": null,
     "awayScore": null
   },
@@ -611,7 +611,7 @@
     "league": "K2",
     "home": "용인 FC",
     "away": "수원삼성블루윙즈",
-    "stadium": "용인 미르스타디움",
+    "stadium": "용인미르스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -622,7 +622,7 @@
     "league": "K2",
     "home": "충남아산 FC",
     "away": "화성 FC",
-    "stadium": "이순신 종합운동장",
+    "stadium": "이순신종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -644,7 +644,7 @@
     "league": "K2",
     "home": "성남 FC",
     "away": "김포 FC",
-    "stadium": "탄천 종합 운동장",
+    "stadium": "탄천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -655,7 +655,7 @@
     "league": "K2",
     "home": "천안 시티 FC",
     "away": "전남 드래곤즈",
-    "stadium": "천안 종합 운동장",
+    "stadium": "천안종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -666,7 +666,7 @@
     "league": "K2",
     "home": "안산 그리너스 FC",
     "away": "경남 FC",
-    "stadium": "안산 와~스타디움",
+    "stadium": "안산와~스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -677,7 +677,7 @@
     "league": "K2",
     "home": "충북 청주 FC",
     "away": "부산아이파크",
-    "stadium": "청주 종합 경기장",
+    "stadium": "청주종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -699,7 +699,7 @@
     "league": "K2",
     "home": "대구 FC",
     "away": "서울 이랜드 FC",
-    "stadium": "대구iM뱅크PARK",
+    "stadium": "대구iM뱅크파크",
     "homeScore": null,
     "awayScore": null
   },
@@ -710,7 +710,7 @@
     "league": "K1",
     "home": "제주 SK FC",
     "away": "부천 FC 1995",
-    "stadium": "제주 월드컵 경기장",
+    "stadium": "제주월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -732,7 +732,7 @@
     "league": "K2",
     "home": "용인 FC",
     "away": "전남 드래곤즈",
-    "stadium": "용인 미르스타디움",
+    "stadium": "용인미르스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -787,7 +787,7 @@
     "league": "K2",
     "home": "경남 FC",
     "away": "부산아이파크",
-    "stadium": "창원 축구센터",
+    "stadium": "창원축구센터",
     "homeScore": null,
     "awayScore": null
   },
@@ -798,7 +798,7 @@
     "league": "K1",
     "home": "FC 안양",
     "away": "FC 서울",
-    "stadium": "안양 종합 운동장",
+    "stadium": "안양종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -809,7 +809,7 @@
     "league": "K2",
     "home": "대구 FC",
     "away": "김포 FC",
-    "stadium": "대구iM뱅크PARK",
+    "stadium": "대구iM뱅크파크",
     "homeScore": null,
     "awayScore": null
   },
@@ -842,7 +842,7 @@
     "league": "K2",
     "home": "파주 프런티어 FC",
     "away": "김해 FC 2008",
-    "stadium": "파주 스타디움",
+    "stadium": "파주스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -853,7 +853,7 @@
     "league": "K2",
     "home": "안산 그리너스 FC",
     "away": "충남아산 FC",
-    "stadium": "안산 와~스타디움",
+    "stadium": "안산와~스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -886,7 +886,7 @@
     "league": "K2",
     "home": "부산아이파크",
     "away": "용인 FC",
-    "stadium": "부산 구덕 운동장",
+    "stadium": "부산구덕운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -908,7 +908,7 @@
     "league": "K1",
     "home": "광주 FC",
     "away": "부천 FC 1995",
-    "stadium": "광주 월드컵 경기장",
+    "stadium": "광주월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -930,7 +930,7 @@
     "league": "K2",
     "home": "파주 프런티어 FC",
     "away": "서울 이랜드 FC",
-    "stadium": "파주 스타디움",
+    "stadium": "파주스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -952,7 +952,7 @@
     "league": "K1",
     "home": "대전 하나 시티즌",
     "away": "강원 FC",
-    "stadium": "대전 월드컵 경기장",
+    "stadium": "대전월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -974,7 +974,7 @@
     "league": "K2",
     "home": "천안 시티 FC",
     "away": "충북 청주 FC",
-    "stadium": "천안 종합 운동장",
+    "stadium": "천안종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -985,7 +985,7 @@
     "league": "K1",
     "home": "김천 상무 FC",
     "away": "FC 안양",
-    "stadium": "김천 종합 운동장",
+    "stadium": "김천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -996,7 +996,7 @@
     "league": "K2",
     "home": "성남 FC",
     "away": "안산 그리너스 FC",
-    "stadium": "탄천 종합 운동장",
+    "stadium": "탄천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -1007,7 +1007,7 @@
     "league": "K2",
     "home": "충남아산 FC",
     "away": "김해 FC 2008",
-    "stadium": "이순신 종합운동장",
+    "stadium": "이순신종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -1051,7 +1051,7 @@
     "league": "K2",
     "home": "부산아이파크",
     "away": "수원 FC",
-    "stadium": "부산 구덕 운동장",
+    "stadium": "부산구덕운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -1062,7 +1062,7 @@
     "league": "K2",
     "home": "경남 FC",
     "away": "수원삼성블루윙즈",
-    "stadium": "창원 축구센터",
+    "stadium": "창원축구센터",
     "homeScore": null,
     "awayScore": null
   },
@@ -1073,7 +1073,7 @@
     "league": "K1",
     "home": "제주 SK FC",
     "away": "김천 상무 FC",
-    "stadium": "제주 월드컵 경기장",
+    "stadium": "제주월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -1084,7 +1084,7 @@
     "league": "K1",
     "home": "부천 FC 1995",
     "away": "인천 유나이티드 FC",
-    "stadium": "부천 종합 운동장",
+    "stadium": "부천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -1095,7 +1095,7 @@
     "league": "K2",
     "home": "대구 FC",
     "away": "천안 시티 FC",
-    "stadium": "대구iM뱅크PARK",
+    "stadium": "대구iM뱅크파크",
     "homeScore": null,
     "awayScore": null
   },
@@ -1106,7 +1106,7 @@
     "league": "K2",
     "home": "충북 청주 FC",
     "away": "김해 FC 2008",
-    "stadium": "청주 종합 경기장",
+    "stadium": "청주종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -1128,7 +1128,7 @@
     "league": "K2",
     "home": "안산 그리너스 FC",
     "away": "서울 이랜드 FC",
-    "stadium": "안산 와~스타디움",
+    "stadium": "안산와~스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -1139,7 +1139,7 @@
     "league": "K2",
     "home": "성남 FC",
     "away": "파주 프런티어 FC",
-    "stadium": "탄천 종합 운동장",
+    "stadium": "탄천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -1172,7 +1172,7 @@
     "league": "K2",
     "home": "충남아산 FC",
     "away": "전남 드래곤즈",
-    "stadium": "이순신 종합운동장",
+    "stadium": "이순신종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -1183,7 +1183,7 @@
     "league": "K1",
     "home": "김천 상무 FC",
     "away": "강원 FC",
-    "stadium": "김천 종합 운동장",
+    "stadium": "김천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -1216,7 +1216,7 @@
     "league": "K1",
     "home": "대전 하나 시티즌",
     "away": "제주 SK FC",
-    "stadium": "대전 월드컵 경기장",
+    "stadium": "대전월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -1227,7 +1227,7 @@
     "league": "K1",
     "home": "FC 안양",
     "away": "울산 HD FC",
-    "stadium": "안양 종합 운동장",
+    "stadium": "안양종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -1271,7 +1271,7 @@
     "league": "K2",
     "home": "파주 프런티어 FC",
     "away": "경남 FC",
-    "stadium": "파주 스타디움",
+    "stadium": "파주스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -1293,7 +1293,7 @@
     "league": "K1",
     "home": "부천 FC 1995",
     "away": "김천 상무 FC",
-    "stadium": "부천 종합 운동장",
+    "stadium": "부천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -1304,7 +1304,7 @@
     "league": "K2",
     "home": "천안 시티 FC",
     "away": "성남 FC",
-    "stadium": "천안 종합 운동장",
+    "stadium": "천안종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -1315,7 +1315,7 @@
     "league": "K2",
     "home": "안산 그리너스 FC",
     "away": "전남 드래곤즈",
-    "stadium": "안산 와~스타디움",
+    "stadium": "안산와~스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -1359,7 +1359,7 @@
     "league": "K1",
     "home": "광주 FC",
     "away": "FC 안양",
-    "stadium": "광주 월드컵 경기장",
+    "stadium": "광주월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -1381,7 +1381,7 @@
     "league": "K2",
     "home": "충북 청주 FC",
     "away": "충남아산 FC",
-    "stadium": "청주 종합 경기장",
+    "stadium": "청주종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -1392,7 +1392,7 @@
     "league": "K2",
     "home": "용인 FC",
     "away": "김해 FC 2008",
-    "stadium": "용인 미르스타디움",
+    "stadium": "용인미르스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -1436,7 +1436,7 @@
     "league": "K1",
     "home": "제주 SK FC",
     "away": "전북 현대 모터스",
-    "stadium": "제주 월드컵 경기장",
+    "stadium": "제주월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -1447,7 +1447,7 @@
     "league": "K1",
     "home": "FC 안양",
     "away": "부천 FC 1995",
-    "stadium": "안양 종합 운동장",
+    "stadium": "안양종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -1458,7 +1458,7 @@
     "league": "K1",
     "home": "광주 FC",
     "away": "대전 하나 시티즌",
-    "stadium": "광주 월드컵 경기장",
+    "stadium": "광주월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -1469,7 +1469,7 @@
     "league": "K2",
     "home": "대구 FC",
     "away": "경남 FC",
-    "stadium": "대구iM뱅크PARK",
+    "stadium": "대구iM뱅크파크",
     "homeScore": null,
     "awayScore": null
   },
@@ -1502,7 +1502,7 @@
     "league": "K2",
     "home": "천안 시티 FC",
     "away": "충남아산 FC",
-    "stadium": "천안 종합 운동장",
+    "stadium": "천안종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -1513,7 +1513,7 @@
     "league": "K2",
     "home": "파주 프런티어 FC",
     "away": "충북 청주 FC",
-    "stadium": "파주 스타디움",
+    "stadium": "파주스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -1524,7 +1524,7 @@
     "league": "K2",
     "home": "김해 FC 2008",
     "away": "부산아이파크",
-    "stadium": "김해 종합 운동장",
+    "stadium": "김해종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -1535,7 +1535,7 @@
     "league": "K2",
     "home": "용인 FC",
     "away": "성남 FC",
-    "stadium": "용인 미르스타디움",
+    "stadium": "용인미르스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -1568,7 +1568,7 @@
     "league": "K1",
     "home": "부천 FC 1995",
     "away": "제주 SK FC",
-    "stadium": "부천 종합 운동장",
+    "stadium": "부천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -1579,7 +1579,7 @@
     "league": "K1",
     "home": "김천 상무 FC",
     "away": "울산 HD FC",
-    "stadium": "김천 종합 운동장",
+    "stadium": "김천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -1590,7 +1590,7 @@
     "league": "K1",
     "home": "대전 하나 시티즌",
     "away": "인천 유나이티드 FC",
-    "stadium": "대전 월드컵 경기장",
+    "stadium": "대전월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -1623,7 +1623,7 @@
     "league": "K1",
     "home": "제주 SK FC",
     "away": "FC 서울",
-    "stadium": "제주 월드컵 경기장",
+    "stadium": "제주월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -1634,7 +1634,7 @@
     "league": "K2",
     "home": "충남아산 FC",
     "away": "서울 이랜드 FC",
-    "stadium": "이순신 종합운동장",
+    "stadium": "이순신종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -1656,7 +1656,7 @@
     "league": "K1",
     "home": "김천 상무 FC",
     "away": "인천 유나이티드 FC",
-    "stadium": "김천 종합 운동장",
+    "stadium": "김천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -1667,7 +1667,7 @@
     "league": "K1",
     "home": "광주 FC",
     "away": "강원 FC",
-    "stadium": "광주 월드컵 경기장",
+    "stadium": "광주월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -1689,7 +1689,7 @@
     "league": "K2",
     "home": "충북 청주 FC",
     "away": "김포 FC",
-    "stadium": "청주 종합 경기장",
+    "stadium": "청주종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -1700,7 +1700,7 @@
     "league": "K1",
     "home": "대전 하나 시티즌",
     "away": "포항 스틸러스",
-    "stadium": "대전 월드컵 경기장",
+    "stadium": "대전월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -1722,7 +1722,7 @@
     "league": "K2",
     "home": "성남 FC",
     "away": "전남 드래곤즈",
-    "stadium": "탄천 종합 운동장",
+    "stadium": "탄천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -1733,7 +1733,7 @@
     "league": "K1",
     "home": "FC 안양",
     "away": "전북 현대 모터스",
-    "stadium": "안양 종합 운동장",
+    "stadium": "안양종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -1744,7 +1744,7 @@
     "league": "K2",
     "home": "안산 그리너스 FC",
     "away": "용인 FC",
-    "stadium": "안산 와~스타디움",
+    "stadium": "안산와~스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -1755,7 +1755,7 @@
     "league": "K2",
     "home": "부산아이파크",
     "away": "천안 시티 FC",
-    "stadium": "부산 구덕 운동장",
+    "stadium": "부산구덕운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -1766,7 +1766,7 @@
     "league": "K2",
     "home": "경남 FC",
     "away": "김해 FC 2008",
-    "stadium": "창원 축구센터",
+    "stadium": "창원축구센터",
     "homeScore": null,
     "awayScore": null
   },
@@ -1788,7 +1788,7 @@
     "league": "K1",
     "home": "광주 FC",
     "away": "FC 서울",
-    "stadium": "광주 월드컵 경기장",
+    "stadium": "광주월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -1821,7 +1821,7 @@
     "league": "K1",
     "home": "FC 안양",
     "away": "김천 상무 FC",
-    "stadium": "안양 종합 운동장",
+    "stadium": "안양종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -1832,7 +1832,7 @@
     "league": "K1",
     "home": "부천 FC 1995",
     "away": "전북 현대 모터스",
-    "stadium": "부천 종합 운동장",
+    "stadium": "부천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -1843,7 +1843,7 @@
     "league": "K1",
     "home": "대전 하나 시티즌",
     "away": "FC 서울",
-    "stadium": "대전 월드컵 경기장",
+    "stadium": "대전월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -1865,7 +1865,7 @@
     "league": "K2",
     "home": "전남 드래곤즈",
     "away": "충북 청주 FC",
-    "stadium": "광양 전용 구장",
+    "stadium": "광양전용구장",
     "homeScore": null,
     "awayScore": null
   },
@@ -1887,7 +1887,7 @@
     "league": "K2",
     "home": "천안 시티 FC",
     "away": "파주 프런티어 FC",
-    "stadium": "천안 종합 운동장",
+    "stadium": "천안종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -1898,7 +1898,7 @@
     "league": "K2",
     "home": "안산 그리너스 FC",
     "away": "김포 FC",
-    "stadium": "안산 와~스타디움",
+    "stadium": "안산와~스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -1909,7 +1909,7 @@
     "league": "K1",
     "home": "제주 SK FC",
     "away": "FC 안양",
-    "stadium": "제주 월드컵 경기장",
+    "stadium": "제주월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -1920,7 +1920,7 @@
     "league": "K2",
     "home": "성남 FC",
     "away": "경남 FC",
-    "stadium": "탄천 종합 운동장",
+    "stadium": "탄천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -1931,7 +1931,7 @@
     "league": "K2",
     "home": "김해 FC 2008",
     "away": "대구 FC",
-    "stadium": "김해 종합 운동장",
+    "stadium": "김해종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -1975,7 +1975,7 @@
     "league": "K1",
     "home": "부천 FC 1995",
     "away": "포항 스틸러스",
-    "stadium": "부천 종합 운동장",
+    "stadium": "부천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -1986,7 +1986,7 @@
     "league": "K2",
     "home": "충남아산 FC",
     "away": "수원 FC",
-    "stadium": "이순신 종합운동장",
+    "stadium": "이순신종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -1997,7 +1997,7 @@
     "league": "K2",
     "home": "전남 드래곤즈",
     "away": "김해 FC 2008",
-    "stadium": "광양 전용 구장",
+    "stadium": "광양전용구장",
     "homeScore": null,
     "awayScore": null
   },
@@ -2008,7 +2008,7 @@
     "league": "K2",
     "home": "경남 FC",
     "away": "수원 FC",
-    "stadium": "창원 축구센터",
+    "stadium": "창원축구센터",
     "homeScore": null,
     "awayScore": null
   },
@@ -2019,7 +2019,7 @@
     "league": "K2",
     "home": "충북 청주 FC",
     "away": "화성 FC",
-    "stadium": "청주 종합 경기장",
+    "stadium": "청주종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -2030,7 +2030,7 @@
     "league": "K2",
     "home": "용인 FC",
     "away": "충남아산 FC",
-    "stadium": "용인 미르스타디움",
+    "stadium": "용인미르스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -2041,7 +2041,7 @@
     "league": "K2",
     "home": "대구 FC",
     "away": "안산 그리너스 FC",
-    "stadium": "대구iM뱅크PARK",
+    "stadium": "대구iM뱅크파크",
     "homeScore": null,
     "awayScore": null
   },
@@ -2074,7 +2074,7 @@
     "league": "K2",
     "home": "파주 프런티어 FC",
     "away": "김포 FC",
-    "stadium": "파주 스타디움",
+    "stadium": "파주스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -2085,7 +2085,7 @@
     "league": "K2",
     "home": "부산아이파크",
     "away": "파주 프런티어 FC",
-    "stadium": "부산 구덕 운동장",
+    "stadium": "부산구덕운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -2096,7 +2096,7 @@
     "league": "K2",
     "home": "충남아산 FC",
     "away": "수원삼성블루윙즈",
-    "stadium": "이순신 종합운동장",
+    "stadium": "이순신종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -2107,7 +2107,7 @@
     "league": "K2",
     "home": "용인 FC",
     "away": "대구 FC",
-    "stadium": "용인 미르스타디움",
+    "stadium": "용인미르스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -2118,7 +2118,7 @@
     "league": "K2",
     "home": "김해 FC 2008",
     "away": "김포 FC",
-    "stadium": "김해 종합 운동장",
+    "stadium": "김해종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -2151,7 +2151,7 @@
     "league": "K2",
     "home": "전남 드래곤즈",
     "away": "서울 이랜드 FC",
-    "stadium": "광양 전용 구장",
+    "stadium": "광양전용구장",
     "homeScore": null,
     "awayScore": null
   },
@@ -2162,7 +2162,7 @@
     "league": "K2",
     "home": "안산 그리너스 FC",
     "away": "천안 시티 FC",
-    "stadium": "안산 와~스타디움",
+    "stadium": "안산와~스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -2173,7 +2173,7 @@
     "league": "K2",
     "home": "대구 FC",
     "away": "파주 프런티어 FC",
-    "stadium": "대구iM뱅크PARK",
+    "stadium": "대구iM뱅크파크",
     "homeScore": null,
     "awayScore": null
   },
@@ -2184,7 +2184,7 @@
     "league": "K2",
     "home": "부산아이파크",
     "away": "충남아산 FC",
-    "stadium": "부산 구덕 운동장",
+    "stadium": "부산구덕운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -2195,7 +2195,7 @@
     "league": "K2",
     "home": "성남 FC",
     "away": "김해 FC 2008",
-    "stadium": "탄천 종합 운동장",
+    "stadium": "탄천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -2206,7 +2206,7 @@
     "league": "K2",
     "home": "경남 FC",
     "away": "용인 FC",
-    "stadium": "창원 축구센터",
+    "stadium": "창원축구센터",
     "homeScore": null,
     "awayScore": null
   },
@@ -2228,7 +2228,7 @@
     "league": "K2",
     "home": "천안 시티 FC",
     "away": "수원 FC",
-    "stadium": "천안 종합 운동장",
+    "stadium": "천안종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -2272,7 +2272,7 @@
     "league": "K1",
     "home": "대전 하나 시티즌",
     "away": "부천 FC 1995",
-    "stadium": "대전 월드컵 경기장",
+    "stadium": "대전월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -2283,7 +2283,7 @@
     "league": "K1",
     "home": "FC 안양",
     "away": "포항 스틸러스",
-    "stadium": "안양 종합 운동장",
+    "stadium": "안양종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -2294,7 +2294,7 @@
     "league": "K2",
     "home": "충북 청주 FC",
     "away": "대구 FC",
-    "stadium": "청주 종합 경기장",
+    "stadium": "청주종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -2305,7 +2305,7 @@
     "league": "K2",
     "home": "안산 그리너스 FC",
     "away": "수원 FC",
-    "stadium": "안산 와~스타디움",
+    "stadium": "안산와~스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -2316,7 +2316,7 @@
     "league": "K2",
     "home": "파주 프런티어 FC",
     "away": "용인 FC",
-    "stadium": "파주 스타디움",
+    "stadium": "파주스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -2349,7 +2349,7 @@
     "league": "K1",
     "home": "김천 상무 FC",
     "away": "제주 SK FC",
-    "stadium": "김천 종합 운동장",
+    "stadium": "김천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -2360,7 +2360,7 @@
     "league": "K1",
     "home": "광주 FC",
     "away": "울산 HD FC",
-    "stadium": "광주 월드컵 경기장",
+    "stadium": "광주월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -2371,7 +2371,7 @@
     "league": "K2",
     "home": "김해 FC 2008",
     "away": "서울 이랜드 FC",
-    "stadium": "김해 종합 운동장",
+    "stadium": "김해종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -2393,7 +2393,7 @@
     "league": "K2",
     "home": "경남 FC",
     "away": "천안 시티 FC",
-    "stadium": "창원 축구센터",
+    "stadium": "창원축구센터",
     "homeScore": null,
     "awayScore": null
   },
@@ -2404,7 +2404,7 @@
     "league": "K2",
     "home": "전남 드래곤즈",
     "away": "부산아이파크",
-    "stadium": "광양 전용 구장",
+    "stadium": "광양전용구장",
     "homeScore": null,
     "awayScore": null
   },
@@ -2426,7 +2426,7 @@
     "league": "K2",
     "home": "천안 시티 FC",
     "away": "김해 FC 2008",
-    "stadium": "천안 종합 운동장",
+    "stadium": "천안종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -2448,7 +2448,7 @@
     "league": "K1",
     "home": "김천 상무 FC",
     "away": "부천 FC 1995",
-    "stadium": "김천 종합 운동장",
+    "stadium": "김천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -2459,7 +2459,7 @@
     "league": "K1",
     "home": "광주 FC",
     "away": "포항 스틸러스",
-    "stadium": "광주 월드컵 경기장",
+    "stadium": "광주월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -2470,7 +2470,7 @@
     "league": "K2",
     "home": "안산 그리너스 FC",
     "away": "수원삼성블루윙즈",
-    "stadium": "안산 와~스타디움",
+    "stadium": "안산와~스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -2481,7 +2481,7 @@
     "league": "K2",
     "home": "대구 FC",
     "away": "성남 FC",
-    "stadium": "대구iM뱅크PARK",
+    "stadium": "대구iM뱅크파크",
     "homeScore": null,
     "awayScore": null
   },
@@ -2503,7 +2503,7 @@
     "league": "K2",
     "home": "용인 FC",
     "away": "충북 청주 FC",
-    "stadium": "용인 미르스타디움",
+    "stadium": "용인미르스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -2514,7 +2514,7 @@
     "league": "K1",
     "home": "제주 SK FC",
     "away": "대전 하나 시티즌",
-    "stadium": "제주 월드컵 경기장",
+    "stadium": "제주월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -2547,7 +2547,7 @@
     "league": "K2",
     "home": "충남아산 FC",
     "away": "경남 FC",
-    "stadium": "이순신 종합운동장",
+    "stadium": "이순신종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -2558,7 +2558,7 @@
     "league": "K2",
     "home": "부산아이파크",
     "away": "김포 FC",
-    "stadium": "부산 구덕 운동장",
+    "stadium": "부산구덕운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -2569,7 +2569,7 @@
     "league": "K1",
     "home": "대전 하나 시티즌",
     "away": "울산 HD FC",
-    "stadium": "대전 월드컵 경기장",
+    "stadium": "대전월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -2602,7 +2602,7 @@
     "league": "K1",
     "home": "제주 SK FC",
     "away": "포항 스틸러스",
-    "stadium": "제주 월드컵 경기장",
+    "stadium": "제주월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -2613,7 +2613,7 @@
     "league": "K2",
     "home": "전남 드래곤즈",
     "away": "충남아산 FC",
-    "stadium": "광양 전용 구장",
+    "stadium": "광양전용구장",
     "homeScore": null,
     "awayScore": null
   },
@@ -2646,7 +2646,7 @@
     "league": "K2",
     "home": "성남 FC",
     "away": "부산아이파크",
-    "stadium": "탄천 종합 운동장",
+    "stadium": "탄천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -2657,7 +2657,7 @@
     "league": "K1",
     "home": "FC 안양",
     "away": "광주 FC",
-    "stadium": "안양 종합 운동장",
+    "stadium": "안양종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -2668,7 +2668,7 @@
     "league": "K1",
     "home": "부천 FC 1995",
     "away": "FC 서울",
-    "stadium": "부천 종합 운동장",
+    "stadium": "부천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -2679,7 +2679,7 @@
     "league": "K2",
     "home": "경남 FC",
     "away": "안산 그리너스 FC",
-    "stadium": "창원 축구센터",
+    "stadium": "창원축구센터",
     "homeScore": null,
     "awayScore": null
   },
@@ -2701,7 +2701,7 @@
     "league": "K2",
     "home": "충북 청주 FC",
     "away": "천안 시티 FC",
-    "stadium": "청주 종합 경기장",
+    "stadium": "청주종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -2712,7 +2712,7 @@
     "league": "K2",
     "home": "용인 FC",
     "away": "화성 FC",
-    "stadium": "용인 미르스타디움",
+    "stadium": "용인미르스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -2723,7 +2723,7 @@
     "league": "K1",
     "home": "제주 SK FC",
     "away": "강원 FC",
-    "stadium": "제주 월드컵 경기장",
+    "stadium": "제주월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -2756,7 +2756,7 @@
     "league": "K1",
     "home": "부천 FC 1995",
     "away": "FC 안양",
-    "stadium": "부천 종합 운동장",
+    "stadium": "부천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -2767,7 +2767,7 @@
     "league": "K1",
     "home": "광주 FC",
     "away": "김천 상무 FC",
-    "stadium": "광주 월드컵 경기장",
+    "stadium": "광주월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -2800,7 +2800,7 @@
     "league": "K2",
     "home": "김해 FC 2008",
     "away": "충북 청주 FC",
-    "stadium": "김해 종합 운동장",
+    "stadium": "김해종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -2822,7 +2822,7 @@
     "league": "K1",
     "home": "김천 상무 FC",
     "away": "대전 하나 시티즌",
-    "stadium": "김천 종합 운동장",
+    "stadium": "김천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -2833,7 +2833,7 @@
     "league": "K2",
     "home": "부산아이파크",
     "away": "수원삼성블루윙즈",
-    "stadium": "부산 구덕 운동장",
+    "stadium": "부산구덕운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -2844,7 +2844,7 @@
     "league": "K2",
     "home": "대구 FC",
     "away": "수원 FC",
-    "stadium": "대구iM뱅크PARK",
+    "stadium": "대구iM뱅크파크",
     "homeScore": null,
     "awayScore": null
   },
@@ -2855,7 +2855,7 @@
     "league": "K2",
     "home": "전남 드래곤즈",
     "away": "경남 FC",
-    "stadium": "광양 전용 구장",
+    "stadium": "광양전용구장",
     "homeScore": null,
     "awayScore": null
   },
@@ -2877,7 +2877,7 @@
     "league": "K1",
     "home": "FC 안양",
     "away": "강원 FC",
-    "stadium": "안양 종합 운동장",
+    "stadium": "안양종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -2888,7 +2888,7 @@
     "league": "K1",
     "home": "광주 FC",
     "away": "제주 SK FC",
-    "stadium": "광주 월드컵 경기장",
+    "stadium": "광주월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -2932,7 +2932,7 @@
     "league": "K2",
     "home": "파주 프런티어 FC",
     "away": "안산 그리너스 FC",
-    "stadium": "파주 스타디움",
+    "stadium": "파주스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -2976,7 +2976,7 @@
     "league": "K2",
     "home": "충남아산 FC",
     "away": "성남 FC",
-    "stadium": "이순신 종합운동장",
+    "stadium": "이순신종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -2987,7 +2987,7 @@
     "league": "K2",
     "home": "천안 시티 FC",
     "away": "용인 FC",
-    "stadium": "천안 종합 운동장",
+    "stadium": "천안종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -2998,7 +2998,7 @@
     "league": "K2",
     "home": "충북 청주 FC",
     "away": "수원삼성블루윙즈",
-    "stadium": "청주 종합 경기장",
+    "stadium": "청주종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -3031,7 +3031,7 @@
     "league": "K1",
     "home": "대전 하나 시티즌",
     "away": "광주 FC",
-    "stadium": "대전 월드컵 경기장",
+    "stadium": "대전월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -3042,7 +3042,7 @@
     "league": "K1",
     "home": "제주 SK FC",
     "away": "인천 유나이티드 FC",
-    "stadium": "제주 월드컵 경기장",
+    "stadium": "제주월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -3053,7 +3053,7 @@
     "league": "K2",
     "home": "부산아이파크",
     "away": "서울 이랜드 FC",
-    "stadium": "부산 구덕 운동장",
+    "stadium": "부산구덕운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -3075,7 +3075,7 @@
     "league": "K2",
     "home": "전남 드래곤즈",
     "away": "파주 프런티어 FC",
-    "stadium": "광양 전용 구장",
+    "stadium": "광양전용구장",
     "homeScore": null,
     "awayScore": null
   },
@@ -3086,7 +3086,7 @@
     "league": "K2",
     "home": "안산 그리너스 FC",
     "away": "김해 FC 2008",
-    "stadium": "안산 와~스타디움",
+    "stadium": "안산와~스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -3097,7 +3097,7 @@
     "league": "K2",
     "home": "충남아산 FC",
     "away": "안산 그리너스 FC",
-    "stadium": "이순신 종합운동장",
+    "stadium": "이순신종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -3119,7 +3119,7 @@
     "league": "K2",
     "home": "경남 FC",
     "away": "대구 FC",
-    "stadium": "창원 축구센터",
+    "stadium": "창원축구센터",
     "homeScore": null,
     "awayScore": null
   },
@@ -3152,7 +3152,7 @@
     "league": "K2",
     "home": "용인 FC",
     "away": "부산아이파크",
-    "stadium": "용인 미르스타디움",
+    "stadium": "용인미르스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -3163,7 +3163,7 @@
     "league": "K1",
     "home": "FC 안양",
     "away": "대전 하나 시티즌",
-    "stadium": "안양 종합 운동장",
+    "stadium": "안양종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -3174,7 +3174,7 @@
     "league": "K1",
     "home": "부천 FC 1995",
     "away": "광주 FC",
-    "stadium": "부천 종합 운동장",
+    "stadium": "부천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -3196,7 +3196,7 @@
     "league": "K1",
     "home": "김천 상무 FC",
     "away": "FC 서울",
-    "stadium": "김천 종합 운동장",
+    "stadium": "김천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -3229,7 +3229,7 @@
     "league": "K2",
     "home": "파주 프런티어 FC",
     "away": "수원 FC",
-    "stadium": "파주 스타디움",
+    "stadium": "파주스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -3240,7 +3240,7 @@
     "league": "K2",
     "home": "성남 FC",
     "away": "천안 시티 FC",
-    "stadium": "탄천 종합 운동장",
+    "stadium": "탄천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -3251,7 +3251,7 @@
     "league": "K1",
     "home": "광주 FC",
     "away": "포항 스틸러스",
-    "stadium": "광주 월드컵 경기장",
+    "stadium": "광주월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -3262,7 +3262,7 @@
     "league": "K1",
     "home": "제주 SK FC",
     "away": "FC 안양",
-    "stadium": "제주 월드컵 경기장",
+    "stadium": "제주월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -3284,7 +3284,7 @@
     "league": "K2",
     "home": "충북 청주 FC",
     "away": "전남 드래곤즈",
-    "stadium": "청주 종합 경기장",
+    "stadium": "청주종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -3295,7 +3295,7 @@
     "league": "K2",
     "home": "김해 FC 2008",
     "away": "경남 FC",
-    "stadium": "김해 종합 운동장",
+    "stadium": "김해종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -3317,7 +3317,7 @@
     "league": "K2",
     "home": "부산아이파크",
     "away": "화성 FC",
-    "stadium": "부산 구덕 운동장",
+    "stadium": "부산구덕운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -3339,7 +3339,7 @@
     "league": "K1",
     "home": "부천 FC 1995",
     "away": "전북 현대 모터스",
-    "stadium": "부천 종합 운동장",
+    "stadium": "부천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -3372,7 +3372,7 @@
     "league": "K2",
     "home": "대구 FC",
     "away": "충남아산 FC",
-    "stadium": "대구iM뱅크PARK",
+    "stadium": "대구iM뱅크파크",
     "homeScore": null,
     "awayScore": null
   },
@@ -3394,7 +3394,7 @@
     "league": "K2",
     "home": "파주 프런티어 FC",
     "away": "성남 FC",
-    "stadium": "파주 스타디움",
+    "stadium": "파주스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -3405,7 +3405,7 @@
     "league": "K1",
     "home": "FC 안양",
     "away": "FC 서울",
-    "stadium": "안양 종합 운동장",
+    "stadium": "안양종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -3438,7 +3438,7 @@
     "league": "K1",
     "home": "제주 SK FC",
     "away": "김천 상무 FC",
-    "stadium": "제주 월드컵 경기장",
+    "stadium": "제주월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -3449,7 +3449,7 @@
     "league": "K2",
     "home": "대구 FC",
     "away": "부산아이파크",
-    "stadium": "대구iM뱅크PARK",
+    "stadium": "대구iM뱅크파크",
     "homeScore": null,
     "awayScore": null
   },
@@ -3471,7 +3471,7 @@
     "league": "K2",
     "home": "천안 시티 FC",
     "away": "수원삼성블루윙즈",
-    "stadium": "천안 종합 운동장",
+    "stadium": "천안종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -3482,7 +3482,7 @@
     "league": "K2",
     "home": "안산 그리너스 FC",
     "away": "성남 FC",
-    "stadium": "안산 와~스타디움",
+    "stadium": "안산와~스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -3493,7 +3493,7 @@
     "league": "K1",
     "home": "대전 하나 시티즌",
     "away": "강원 FC",
-    "stadium": "대전 월드컵 경기장",
+    "stadium": "대전월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -3504,7 +3504,7 @@
     "league": "K1",
     "home": "광주 FC",
     "away": "인천 유나이티드 FC",
-    "stadium": "광주 월드컵 경기장",
+    "stadium": "광주월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -3515,7 +3515,7 @@
     "league": "K2",
     "home": "전남 드래곤즈",
     "away": "화성 FC",
-    "stadium": "광양 전용 구장",
+    "stadium": "광양전용구장",
     "homeScore": null,
     "awayScore": null
   },
@@ -3526,7 +3526,7 @@
     "league": "K2",
     "home": "충남아산 FC",
     "away": "용인 FC",
-    "stadium": "이순신 종합운동장",
+    "stadium": "이순신종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -3537,7 +3537,7 @@
     "league": "K2",
     "home": "충북 청주 FC",
     "away": "경남 FC",
-    "stadium": "청주 종합 경기장",
+    "stadium": "청주종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -3570,7 +3570,7 @@
     "league": "K1",
     "home": "김천 상무 FC",
     "away": "전북 현대 모터스",
-    "stadium": "김천 종합 운동장",
+    "stadium": "김천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -3581,7 +3581,7 @@
     "league": "K1",
     "home": "제주 SK FC",
     "away": "포항 스틸러스",
-    "stadium": "제주 월드컵 경기장",
+    "stadium": "제주월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -3592,7 +3592,7 @@
     "league": "K1",
     "home": "FC 안양",
     "away": "인천 유나이티드 FC",
-    "stadium": "안양 종합 운동장",
+    "stadium": "안양종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -3603,7 +3603,7 @@
     "league": "K1",
     "home": "대전 하나 시티즌",
     "away": "울산 HD FC",
-    "stadium": "대전 월드컵 경기장",
+    "stadium": "대전월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -3625,7 +3625,7 @@
     "league": "K2",
     "home": "안산 그리너스 FC",
     "away": "대구 FC",
-    "stadium": "안산 와~스타디움",
+    "stadium": "안산와~스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -3636,7 +3636,7 @@
     "league": "K2",
     "home": "전남 드래곤즈",
     "away": "천안 시티 FC",
-    "stadium": "광양 전용 구장",
+    "stadium": "광양전용구장",
     "homeScore": null,
     "awayScore": null
   },
@@ -3658,7 +3658,7 @@
     "league": "K1",
     "home": "부천 FC 1995",
     "away": "FC 안양",
-    "stadium": "부천 종합 운동장",
+    "stadium": "부천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -3680,7 +3680,7 @@
     "league": "K2",
     "home": "경남 FC",
     "away": "파주 프런티어 FC",
-    "stadium": "창원 축구센터",
+    "stadium": "창원축구센터",
     "homeScore": null,
     "awayScore": null
   },
@@ -3702,7 +3702,7 @@
     "league": "K2",
     "home": "성남 FC",
     "away": "서울 이랜드 FC",
-    "stadium": "탄천 종합 운동장",
+    "stadium": "탄천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -3713,7 +3713,7 @@
     "league": "K1",
     "home": "광주 FC",
     "away": "FC 서울",
-    "stadium": "광주 월드컵 경기장",
+    "stadium": "광주월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -3735,7 +3735,7 @@
     "league": "K1",
     "home": "제주 SK FC",
     "away": "대전 하나 시티즌",
-    "stadium": "제주 월드컵 경기장",
+    "stadium": "제주월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -3757,7 +3757,7 @@
     "league": "K2",
     "home": "김해 FC 2008",
     "away": "용인 FC",
-    "stadium": "김해 종합 운동장",
+    "stadium": "김해종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -3779,7 +3779,7 @@
     "league": "K2",
     "home": "충북 청주 FC",
     "away": "서울 이랜드 FC",
-    "stadium": "청주 종합 경기장",
+    "stadium": "청주종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -3790,7 +3790,7 @@
     "league": "K2",
     "home": "파주 프런티어 FC",
     "away": "대구 FC",
-    "stadium": "파주 스타디움",
+    "stadium": "파주스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -3801,7 +3801,7 @@
     "league": "K1",
     "home": "부천 FC 1995",
     "away": "대전 하나 시티즌",
-    "stadium": "부천 종합 운동장",
+    "stadium": "부천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -3834,7 +3834,7 @@
     "league": "K1",
     "home": "제주 SK FC",
     "away": "울산 HD FC",
-    "stadium": "제주 월드컵 경기장",
+    "stadium": "제주월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -3845,7 +3845,7 @@
     "league": "K2",
     "home": "부산아이파크",
     "away": "안산 그리너스 FC",
-    "stadium": "부산 구덕 운동장",
+    "stadium": "부산구덕운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -3856,7 +3856,7 @@
     "league": "K2",
     "home": "천안 시티 FC",
     "away": "화성 FC",
-    "stadium": "천안 종합 운동장",
+    "stadium": "천안종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -3867,7 +3867,7 @@
     "league": "K2",
     "home": "용인 FC",
     "away": "수원 FC",
-    "stadium": "용인 미르스타디움",
+    "stadium": "용인미르스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -3878,7 +3878,7 @@
     "league": "K2",
     "home": "김해 FC 2008",
     "away": "전남 드래곤즈",
-    "stadium": "김해 종합 운동장",
+    "stadium": "김해종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -3889,7 +3889,7 @@
     "league": "K1",
     "home": "FC 안양",
     "away": "강원 FC",
-    "stadium": "안양 종합 운동장",
+    "stadium": "안양종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -3900,7 +3900,7 @@
     "league": "K1",
     "home": "김천 상무 FC",
     "away": "광주 FC",
-    "stadium": "김천 종합 운동장",
+    "stadium": "김천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -3955,7 +3955,7 @@
     "league": "K1",
     "home": "대전 하나 시티즌",
     "away": "FC 안양",
-    "stadium": "대전 월드컵 경기장",
+    "stadium": "대전월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -3977,7 +3977,7 @@
     "league": "K1",
     "home": "광주 FC",
     "away": "제주 SK FC",
-    "stadium": "광주 월드컵 경기장",
+    "stadium": "광주월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -4021,7 +4021,7 @@
     "league": "K1",
     "home": "부천 FC 1995",
     "away": "제주 SK FC",
-    "stadium": "부천 종합 운동장",
+    "stadium": "부천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -4032,7 +4032,7 @@
     "league": "K2",
     "home": "대구 FC",
     "away": "용인 FC",
-    "stadium": "대구iM뱅크PARK",
+    "stadium": "대구iM뱅크파크",
     "homeScore": null,
     "awayScore": null
   },
@@ -4054,7 +4054,7 @@
     "league": "K1",
     "home": "대전 하나 시티즌",
     "away": "포항 스틸러스",
-    "stadium": "대전 월드컵 경기장",
+    "stadium": "대전월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -4065,7 +4065,7 @@
     "league": "K2",
     "home": "안산 그리너스 FC",
     "away": "화성 FC",
-    "stadium": "안산 와~스타디움",
+    "stadium": "안산와~스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -4076,7 +4076,7 @@
     "league": "K2",
     "home": "충남아산 FC",
     "away": "충북 청주 FC",
-    "stadium": "이순신 종합운동장",
+    "stadium": "이순신종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -4087,7 +4087,7 @@
     "league": "K1",
     "home": "김천 상무 FC",
     "away": "강원 FC",
-    "stadium": "김천 종합 운동장",
+    "stadium": "김천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -4098,7 +4098,7 @@
     "league": "K2",
     "home": "경남 FC",
     "away": "성남 FC",
-    "stadium": "창원 축구센터",
+    "stadium": "창원축구센터",
     "homeScore": null,
     "awayScore": null
   },
@@ -4109,7 +4109,7 @@
     "league": "K2",
     "home": "전남 드래곤즈",
     "away": "김포 FC",
-    "stadium": "광양 전용 구장",
+    "stadium": "광양전용구장",
     "homeScore": null,
     "awayScore": null
   },
@@ -4120,7 +4120,7 @@
     "league": "K1",
     "home": "광주 FC",
     "away": "FC 안양",
-    "stadium": "광주 월드컵 경기장",
+    "stadium": "광주월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -4131,7 +4131,7 @@
     "league": "K2",
     "home": "부산아이파크",
     "away": "김해 FC 2008",
-    "stadium": "부산 구덕 운동장",
+    "stadium": "부산구덕운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -4153,7 +4153,7 @@
     "league": "K1",
     "home": "부천 FC 1995",
     "away": "김천 상무 FC",
-    "stadium": "부천 종합 운동장",
+    "stadium": "부천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -4164,7 +4164,7 @@
     "league": "K2",
     "home": "전남 드래곤즈",
     "away": "수원 FC",
-    "stadium": "광양 전용 구장",
+    "stadium": "광양전용구장",
     "homeScore": null,
     "awayScore": null
   },
@@ -4175,7 +4175,7 @@
     "league": "K2",
     "home": "충남아산 FC",
     "away": "천안 시티 FC",
-    "stadium": "이순신 종합운동장",
+    "stadium": "이순신종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -4186,7 +4186,7 @@
     "league": "K1",
     "home": "FC 안양",
     "away": "울산 HD FC",
-    "stadium": "안양 종합 운동장",
+    "stadium": "안양종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -4241,7 +4241,7 @@
     "league": "K2",
     "home": "안산 그리너스 FC",
     "away": "충북 청주 FC",
-    "stadium": "안산 와~스타디움",
+    "stadium": "안산와~스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -4252,7 +4252,7 @@
     "league": "K2",
     "home": "용인 FC",
     "away": "경남 FC",
-    "stadium": "용인 미르스타디움",
+    "stadium": "용인미르스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -4285,7 +4285,7 @@
     "league": "K2",
     "home": "김해 FC 2008",
     "away": "파주 프런티어 FC",
-    "stadium": "김해 종합 운동장",
+    "stadium": "김해종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -4296,7 +4296,7 @@
     "league": "K2",
     "home": "성남 FC",
     "away": "화성 FC",
-    "stadium": "탄천 종합 운동장",
+    "stadium": "탄천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -4307,7 +4307,7 @@
     "league": "K1",
     "home": "대전 하나 시티즌",
     "away": "전북 현대 모터스",
-    "stadium": "대전 월드컵 경기장",
+    "stadium": "대전월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -4351,7 +4351,7 @@
     "league": "K2",
     "home": "충북 청주 FC",
     "away": "성남 FC",
-    "stadium": "청주 종합 경기장",
+    "stadium": "청주종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -4384,7 +4384,7 @@
     "league": "K2",
     "home": "전남 드래곤즈",
     "away": "용인 FC",
-    "stadium": "광양 전용 구장",
+    "stadium": "광양전용구장",
     "homeScore": null,
     "awayScore": null
   },
@@ -4395,7 +4395,7 @@
     "league": "K2",
     "home": "파주 프런티어 FC",
     "away": "부산아이파크",
-    "stadium": "파주 스타디움",
+    "stadium": "파주스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -4406,7 +4406,7 @@
     "league": "K1",
     "home": "김천 상무 FC",
     "away": "FC 안양",
-    "stadium": "김천 종합 운동장",
+    "stadium": "김천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -4417,7 +4417,7 @@
     "league": "K2",
     "home": "천안 시티 FC",
     "away": "경남 FC",
-    "stadium": "천안 종합 운동장",
+    "stadium": "천안종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -4428,7 +4428,7 @@
     "league": "K2",
     "home": "김해 FC 2008",
     "away": "충남아산 FC",
-    "stadium": "김해 종합 운동장",
+    "stadium": "김해종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -4439,7 +4439,7 @@
     "league": "K1",
     "home": "광주 FC",
     "away": "울산 HD FC",
-    "stadium": "광주 월드컵 경기장",
+    "stadium": "광주월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -4472,7 +4472,7 @@
     "league": "K2",
     "home": "대구 FC",
     "away": "충북 청주 FC",
-    "stadium": "대구iM뱅크PARK",
+    "stadium": "대구iM뱅크파크",
     "homeScore": null,
     "awayScore": null
   },
@@ -4483,7 +4483,7 @@
     "league": "K2",
     "home": "성남 FC",
     "away": "수원 FC",
-    "stadium": "탄천 종합 운동장",
+    "stadium": "탄천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -4505,7 +4505,7 @@
     "league": "K2",
     "home": "용인 FC",
     "away": "안산 그리너스 FC",
-    "stadium": "용인 미르스타디움",
+    "stadium": "용인미르스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -4527,7 +4527,7 @@
     "league": "K2",
     "home": "경남 FC",
     "away": "충남아산 FC",
-    "stadium": "창원 축구센터",
+    "stadium": "창원축구센터",
     "homeScore": null,
     "awayScore": null
   },
@@ -4538,7 +4538,7 @@
     "league": "K1",
     "home": "대전 하나 시티즌",
     "away": "광주 FC",
-    "stadium": "대전 월드컵 경기장",
+    "stadium": "대전월드컵경기장",
     "homeScore": null,
     "awayScore": null
   },
@@ -4604,7 +4604,7 @@
     "league": "K2",
     "home": "부산아이파크",
     "away": "전남 드래곤즈",
-    "stadium": "부산 구덕 운동장",
+    "stadium": "부산구덕운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -4626,7 +4626,7 @@
     "league": "K1",
     "home": "FC 안양",
     "away": "전북 현대 모터스",
-    "stadium": "안양 종합 운동장",
+    "stadium": "안양종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -4637,7 +4637,7 @@
     "league": "K1",
     "home": "부천 FC 1995",
     "away": "광주 FC",
-    "stadium": "부천 종합 운동장",
+    "stadium": "부천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -4648,7 +4648,7 @@
     "league": "K1",
     "home": "김천 상무 FC",
     "away": "대전 하나 시티즌",
-    "stadium": "김천 종합 운동장",
+    "stadium": "김천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -4681,7 +4681,7 @@
     "league": "K2",
     "home": "전남 드래곤즈",
     "away": "대구 FC",
-    "stadium": "광양 전용 구장",
+    "stadium": "광양전용구장",
     "homeScore": null,
     "awayScore": null
   },
@@ -4703,7 +4703,7 @@
     "league": "K2",
     "home": "성남 FC",
     "away": "수원삼성블루윙즈",
-    "stadium": "탄천 종합 운동장",
+    "stadium": "탄천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -4725,7 +4725,7 @@
     "league": "K2",
     "home": "부산아이파크",
     "away": "경남 FC",
-    "stadium": "부산 구덕 운동장",
+    "stadium": "부산구덕운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -4736,7 +4736,7 @@
     "league": "K2",
     "home": "천안 시티 FC",
     "away": "안산 그리너스 FC",
-    "stadium": "천안 종합 운동장",
+    "stadium": "천안종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -4747,7 +4747,7 @@
     "league": "K2",
     "home": "충북 청주 FC",
     "away": "용인 FC",
-    "stadium": "청주 종합 경기장",
+    "stadium": "청주종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -4758,7 +4758,7 @@
     "league": "K2",
     "home": "파주 프런티어 FC",
     "away": "화성 FC",
-    "stadium": "파주 스타디움",
+    "stadium": "파주스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -4769,7 +4769,7 @@
     "league": "K2",
     "home": "경남 FC",
     "away": "화성 FC",
-    "stadium": "창원 축구센터",
+    "stadium": "창원축구센터",
     "homeScore": null,
     "awayScore": null
   },
@@ -4780,7 +4780,7 @@
     "league": "K2",
     "home": "용인 FC",
     "away": "서울 이랜드 FC",
-    "stadium": "용인 미르스타디움",
+    "stadium": "용인미르스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -4791,7 +4791,7 @@
     "league": "K2",
     "home": "충남아산 FC",
     "away": "김포 FC",
-    "stadium": "이순신 종합운동장",
+    "stadium": "이순신종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -4802,7 +4802,7 @@
     "league": "K2",
     "home": "대구 FC",
     "away": "수원삼성블루윙즈",
-    "stadium": "대구iM뱅크PARK",
+    "stadium": "대구iM뱅크파크",
     "homeScore": null,
     "awayScore": null
   },
@@ -4824,7 +4824,7 @@
     "league": "K2",
     "home": "전남 드래곤즈",
     "away": "성남 FC",
-    "stadium": "광양 전용 구장",
+    "stadium": "광양전용구장",
     "homeScore": null,
     "awayScore": null
   },
@@ -4835,7 +4835,7 @@
     "league": "K2",
     "home": "충북 청주 FC",
     "away": "파주 프런티어 FC",
-    "stadium": "청주 종합 경기장",
+    "stadium": "청주종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -4846,7 +4846,7 @@
     "league": "K2",
     "home": "김해 FC 2008",
     "away": "천안 시티 FC",
-    "stadium": "김해 종합 운동장",
+    "stadium": "김해종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -4857,7 +4857,7 @@
     "league": "K2",
     "home": "성남 FC",
     "away": "대구 FC",
-    "stadium": "탄천 종합 운동장",
+    "stadium": "탄천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -4890,7 +4890,7 @@
     "league": "K2",
     "home": "김해 FC 2008",
     "away": "화성 FC",
-    "stadium": "김해 종합 운동장",
+    "stadium": "김해종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -4923,7 +4923,7 @@
     "league": "K2",
     "home": "천안 시티 FC",
     "away": "부산아이파크",
-    "stadium": "천안 종합 운동장",
+    "stadium": "천안종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -4934,7 +4934,7 @@
     "league": "K2",
     "home": "파주 프런티어 FC",
     "away": "충남아산 FC",
-    "stadium": "파주 스타디움",
+    "stadium": "파주스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -4956,7 +4956,7 @@
     "league": "K2",
     "home": "부산아이파크",
     "away": "충북 청주 FC",
-    "stadium": "부산 구덕 운동장",
+    "stadium": "부산구덕운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -4978,7 +4978,7 @@
     "league": "K2",
     "home": "성남 FC",
     "away": "용인 FC",
-    "stadium": "탄천 종합 운동장",
+    "stadium": "탄천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -4989,7 +4989,7 @@
     "league": "K2",
     "home": "대구 FC",
     "away": "김해 FC 2008",
-    "stadium": "대구iM뱅크PARK",
+    "stadium": "대구iM뱅크파크",
     "homeScore": null,
     "awayScore": null
   },
@@ -5000,7 +5000,7 @@
     "league": "K2",
     "home": "전남 드래곤즈",
     "away": "안산 그리너스 FC",
-    "stadium": "광양 전용 구장",
+    "stadium": "광양전용구장",
     "homeScore": null,
     "awayScore": null
   },
@@ -5011,7 +5011,7 @@
     "league": "K2",
     "home": "파주 프런티어 FC",
     "away": "천안 시티 FC",
-    "stadium": "파주 스타디움",
+    "stadium": "파주스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -5033,7 +5033,7 @@
     "league": "K2",
     "home": "용인 FC",
     "away": "파주 프런티어 FC",
-    "stadium": "용인 미르스타디움",
+    "stadium": "용인미르스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -5044,7 +5044,7 @@
     "league": "K2",
     "home": "충남아산 FC",
     "away": "부산아이파크",
-    "stadium": "이순신 종합운동장",
+    "stadium": "이순신종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -5055,7 +5055,7 @@
     "league": "K2",
     "home": "천안 시티 FC",
     "away": "대구 FC",
-    "stadium": "천안 종합 운동장",
+    "stadium": "천안종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -5066,7 +5066,7 @@
     "league": "K2",
     "home": "김해 FC 2008",
     "away": "성남 FC",
-    "stadium": "김해 종합 운동장",
+    "stadium": "김해종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -5088,7 +5088,7 @@
     "league": "K2",
     "home": "경남 FC",
     "away": "서울 이랜드 FC",
-    "stadium": "창원 축구센터",
+    "stadium": "창원축구센터",
     "homeScore": null,
     "awayScore": null
   },
@@ -5099,7 +5099,7 @@
     "league": "K2",
     "home": "전남 드래곤즈",
     "away": "수원삼성블루윙즈",
-    "stadium": "광양 전용 구장",
+    "stadium": "광양전용구장",
     "homeScore": null,
     "awayScore": null
   },
@@ -5330,7 +5330,7 @@
     "league": "코리아컵",
     "home": "전남 드래곤즈",
     "away": "충남아산 FC",
-    "stadium": "광양 전용 구장",
+    "stadium": "광양전용구장",
     "homeScore": null,
     "awayScore": null
   },
@@ -5341,7 +5341,7 @@
     "league": "코리아컵",
     "home": "대구 FC",
     "away": "시흥시민축구단",
-    "stadium": "대구iM뱅크PARK",
+    "stadium": "대구iM뱅크파크",
     "homeScore": null,
     "awayScore": null
   },
@@ -5363,7 +5363,7 @@
     "league": "코리아컵",
     "home": "천안 시티 FC",
     "away": "FC 목포",
-    "stadium": "천안 종합 운동장",
+    "stadium": "천안종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -5385,7 +5385,7 @@
     "league": "코리아컵",
     "home": "안산 그리너스 FC",
     "away": "진주시민축구단",
-    "stadium": "안산 와~스타디움",
+    "stadium": "안산와~스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -5396,7 +5396,7 @@
     "league": "코리아컵",
     "home": "충북 청주 FC",
     "away": "경주 한국수력원자력",
-    "stadium": "청주 종합 경기장",
+    "stadium": "청주종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -5418,7 +5418,7 @@
     "league": "코리아컵",
     "home": "경남 FC",
     "away": "여주 FC",
-    "stadium": "창원 축구센터",
+    "stadium": "창원축구센터",
     "homeScore": null,
     "awayScore": null
   },
@@ -5429,7 +5429,7 @@
     "league": "코리아컵",
     "home": "용인 FC",
     "away": "당진시민축구단",
-    "stadium": "용인 미르스타디움",
+    "stadium": "용인미르스타디움",
     "homeScore": null,
     "awayScore": null
   },
@@ -5473,7 +5473,7 @@
     "league": "코리아컵",
     "home": "성남 FC",
     "away": "포천시민축구단",
-    "stadium": "탄천 종합 운동장",
+    "stadium": "탄천종합운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -5484,7 +5484,7 @@
     "league": "코리아컵",
     "home": "부산아이파크",
     "away": "거제시민축구단",
-    "stadium": "부산 구덕 운동장",
+    "stadium": "부산구덕운동장",
     "homeScore": null,
     "awayScore": null
   },
@@ -5495,7 +5495,7 @@
     "league": "코리아컵",
     "home": "파주 프런티어 FC",
     "away": "FC 강릉",
-    "stadium": "파주 스타디움",
+    "stadium": "파주스타디움",
     "homeScore": null,
     "awayScore": null
   },

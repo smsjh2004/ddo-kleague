@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, useWindowDimensions } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import TeamBadge from '../TeamBadge';
 import FadeInUp from './FadeInUp';
 
@@ -192,17 +192,17 @@ export function WalletShowcase({ colors, active }) {
 }
 
 export function BingoShowcase({ colors, active }) {
-  const cells = ['수원', '부산', '목동', '대구', '김포', '수원', '아산', '천안', '성남', '경남', '파주', '용인'];
-  const stamped = new Set([3, 4, 5, 9, 11]);
+  const cells = ['부산', '목동', '화성', '김포', '아산', '천안', '성남', '경남', '파주'];
+  const stamped = new Set([0, 3, 4, 5, 7]);
   return (
     <Stage colors={colors} active={active} card={(
       <>
         <CardTitle title="원정 구장 빙고" icon="location" colors={colors} />
-        <Text style={[styles.score, { color: colors.ink }]}>8 / 16 구장</Text>
+        <Text style={[styles.score, { color: colors.ink }]}>5 / 9 구장</Text>
         <View style={[styles.mateTrack, { backgroundColor: colors.bgTag, flex: 0, height: 8 }]}>
-          <View style={{ width: '50%', height: 8, borderRadius: 4, backgroundColor: GOLD }} />
+          <View style={{ width: '56%', height: 8, borderRadius: 4, backgroundColor: GOLD }} />
         </View>
-        <Text style={[styles.cardSub, { color: colors.textMuted }]}>남은 구장 8곳</Text>
+        <Text style={[styles.cardSub, { color: colors.textMuted }]}>남은 구장 4곳</Text>
       </>
     )}>
       <Text style={[styles.panelTitle, { color: colors.ink }]}>원정 구장 도장깨기</Text>
@@ -263,7 +263,7 @@ const styles = StyleSheet.create({
   expTitle: { flex: 1, fontSize: 11, fontWeight: '700' },
   expAmt: { fontSize: 12, fontWeight: '900' },
   bingo: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  bingoCell: { width: '22.5%', aspectRatio: 1, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  bingoCell: { width: '30%', aspectRatio: 1.3, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   bingoRing: { position: 'absolute', width: '76%', height: '76%', borderRadius: 999, borderWidth: 2, borderColor: '#EE3224', opacity: 0.3 },
   bingoText: { fontSize: 11, fontWeight: '800' },
 });

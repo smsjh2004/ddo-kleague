@@ -1,6 +1,7 @@
 // Character points, level and closet rules. Pure functions: points are
 // recomputed from the diary every time, so they need no server storage;
 // only what the fan bought and wears is kept (see App.js closet state).
+import { stadiumName } from '../constants/TeamData.js';
 
 export const POINTS = {
   diary: 100,      // one per match (date + teams), match day must have come
@@ -18,7 +19,7 @@ export const AD_REWARD = { min: 30, max: 100, step: 10 };
 export const AD_DAILY_LIMIT = 5;
 
 // 직관 경험치(=counted diary entries) needed for each level.
-export const LEVELS = [
+const LEVELS = [
   { level: 1, xp: 0, title: '새싹 직관러' },
   { level: 2, xp: 1, title: '직관 입문' },
   { level: 3, xp: 3, title: '단골 관중' },
@@ -66,14 +67,14 @@ export function defaultAnimal(myTeam) {
 
 export const ANIMAL_PRICE = 1000;
 // A bought animal is kept in `owned` as animal_<key>, next to the items.
-export const animalItemId = (key) => `animal_${key}`;
+const animalItemId = (key) => `animal_${key}`;
 
 // Free for everyone: the tiger and the animal of the fan's own club.
-export function isFreeAnimal(key, myTeam) {
+function isFreeAnimal(key, myTeam) {
   return key === 'tiger' || key === defaultAnimal(myTeam);
 }
 
-export function isAnimalUnlocked(closet, key, myTeam) {
+function isAnimalUnlocked(closet, key, myTeam) {
   return isFreeAnimal(key, myTeam) || (closet?.owned || []).includes(animalItemId(key));
 }
 
@@ -130,7 +131,7 @@ export function countedLogs(logs, today) {
 // extra: { goods, bingoLines, adPoints } - counts kept outside the diary.
 export function earnings(logs, today, unlockedAchievements = 0, extra = {}) {
   const counted = countedLogs(logs, today);
-  const stadiums = new Set(counted.map((l) => (l.stadium || '').trim()).filter(Boolean));
+  const stadiums = new Set(counted.map((l) => stadiumName(l.stadium)).filter(Boolean));
   const details = counted.filter(hasDetail).length;
   const rows = [
     { key: 'diary', label: '직관일지 등록', count: counted.length, amount: counted.length * POINTS.diary },
@@ -164,11 +165,12 @@ export function levelFor(xp) {
 export function moodFor(logs, myTeam, today, outcomeOf) {
   const counted = countedLogs(logs, today);
   if (!counted.length) return { mood: 'idle', rain: false, last: null };
-  const outcomes = counted.map((l) => outcomeOf(l, myTeam));
+  // Another club's game leaves the mood of the fan's own last game.
+  const outcomes = counted.map((l) => outcomeOf(l, myTeam)).filter((o) => o !== '관전');
   const last = outcomes[outcomes.length - 1];
   const tail = outcomes.slice(-3);
   const rain = tail.length === 3 && tail.every((o) => o === '패');
-  const mood = last === '승' ? 'win' : last === '패' ? 'lose' : 'draw';
+  const mood = last === '승' ? 'win' : last === '패' ? 'lose' : last === '무' ? 'draw' : 'idle';
   return { mood, rain, last: counted[counted.length - 1] };
 }
 
@@ -213,7 +215,7 @@ export const SLOTS = [
 // marking is always one of them. Older copies had a one-off 'marking' unlock
 // instead; the marking they wear is kept as paid.
 export const MARKING = { id: 'marking', name: '최애 마킹', price: 300 };
-export const EMPTY_MARKING = { name: '', number: '' };
+const EMPTY_MARKING = { name: '', number: '' };
 export const MAX_SAVED_MARKINGS = 50;
 
 export function cleanMarking(m) {
@@ -225,7 +227,7 @@ export function cleanMarking(m) {
 const sameMarking = (a, b) => a.name === b.name && a.number === b.number;
 const isBlank = (m) => !m.name && m.number === '';
 
-export function cleanSavedMarkings(list, worn = null) {
+function cleanSavedMarkings(list, worn = null) {
   const out = [];
   [...(Array.isArray(list) ? list : []), ...(worn ? [worn] : [])].forEach((m) => {
     const c = cleanMarking(m);
@@ -236,7 +238,7 @@ export function cleanSavedMarkings(list, worn = null) {
 
 // points: running total; watched: ads watched in all; day and count: today's
 // count for the daily limit. Rows saved before `watched` existed paid 50 each.
-export const EMPTY_AD = { points: 0, watched: 0, day: '', count: 0 };
+const EMPTY_AD = { points: 0, watched: 0, day: '', count: 0 };
 export function cleanAd(ad) {
   const points = Number.isFinite(ad?.points) && ad.points > 0 ? Math.floor(ad.points) : 0;
   const watched = Number.isFinite(ad?.watched) && ad.watched > 0 ? Math.floor(ad.watched) : Math.round(points / 50);
@@ -251,7 +253,7 @@ export function cleanAd(ad) {
 // are the sum. Points spent before this ledger existed sit under BEFORE_KEY.
 export const BEFORE_KEY = '_before';
 const MAX_PRICE = 100000;
-export function cleanPurchases(p) {
+function cleanPurchases(p) {
   const out = {};
   if (!p || typeof p !== 'object' || Array.isArray(p)) return out;
   Object.entries(p).forEach(([key, price]) => {
@@ -259,8 +261,8 @@ export function cleanPurchases(p) {
   });
   return out;
 }
-export const sumPurchases = (p) => Object.values(p || {}).reduce((acc, v) => acc + v, 0);
-export function mergePurchases(a, b) {
+const sumPurchases = (p) => Object.values(p || {}).reduce((acc, v) => acc + v, 0);
+function mergePurchases(a, b) {
   const out = { ...cleanPurchases(a) };
   Object.entries(cleanPurchases(b)).forEach(([key, price]) => { out[key] = Math.max(out[key] || 0, price); });
   return out;
@@ -273,7 +275,7 @@ function addPurchase(closet, key, price) {
   return { purchases, spent: Math.max((closet.spent || 0) + price, sumPurchases(purchases)) };
 }
 
-export const EMPTY_CLOSET = { animal: null, owned: ['jersey_home'], equipped: { jersey: 'jersey_home', scarf: null, hat: null, cheer: null, bg: null }, marking: EMPTY_MARKING, savedMarkings: [], ad: EMPTY_AD, purchases: {}, spent: 0, updatedAt: 0 };
+const EMPTY_CLOSET = { animal: null, owned: ['jersey_home'], equipped: { jersey: 'jersey_home', scarf: null, hat: null, cheer: null, bg: null }, marking: EMPTY_MARKING, savedMarkings: [], ad: EMPTY_AD, purchases: {}, spent: 0, updatedAt: 0 };
 
 export function normalizeCloset(saved) {
   if (!saved || typeof saved !== 'object') return { ...EMPTY_CLOSET, equipped: { ...EMPTY_CLOSET.equipped }, marking: { ...EMPTY_MARKING }, savedMarkings: [], ad: { ...EMPTY_AD }, purchases: {} };

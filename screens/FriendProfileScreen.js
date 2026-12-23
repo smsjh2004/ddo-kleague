@@ -1,17 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import { Text, View, Image, TouchableOpacity, ScrollView, ActivityIndicator, StyleSheet } from 'react-native';
+import { Animated, Text, View, Image, TouchableOpacity, ScrollView, ActivityIndicator, StyleSheet } from 'react-native';
 import { Colors } from '../constants/Colors';
 import { OutcomeColors } from '../constants/theme';
 import useBack from '../hooks/useBack';
 import { sectionLabelBase } from '../constants/sharedStyles';
 import { listFriendDiaryLogs } from '../utils/api';
-import { getAchievementTitle, getAchievements, calculateOutcome } from '../utils/achievements';
+import { getAchievementTitle, getAchievements, calculateOutcome, recordOf } from '../utils/achievements';
 import TeamBadge from '../components/TeamBadge';
 import FriendLogDetailScreen from './FriendLogDetailScreen';
-import SafetySheet from '../components/SafetySheet';
-import { Ionicons } from '@expo/vector-icons';
-import ScreenHeader, { headerAction } from '../components/ui/ScreenHeader';
-
+import SafetyMenu from '../components/SafetyMenu';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import DetailLayer from '../components/ui/DetailLayer';
+import usePhotoTransition from '../hooks/usePhotoTransition';
+import ScreenHeader from '../components/ui/ScreenHeader';
 
 // diary_logs comes back snake_case from Supabase - achievements.js expects
 // the same camelCase shape the local logs array uses everywhere else.
@@ -34,13 +35,14 @@ function toCamelLog(row) {
   };
 }
 
+// The feed card rounds its photo's top corners.
+const PHOTO_CORNERS = { borderTopLeftRadius: 13, borderTopRightRadius: 13 };
+
 export default function FriendProfileScreen({ theme = 'light', friend, onBack, onBlocked, myLogs = [], myTeam }) {
   const activeColors = Colors[theme];
-  const isDark = theme === 'dark';
 
   const [logs, setLogs] = useState(null); // null while loading
   const [viewingLog, setViewingLog] = useState(null);
-  const [safetyOpen, setSafetyOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -57,56 +59,33 @@ export default function FriendProfileScreen({ theme = 'light', friend, onBack, o
   const achievements = getAchievements(safeLogs, friend.my_team);
   const unlockedCount = achievements.filter((a) => a.unlocked).length;
   const totalMatches = safeLogs.length;
-  const wins = safeLogs.filter((log) => calculateOutcome(log, friend.my_team) === '승').length;
-  const winRate = totalMatches > 0 ? Math.round((wins / totalMatches) * 100) : 0;
+  const record = recordOf(safeLogs, friend.my_team);
 
   // "함께한 직관" - computed from MY OWN logs tagged with this friend as one
   // of possibly several companions (companionFriendIds), not the friend's logs above.
   const togetherLogs = (myLogs || []).filter((log) => Array.isArray(log.companionFriendIds) && log.companionFriendIds.includes(friend.id));
   const togetherTotal = togetherLogs.length;
-  const togetherWins = togetherLogs.filter((log) => calculateOutcome(log, myTeam) === '승').length;
-  const togetherDraws = togetherLogs.filter((log) => calculateOutcome(log, myTeam) === '무').length;
-  const togetherLosses = togetherTotal - togetherWins - togetherDraws;
+  const together = recordOf(togetherLogs, myTeam);
 
-  useBack(!!viewingLog, () => setViewingLog(null));
-
-  if (viewingLog) {
-    return (
-      <FriendLogDetailScreen
-        theme={theme}
-        log={viewingLog}
-        author={friend}
-        onBack={() => setViewingLog(null)}
-        onBlocked={onBlocked}
-      />
-    );
-  }
+  const transition = usePhotoTransition({ onClosed: () => setViewingLog(null) });
+  const flightOf = (log) => ({ id: log.id, uri: log.photo, radii: PHOTO_CORNERS });
+  const closeLog = () => transition.close(viewingLog?.photo ? flightOf(viewingLog) : null);
+  useBack(!!viewingLog, closeLog);
 
   return (
     <View style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
       <ScreenHeader
         theme={theme}
-        title="{friend.nickname}님의 프로필"
+        title="프로필"
         onBack={onBack}
-        right={(
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="신고 또는 차단" onPress={() => setSafetyOpen(true)} style={headerAction} activeOpacity={0.7}>
-            <Ionicons name="ellipsis-vertical" size={20} color={activeColors.textBody} />
-          </TouchableOpacity>
-        )}
-      />
-      <SafetySheet
-        visible={safetyOpen}
-        theme={theme}
-        target={friend}
-        onClose={() => setSafetyOpen(false)}
-        onBlocked={onBlocked}
+        right={<SafetyMenu theme={theme} target={friend} onBlocked={onBlocked} />}
       />
 
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <View style={[styles.headerCard, { backgroundColor: activeColors.brandNavy }]}>
           <View style={styles.avatarWrap}>
             {friend.avatar_url ? (
-              <Image source={{ uri: friend.avatar_url }} style={styles.avatarImg} />
+              <Image resizeMethod="resize" source={{ uri: friend.avatar_url }} style={styles.avatarImg} />
             ) : (
               <View style={[styles.avatarImg, styles.avatarPlaceholder]}>
                 <Ionicons name="person" size={30} color="rgba(255,255,255,0.5)" />
@@ -115,7 +94,7 @@ export default function FriendProfileScreen({ theme = 'light', friend, onBack, o
           </View>
           <Text style={styles.nicknameText} numberOfLines={1}>{friend.nickname}</Text>
           <Text style={styles.teamText} numberOfLines={1}>
-            {friend.my_team ? `${friend.my_team} 팬` : '응원 구단 미등록'}
+            {friend.my_team ? `${friend.my_team} 팬` : ''}
           </Text>
           <View style={styles.titlePill}>
             <Text style={styles.titlePillText} numberOfLines={1}>{title.emoji} {title.text}</Text>
@@ -128,35 +107,35 @@ export default function FriendProfileScreen({ theme = 'light', friend, onBack, o
           <>
             <View style={styles.statsRow}>
               <View style={[styles.statCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
-                <Text style={[styles.statValue, { color: activeColors.brandRed }]}>{winRate}%</Text>
-                <Text style={[styles.statLabel, { color: activeColors.textMuted }]}>전체 직관 승률</Text>
-                <Text style={[styles.statSub, { color: activeColors.textMuted }]}>{totalMatches}전 {wins}승</Text>
+                <Text style={[styles.statValue, { color: activeColors.brandRed }]}>{Math.round(record.winRate)}%</Text>
+                <Text style={[styles.statLabel, { color: activeColors.textMuted }]}>승률</Text>
+                <Text style={[styles.statSub, { color: activeColors.textMuted }]}>{record.played}전 {record.wins}승</Text>
               </View>
               <View style={[styles.statCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
                 <Text style={[styles.statValue, { color: activeColors.brandRed }]}>{unlockedCount} / {achievements.length}</Text>
-                <Text style={[styles.statLabel, { color: activeColors.textMuted }]}>달성 업적</Text>
+                <Text style={[styles.statLabel, { color: activeColors.textMuted }]}>업적</Text>
               </View>
             </View>
 
             {togetherTotal > 0 && (
               <View style={[styles.togetherCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
                 <Text style={[styles.togetherLabel, { color: activeColors.textMuted }]}>
-                  {friend.nickname}님과 함께한 직관 {togetherTotal}회
+                  함께한 직관 {togetherTotal}회
                 </Text>
                 <Text style={[styles.togetherRecord, { color: activeColors.textBody }]}>
-                  {togetherWins}승 {togetherDraws}무 {togetherLosses}패
+                  {together.wins}승 {together.draws}무 {together.losses}패{together.watched ? ` · 관전 ${together.watched}` : ''}
                 </Text>
               </View>
             )}
 
             <Text style={[styles.sectionLabel, { color: activeColors.textMuted }]}>
-              직관 피드 ({totalMatches})
+              직관 일지 {totalMatches}
             </Text>
             {safeLogs.length === 0 ? (
               <View style={[styles.emptyBox, { borderColor: activeColors.borderColor }]}>
                 <Ionicons name="football-outline" size={26} color={activeColors.textMuted} />
                 <Text style={[styles.emptyText, { color: activeColors.textMuted }]}>
-                  아직 기록된 직관일지가 없어요.
+                  아직 일지가 없어요
                 </Text>
               </View>
             ) : (
@@ -166,11 +145,11 @@ export default function FriendProfileScreen({ theme = 'light', friend, onBack, o
                   <TouchableOpacity
                     key={log.id}
                     style={[styles.feedCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}
-                    onPress={() => setViewingLog(log)}
+                    onPress={() => transition.open(flightOf(log), () => setViewingLog(log))}
                     activeOpacity={0.85}
                   >
                     {log.photo && (
-                      <Image source={{ uri: log.photo }} style={styles.feedImage} />
+                      <Animated.Image resizeMethod="resize" {...transition.thumbProps(log.id)} source={{ uri: log.photo }} style={[styles.feedImage, { opacity: transition.thumbOpacity(log.id) }]} />
                     )}
                     <View style={styles.feedBody}>
                       <View style={styles.feedTopRow}>
@@ -201,6 +180,19 @@ export default function FriendProfileScreen({ theme = 'light', friend, onBack, o
           </>
         )}
       </ScrollView>
+
+      {viewingLog && (
+        <DetailLayer transition={transition}>
+          <FriendLogDetailScreen
+            theme={theme}
+            log={viewingLog}
+            author={friend}
+            transition={transition}
+            onBack={closeLog}
+            onBlocked={onBlocked}
+          />
+        </DetailLayer>
+      )}
     </View>
   );
 }

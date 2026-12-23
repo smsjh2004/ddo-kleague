@@ -8,14 +8,14 @@ const dot = (x, y, r = 5) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${K}"/>
 const limb = (d, col, w = 13) =>
   `<path d="${d}" fill="none" stroke="${K}" stroke-width="${w + 10}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`;
 
-export function luminance(hex) {
+function luminance(hex) {
   const n = parseInt(String(hex).replace('#', '').slice(0, 6), 16);
   if (Number.isNaN(n)) return 0.5;
   return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
 }
 
 // Fills a band of the jersey pattern; the caller clips it to the body shape.
-export function patternFill({ colors, pattern }, x0, y0, w, h, unit = 12) {
+function patternFill({ colors, pattern }, x0, y0, w, h, unit = 12) {
   const [a, b = a, c] = colors;
   let s = `<rect x="${x0 - 20}" y="${y0}" width="${w + 40}" height="${h + 20}" fill="${a}"/>`;
   if (pattern === 'stripes') for (let x = x0 + unit; x < x0 + w + 20; x += unit * 2) s += `<rect x="${x}" y="${y0}" width="${unit}" height="${h + 20}" fill="${b}"/>`;

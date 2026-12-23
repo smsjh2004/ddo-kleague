@@ -1,8 +1,9 @@
 import { supabase } from './supabaseClient';
-export { supabase } from './supabaseClient';
 import { USE_DUMMY_DATA } from '../constants/devFlags';
-import { storeAll, isRef } from './photoRefs';
+import { storeAll, isRef, photosOf } from './photoRefs';
 import { uploadPhoto, removeFolder, signPhotos } from './photos';
+
+export { supabase };
 
 async function safeCall(label, fn) {
   // Dummy mode (dev only) keeps sample data off the real account.
@@ -119,7 +120,7 @@ async function replaceLinks(column, id, rows) {
 }
 
 async function writeLog(userId, log) {
-  const photos = log.photos && log.photos.length > 0 ? log.photos : (log.photo ? [log.photo] : []);
+  const photos = photosOf(log);
   const { stored, error } = await storeAll(photos, (uri) => uploadPhoto(`${userId}/logs/${log.id}`, uri));
   await must(supabase.from('diary_logs').upsert(logRow(userId, { ...log, photos: stored, photo: stored[0] || null })));
   if (error) throw error;

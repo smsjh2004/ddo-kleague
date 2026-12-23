@@ -1,14 +1,13 @@
 import React from 'react';
-import { Text, View, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
+import { Text, View, ScrollView, StyleSheet } from 'react-native';
 import { Colors } from '../constants/Colors';
 import { sectionLabelBase } from '../constants/sharedStyles';
 import { getAchievements } from '../utils/achievements';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import ScreenHeader from '../components/ui/ScreenHeader';
 
 export default function AchievementsScreen({ theme = 'light', logs = [], myTeam, goods = [], goodsLogLinks = [], onBack }) {
   const activeColors = Colors[theme];
-  const isDark = theme === 'dark';
 
   const achievements = getAchievements(logs, myTeam, goods, goodsLogLinks);
   const unlockedCount = achievements.filter((a) => a.unlocked).length;
@@ -40,7 +39,6 @@ export default function AchievementsScreen({ theme = 'light', logs = [], myTeam,
 
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <View style={[styles.summaryCard, { backgroundColor: activeColors.brandNavy }]}>
-          <Text style={styles.summaryLabel}>달성한 업적</Text>
           <Text style={styles.summaryValue}>{unlockedCount} / {achievements.length}</Text>
           <View style={styles.progressTrack}>
             <View style={[styles.progressFill, { width: `${progressPct}%` }]} />
@@ -49,7 +47,7 @@ export default function AchievementsScreen({ theme = 'light', logs = [], myTeam,
 
         {unlocked.length > 0 && (
           <>
-            <Text style={[styles.sectionLabel, { color: activeColors.textMuted }]}>달성 완료</Text>
+            <Text style={[styles.sectionLabel, { color: activeColors.textMuted }]}>달성</Text>
             {unlocked.map(renderRow)}
           </>
         )}
@@ -76,12 +74,6 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 18,
     marginBottom: 20,
-  },
-  summaryLabel: {
-    color: 'rgba(255,255,255,0.7)',
-    fontSize: 11,
-    fontWeight: '700',
-    marginBottom: 6,
   },
   summaryValue: {
     color: '#ffffff',

@@ -7,7 +7,6 @@ import {
   ScrollView,
   TextInput,
   Modal,
-  Dimensions,
   Animated,
   PanResponder,
 } from 'react-native';
@@ -15,14 +14,15 @@ import Svg, { Polyline, Circle } from 'react-native-svg';
 import BottomInset from '../components/BottomInset';
 import KeyboardSpace from '../components/KeyboardSpace';
 import { Colors } from '../constants/Colors';
+import { SEASONS, seasonOf, seasonsIn } from '../constants/TeamData';
 import { webContentWidth } from '../constants/sharedStyles';
 import { getTodayString } from '../utils/date';
-import { formatWon, formatWonShort } from '../utils/format';
+import { formatWon } from '../utils/format';
+import RollingNumber from '../components/ui/RollingNumber';
 import useSwipeDismissModal from '../hooks/useSwipeDismissModal';
 import { showAlert } from '../utils/appAlert';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
-const { width } = Dimensions.get('window');
 
 const getCategories = (isDark) => ({
   ticket: { label: '티켓', color: '#FFA07A' },
@@ -43,7 +43,8 @@ export default function WalletScreen({
   const [activeSubTab, setActiveSubTab] = useState('summary'); // summary, history
   const [currentMonth, setCurrentMonth] = useState(new Date().getMonth() + 1); // 1-12
   const [currentYear, setCurrentYear] = useState(new Date().getFullYear());
-  const minYear = new Date().getFullYear(); // don't let 이전달 browse before the current year
+  // Browse back to the first supported season, or further if there is older spending.
+  const minYear = Math.min(...SEASONS, ...seasonsIn(expenses));
   
   // Register / Edit Overlay States
   const [formVisible, setFormVisible] = useState(false);
@@ -103,14 +104,11 @@ export default function WalletScreen({
     }
   });
 
-  const maxCatSum = Math.max(...Object.values(catSums), 1);
-
-  // Monthly spend chart - buckets by month number the same way (not per-year)
-  // as AnalysisScreen's "월별 직관 횟수" card, reusing its vertical bar look.
-  const currentMonthNum = parseInt(getTodayString().split('-')[1]);
+  // Monthly spend chart for the year on screen; only this year has a "this month".
+  const currentMonthNum = currentYear === new Date().getFullYear() ? new Date().getMonth() + 1 : null;
   const monthlyExpenseData = Array.from({ length: 12 }, (_, i) => ({ month: i + 1, amount: 0 }));
   expenses.forEach((item) => {
-    if (item.date) {
+    if (seasonOf(item.date) === currentYear) {
       const m = parseInt(item.date.split('-')[1]);
       if (m >= 1 && m <= 12) {
         monthlyExpenseData[m - 1].amount += parseInt(item.amount || 0);
@@ -300,7 +298,7 @@ export default function WalletScreen({
           onPress={() => setActiveSubTab('summary')}
         >
           <Text style={[styles.subTabText, { color: activeSubTab === 'summary' ? activeColors.brandNavy : activeColors.textMuted }]}>
-            지출요약
+            요약
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
@@ -308,7 +306,7 @@ export default function WalletScreen({
           onPress={() => setActiveSubTab('history')}
         >
           <Text style={[styles.subTabText, { color: activeSubTab === 'history' ? activeColors.brandNavy : activeColors.textMuted }]}>
-            지출내역
+            내역
           </Text>
         </TouchableOpacity>
       </View>
@@ -335,7 +333,7 @@ export default function WalletScreen({
                 running total instead of a lone 0원 and a row of empty categories. */}
             <View style={[styles.balanceCard, { backgroundColor: theme === 'dark' ? '#222833' : activeColors.brandNavy }]}>
               <Text style={styles.balanceLabel}>{monthEmpty ? '지금까지 직관에 쓴 돈' : `${monthName} 직관에 쓴 돈`}</Text>
-              <Text style={styles.balanceAmountText}>{formatWon(monthEmpty ? totalSpent : monthlySpentTotal)}</Text>
+              <RollingNumber style={styles.balanceAmountText}>{formatWon(monthEmpty ? totalSpent : monthlySpentTotal)}</RollingNumber>
               {!monthEmpty && (<>
               <View style={styles.splitBar} accessibilityLabel="카테고리별 지출 비율">
                 {monthlySpentTotal > 0
@@ -348,7 +346,7 @@ export default function WalletScreen({
                 {Object.keys(CATEGORIES).filter((key) => key !== 'etc' || monthCatSums.etc > 0).map((key) => (
                   <View key={key} style={styles.legendItem}>
                     <View style={[styles.splitDot, { backgroundColor: CATEGORIES[key].color }]} />
-                    <Text style={styles.legendText} numberOfLines={1}>{CATEGORIES[key].label} {formatWon(monthCatSums[key])}</Text>
+                    <RollingNumber style={styles.legendText}>{CATEGORIES[key].label} {formatWon(monthCatSums[key])}</RollingNumber>
                   </View>
                 ))}
               </View>
@@ -356,12 +354,12 @@ export default function WalletScreen({
               <View style={styles.balanceSubRow}>
                 <View style={styles.balanceSubItem}>
                   <Text style={styles.balanceSubLabel}>{monthEmpty ? monthName : '누적 지출'}</Text>
-                  <Text style={styles.balanceSubVal}>{formatWon(monthEmpty ? monthlySpentTotal : totalSpent)}</Text>
+                  <RollingNumber style={styles.balanceSubVal}>{formatWon(monthEmpty ? monthlySpentTotal : totalSpent)}</RollingNumber>
                 </View>
                 <View style={styles.balanceSubDivider} />
                 <View style={styles.balanceSubItem}>
                   <Text style={styles.balanceSubLabel}>경기당 평균</Text>
-                  <Text style={styles.balanceSubVal}>{formatWon(avgSpentPerMatch)}</Text>
+                  <RollingNumber style={styles.balanceSubVal}>{formatWon(avgSpentPerMatch)}</RollingNumber>
                 </View>
               </View>
             </View>
@@ -374,7 +372,7 @@ export default function WalletScreen({
             </View>
 
             {matchGroups.length === 0 ? (
-              <Text style={[styles.groupEmpty, { color: activeColors.textMuted }]}>{isThisMonth ? '이번 달' : `${currentMonth}월`} 지출 기록이 없어요.</Text>
+              <Text style={[styles.groupEmpty, { color: activeColors.textMuted }]}>{isThisMonth ? '이번 달' : `${currentMonth}월`} 지출이 없어요</Text>
             ) : (
               matchGroups.slice(0, 5).map((g, idx) => {
                 const tint = GROUP_TINTS[idx % GROUP_TINTS.length];
@@ -394,7 +392,7 @@ export default function WalletScreen({
                         {[...g.categories].map((c) => (CATEGORIES[c] || {}).label || c).join(' · ')}
                       </Text>
                     </View>
-                    <Text style={[styles.groupAmount, { color: activeColors.textBody }]}>{formatWon(g.total)}</Text>
+                    <RollingNumber style={[styles.groupAmount, { color: activeColors.textBody }]}>{formatWon(g.total)}</RollingNumber>
                   </TouchableOpacity>
                 );
               })
@@ -411,7 +409,7 @@ export default function WalletScreen({
 
             {/* Monthly spend chart */}
             <View style={[styles.card, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
-              <Text style={[styles.cardTitle, { color: activeColors.brandNavy }]}>월별 지출</Text>
+              <Text style={[styles.cardTitle, { color: activeColors.brandNavy }]}>{currentYear}년 월별 지출</Text>
               {(() => {
                 const getYTicks = () => {
                   const ticks = [];
@@ -488,7 +486,6 @@ export default function WalletScreen({
                           {monthlyExpenseData.map((d) => {
                             const pointHeight = maxMonthlyExpense > 0 ? (d.amount / maxMonthlyExpense) * (120 - CHART_TOP_PAD) : 0;
                             const hasAmount = d.amount > 0;
-                            const isCurrentMonth = d.month === currentMonthNum;
                             return (
                               <TouchableOpacity
                                 key={d.month}
@@ -557,16 +554,16 @@ export default function WalletScreen({
             <View style={[styles.historyTotal, { backgroundColor: theme === 'dark' ? '#222833' : activeColors.brandNavy }]}>
               <View>
                 <Text style={styles.balanceLabel}>{isThisMonth ? '이번 달' : `${currentMonth}월`} 지출</Text>
-                <Text style={styles.historyTotalAmount}>{formatWon(monthlySpentTotal)}</Text>
+                <RollingNumber style={styles.historyTotalAmount}>{formatWon(monthlySpentTotal)}</RollingNumber>
               </View>
               <View style={styles.historyCount}>
-                <Text style={styles.historyCountText}>{visibleExpenses.length}건</Text>
+                <RollingNumber style={styles.historyCountText}>{visibleExpenses.length}건</RollingNumber>
               </View>
             </View>
 
             {/* Thin Expense List */}
             {visibleExpenses.length === 0 ? (
-              <Text style={[styles.groupEmpty, { color: activeColors.textMuted }]}>{isThisMonth ? '이번 달' : `${currentMonth}월`} 지출 기록이 없어요.</Text>
+              <Text style={[styles.groupEmpty, { color: activeColors.textMuted }]}>{isThisMonth ? '이번 달' : `${currentMonth}월`} 지출이 없어요</Text>
             ) : (
               visibleExpenses.map((item) => {
                 return (
@@ -624,9 +621,7 @@ export default function WalletScreen({
                             {item.date ? item.date.substring(5).replace('-', '.') : ''} · {CATEGORIES[item.category].label}{item.memo ? ` · ${item.memo}` : ''}
                           </Text>
                         </View>
-                        <Text style={[styles.groupAmount, { color: activeColors.textBody }]}>
-                          {formatWon(item.amount)}
-                        </Text>
+                        <RollingNumber style={[styles.groupAmount, { color: activeColors.textBody }]}>{formatWon(item.amount)}</RollingNumber>
                       </TouchableOpacity>
                     </Animated.View>
                   </View>
@@ -660,16 +655,16 @@ export default function WalletScreen({
               <View style={[styles.modalHeaderDrag, { marginBottom: 0 }]} />
             </View>
             <Text style={[styles.modalTitle, { color: activeColors.brandNavy }]}>
-              {editingExpense ? '지출 내역 수정' : '직관 지출 등록'}
+              {editingExpense ? '지출 수정' : '지출 추가'}
             </Text>
 
             {/* Match Selection Dropdown Mock */}
             <View style={styles.formSection}>
-              <Text style={[styles.formLabel, { color: activeColors.textBody }]}>관련 경기 (선택사항)</Text>
+              <Text style={[styles.formLabel, { color: activeColors.textBody }]}>경기</Text>
               {logs.length === 0 ? (
                 <View style={styles.noMatchesAlert}>
                   <Text style={{ color: activeColors.textMuted, fontSize: 11, fontWeight: '700' }}>
-                    등록된 직관일지가 없어요. 경기 연결 없이 지출만 등록할 수 있어요.
+                    아직 일지가 없어요
                   </Text>
                 </View>
               ) : (
@@ -682,7 +677,7 @@ export default function WalletScreen({
                       {formMatchId ? (() => {
                         const m = logs.find((l) => l.matchId === formMatchId || l.id === formMatchId);
                         return m ? `${m.date} ${m.homeTeam} vs ${m.awayTeam}` : '선택 안 함';
-                      })() : '선택 안 함 (경기 연결 없이 등록)'}
+                      })() : '선택 안 함'}
                     </Text>
                     <Ionicons name={matchDropdownVisible ? 'chevron-up' : 'chevron-down'} size={15} color={activeColors.textBody} />
                   </TouchableOpacity>
@@ -725,7 +720,7 @@ export default function WalletScreen({
 
             {/* Category Option Selector */}
             <View style={styles.formSection}>
-              <Text style={[styles.formLabel, { color: activeColors.textBody }]}>지출 항목 *</Text>
+              <Text style={[styles.formLabel, { color: activeColors.textBody }]}>항목</Text>
               <View style={styles.chipsRow}>
                 {Object.keys(CATEGORIES).map((key) => {
                   const cat = CATEGORIES[key];
@@ -755,10 +750,10 @@ export default function WalletScreen({
 
             {/* Amount input */}
             <View style={styles.formSection}>
-              <Text style={[styles.formLabel, { color: activeColors.textBody }]}>지출 금액 *</Text>
+              <Text style={[styles.formLabel, { color: activeColors.textBody }]}>금액</Text>
               <TextInput
                 style={[styles.formInput, { backgroundColor: activeColors.bgInput, color: activeColors.textBody, borderColor: activeColors.borderColor }]}
-                placeholder="금액을 입력하세요 (원)"
+                placeholder="0원"
                 placeholderTextColor={activeColors.textMuted}
                 keyboardType="numeric"
                 value={formAmount}
@@ -768,11 +763,10 @@ export default function WalletScreen({
 
             {/* Memo input */}
             <View style={styles.formSection}>
-              <Text style={[styles.formLabel, { color: activeColors.textBody }]}>메모 (선택)</Text>
+              <Text style={[styles.formLabel, { color: activeColors.textBody }]}>메모</Text>
               <TextInput
                 style={[styles.formInput, { backgroundColor: activeColors.bgInput, color: activeColors.textBody, borderColor: activeColors.borderColor }]}
-                placeholder="지출 관련 메모를 적어주세요"
-                placeholderTextColor={activeColors.textMuted}
+                accessibilityLabel="메모"
                 value={formMemo}
                 onChangeText={setFormMemo}
               />
@@ -792,7 +786,7 @@ export default function WalletScreen({
                     style={[styles.saveBtn, { backgroundColor: activeColors.brandNavy }]}
                     onPress={handleFormSave}
                   >
-                    <Text style={styles.actionBtnText}>수정 완료</Text>
+                    <Text style={styles.actionBtnText}>저장</Text>
                   </TouchableOpacity>
                 </>
               ) : (
@@ -806,9 +800,8 @@ export default function WalletScreen({
                   <TouchableOpacity
                     style={[styles.saveBtn, { backgroundColor: activeColors.brandNavy }]}
                     onPress={handleFormSave}
-                    disabled={logs.length === 0}
                   >
-                    <Text style={styles.actionBtnText}>지출 등록</Text>
+                    <Text style={styles.actionBtnText}>저장</Text>
                   </TouchableOpacity>
                 </>
               )}
@@ -974,75 +967,6 @@ const styles = StyleSheet.create({
     fontSize: 9.5,
     fontWeight: '800',
   },
-  categoryRow: {
-    marginBottom: 12,
-  },
-  categoryLabelRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 4,
-  },
-  categoryLabelText: {
-    fontSize: 11.5,
-    fontWeight: '700',
-  },
-  categoryValText: {
-    fontSize: 12,
-    fontWeight: '900',
-  },
-  barTrack: {
-    height: 10,
-    borderRadius: 999,
-    width: '100%',
-    overflow: 'hidden',
-  },
-  barFill: {
-    height: '100%',
-    borderRadius: 999,
-  },
-  carouselContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: 12,
-    borderWidth: 1.5,
-    borderRadius: 10,
-    marginBottom: 12,
-  },
-  carouselBtn: {
-    padding: 6,
-  },
-  carouselBtnText: {
-    fontSize: 11,
-    fontWeight: '900',
-  },
-  carouselMonthText: {
-    fontSize: 13.5,
-    fontWeight: '900',
-  },
-  monthlyTotalCard: {
-    borderWidth: 1,
-    borderRadius: 18,
-    padding: 14,
-    alignItems: 'center',
-    marginBottom: 16,
-    shadowOpacity: 0,
-    elevation: 0,
-  },
-  monthlyTotalLabel: {
-    fontSize: 10,
-    fontWeight: '600',
-    marginBottom: 4,
-  },
-  monthlyTotalAmount: {
-    fontSize: 20,
-    fontWeight: '900',
-  },
-  emptyText: {
-    fontSize: 12,
-    fontWeight: '600',
-    textAlign: 'center',
-  },
   thinCard: {
     borderWidth: 1,
     borderRadius: 18,
@@ -1061,19 +985,6 @@ const styles = StyleSheet.create({
   thinLeft: {
     flex: 1,
     gap: 2,
-  },
-  thinDateText: {
-    fontSize: 9.5,
-    fontWeight: '600',
-    marginBottom: 3,
-  },
-  thinDescText: {
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  thinAmountText: {
-    fontSize: 13,
-    fontWeight: '900',
   },
   swipeRowContainer: {
     position: 'relative',
@@ -1164,20 +1075,11 @@ const styles = StyleSheet.create({
   dropdownBtn: {
     height: 44,
     borderRadius: 14,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: 12,
     minHeight: 48,
-  },
-  dropdownMenu: {
-    position: 'absolute',
-    top: 48,
-    left: 0,
-    right: 0,
-    borderWidth: 1.5,
-    borderRadius: 8,
-    zIndex: 999,
-    padding: 6,
   },
   dropdownItem: {
     paddingVertical: 10,
@@ -1240,10 +1142,7 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
   splitBar: { flexDirection: 'row', height: 12, borderRadius: 6, overflow: 'hidden', gap: 3, marginTop: 14 },
-  splitLegend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 6, marginTop: 12 },
-  splitLegendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   splitDot: { width: 8, height: 8, borderRadius: 4 },
-  splitLegendText: { color: '#E4E7EC', fontSize: 12, fontWeight: '700' },
   walletHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
   walletTitle: { fontSize: 18, fontWeight: '900' },
   monthPill: { flexDirection: 'row', alignItems: 'center', height: 36, borderRadius: 999, borderWidth: 1, paddingHorizontal: 4 },

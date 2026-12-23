@@ -8,9 +8,9 @@
 
 <p>
   <img src="store/graphics/screenshots/01-diary-ticket.png" width="24%" alt="티켓 모양의 직관 일지 목록">
-  <img src="store/graphics/screenshots/03-sticker.png" width="24%" alt="스티커로 꾸민 다꾸 카드">
-  <img src="store/graphics/screenshots/04-closet.png" width="24%" alt="캐릭터 옷장">
-  <img src="store/graphics/screenshots/05-ana.png" width="24%" alt="직관 승률 분석">
+  <img src="store/graphics/screenshots/02-detail.png" width="24%" alt="사진으로 남기는 직관 일지">
+  <img src="store/graphics/screenshots/03-closet.png" width="24%" alt="캐릭터 옷장">
+  <img src="store/graphics/screenshots/04-ana.png" width="24%" alt="직관 승률 분석">
 </p>
 
 현재 Google Play에서 비공개 테스트 중이며, 2027년 2월 출시를 목표로 하고 있습니다.
@@ -33,7 +33,6 @@
 ### 꾸미기와 공유
 
 - **내 캐릭터:** 일지를 쓰고 업적을 달성해 모은 포인트로 동물 캐릭터 9종과 유니폼, 머플러, 응원 도구를 모읍니다. 최애 선수의 이름과 등번호도 새길 수 있습니다.
-- **다꾸 카드:** 직관 사진에 스티커를 붙여 카드로 저장하고 공유합니다.
 - **친구:** 친구코드나 링크로 친구를 추가하고 서로의 직관 피드를 봅니다.
 
 ## 알아 둘 점
