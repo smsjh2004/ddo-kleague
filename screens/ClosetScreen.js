@@ -177,7 +177,7 @@ function MarkingEditor({ closet, look, balance, cell, onChange, onDraft, colors,
 
 // 옷장: pick an animal (free), then buy or wear items with points. Kept
 // separate from 굿즈 보관함, which records real merchandise.
-export default function ClosetScreen({ theme = 'light', character, myTeam, onBack }) {
+export default function ClosetScreen({ theme = 'light', character, myTeam, isAdFree = false, onBack }) {
   const colors = Colors[theme];
   const isDark = theme === 'dark';
   const ink = isDark ? '#F2F4F7' : colors.brandNavy;
@@ -238,7 +238,7 @@ export default function ClosetScreen({ theme = 'light', character, myTeam, onBac
       return;
     }
     if (status === 'short') {
-      showAlert('포인트가 모자라요', `${a.name} 캐릭터는 ${ANIMAL_PRICE.toLocaleString()}P가 필요해요. 직관일지를 쓰거나 광고를 보면 포인트가 쌓여요.`);
+      showAlert('포인트가 모자라요', `${a.name} 캐릭터는 ${ANIMAL_PRICE.toLocaleString()}P가 필요해요. ${isAdFree ? '직관일지를 쓰면' : '직관일지를 쓰거나 광고를 보면'} 포인트가 쌓여요.`);
       return;
     }
     showAlert(`${a.name} · ${a.persona}`, `${ANIMAL_PRICE.toLocaleString()}P로 데려올까요? 한 번 데려오면 언제든 바꿔 쓸 수 있어요.`, [
@@ -281,17 +281,22 @@ export default function ClosetScreen({ theme = 'light', character, myTeam, onBac
           )}
         </View>
 
-        {(() => {
+        {!isAdFree && (() => {
           const left = adsLeft(closet, localToday());
           const watch = async () => {
             if (left <= 0 || adBusy) return;
             setAdBusy(true);
             try {
-              const earned = await showRewardedAd();
-              if (!earned) {
-                showAlert('포인트를 받지 못했어요', '광고를 끝까지 보지 않았거나 광고를 불러오지 못했어요. 잠시 후 다시 해 주세요.');
+              const result = await showRewardedAd();
+              if (result === 'failed') {
+                showAlert('광고를 불러오지 못했어요', '인터넷 연결을 확인하고 잠시 후 다시 시도해 주세요.');
                 return;
               }
+              if (result === 'closed') {
+                showAlert('포인트를 받지 못했어요', '광고를 끝까지 봐야 포인트를 받을 수 있어요.');
+                return;
+              }
+              if (result !== 'earned') return;
               const r = claimAd(character.closetRef?.current || closet, localToday());
               if (!r.ok) return;
               setCloset(r.closet);

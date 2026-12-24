@@ -91,7 +91,7 @@ export default function OnboardingScreen({ theme = 'light', onComplete, defaultA
       }
     } catch (e) {
       reportError(e, { where: 'avatar picker' });
-      showAlert('오류', '이미지를 불러오는 도중 오류가 발생했습니다.');
+      showAlert('이미지를 불러오지 못했어요', '잠시 후 다시 시도해 주세요.');
     }
   };
 
@@ -107,7 +107,7 @@ export default function OnboardingScreen({ theme = 'light', onComplete, defaultA
 
   const handleNextStep = () => {
     if (!tempSelectedTeam) {
-      showAlert('선택 오류', '응원하는 마이팀을 선택해 주세요.');
+      showAlert('알림', '응원하는 마이팀을 선택해 주세요.');
       return;
     }
     setOnboardStep(2);
@@ -115,7 +115,7 @@ export default function OnboardingScreen({ theme = 'light', onComplete, defaultA
 
   const handleSubmit = () => {
     if (!nickname.trim()) {
-      showAlert('입력 오류', '닉네임을 입력해 주세요!');
+      showAlert('알림', '닉네임을 입력해 주세요.');
       return;
     }
 
@@ -172,7 +172,7 @@ export default function OnboardingScreen({ theme = 'light', onComplete, defaultA
 
               {/* Segment Controls (K리그1, K리그2만 존재) */}
               <Segmented
-                options={[{ key: 'k1', label: 'K리그 1' }, { key: 'k2', label: 'K리그 2' }]}
+                options={[{ key: 'k1', label: 'K리그1' }, { key: 'k2', label: 'K리그2' }]}
                 value={activeDivision}
                 onChange={setActiveDivision}
                 colors={{ track: activeColors.bgTag, marker: activeColors.bgCard, on: activeColors.textBody, off: activeColors.textMuted }}

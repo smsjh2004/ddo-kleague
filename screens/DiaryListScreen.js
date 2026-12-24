@@ -14,7 +14,7 @@ import BottomInset from '../components/BottomInset';
 import { Colors } from '../constants/Colors';
 import { webContentWidth } from '../constants/sharedStyles';
 import TeamBadge from '../components/TeamBadge';
-import { seasonOf, seasonsIn, teamsOf } from '../constants/TeamData';
+import { regionName, seasonOf, seasonsIn, stadiumName, teamsOf } from '../constants/TeamData';
 import SeasonChips from '../components/ui/SeasonChips';
 import { calculateOutcome } from '../utils/achievements';
 import { storage } from '../utils/storage';
@@ -33,6 +33,14 @@ import { sampleLog } from '../utils/coachMarks';
 import { getTodayString } from '../utils/date';
 import SCHEDULE from '../constants/schedule.json';
 import KebabMenu from '../components/ui/KebabMenu';
+
+const OUTCOME_OPTIONS = [
+  { key: 'all', label: '전체' },
+  { key: '승', label: '승리' },
+  { key: '무', label: '무승부' },
+  { key: '패', label: '패배' },
+  { key: '관전', label: '관전' },
+];
 
 const SAMPLE_PHOTO = require('../assets/tutorial/sample-stadium.jpg');
 
@@ -88,7 +96,7 @@ export default function DiaryListScreen({
   
   // Filter States
   const [filterTeam, setFilterTeam] = useState('all');
-  const [filterOutcome, setFilterOutcome] = useState('all'); // all, 승, 무, 패
+  const [filterOutcome, setFilterOutcome] = useState('all'); // all, 승, 무, 패, 관전
   const [sortOrder, setSortOrder] = useState('newest'); // newest, oldest
   const [seasonPick, setSeason] = useState('all'); // 'all' or a year
   const seasons = React.useMemo(() => seasonsIn(logs), [logs]);
@@ -154,6 +162,16 @@ export default function DiaryListScreen({
   };
 
   const filteredLogs = getFilteredLogs();
+  const filterLabels = [
+    filterOutcome !== 'all' && OUTCOME_OPTIONS.find((o) => o.key === filterOutcome)?.label,
+    filterTeam !== 'all' && regionName(filterTeam),
+  ].filter(Boolean);
+  const isFiltered = filterLabels.length > 0;
+  const clearFilter = () => {
+    setFilterOutcome('all');
+    setFilterTeam('all');
+    setFilterLeagueTab('K1');
+  };
   const listData = coachSample && filteredLogs.length === 0 ? [coachSample] : filteredLogs;
   const monthRecords = React.useMemo(() => {
     const map = {};
@@ -183,7 +201,7 @@ export default function DiaryListScreen({
   const handleDeleteConfirm = (logId) => {
     showAlert(
       '일지 삭제',
-      '정말로 이 직관일지를 삭제하시겠습니까?',
+      '이 직관일지를 삭제할까요?',
       [
         { text: '취소', style: 'cancel' },
         { text: '삭제', style: 'destructive', onPress: () => handleDelete(logId) }
@@ -195,13 +213,27 @@ export default function DiaryListScreen({
     <View style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
       {/* List Header Filter bar */}
       <View style={[styles.filterBar, { backgroundColor: activeColors.bgApp, borderBottomColor: activeColors.borderColor }]}>
-        <TouchableOpacity ref={coach.filter} accessibilityRole="button" hitSlop={6} accessibilityLabel="필터"
+        <View style={styles.filterLeft}>
+        <TouchableOpacity ref={coach.filter} accessibilityRole="button" hitSlop={6} accessibilityLabel={isFiltered ? `필터 켜짐, ${filterLabels.join(', ')}` : '필터'}
           style={styles.iconOnlyBtn}
           onPress={openFilterModal}
           activeOpacity={0.7}
         >
-          <Ionicons name="filter-outline" size={20} color={activeColors.textBody} />
+          <Ionicons name={isFiltered ? 'filter' : 'filter-outline'} size={20} color={isFiltered ? activeColor : activeColors.textBody} />
         </TouchableOpacity>
+        {isFiltered && (
+          <TouchableOpacity
+            onPress={clearFilter}
+            hitSlop={8}
+            style={[styles.filterOn, { borderColor: activeColor, backgroundColor: activeTintBg }]}
+            accessibilityRole="button"
+            accessibilityLabel={`${filterLabels.join(', ')} 필터 끄기`}
+          >
+            <Text style={[styles.filterOnText, { color: activeTextColor }]} numberOfLines={1}>{filterLabels.join(' · ')}</Text>
+            <Ionicons name="close" size={14} color={activeTextColor} />
+          </TouchableOpacity>
+        )}
+        </View>
 
         {/* Quick Sorting Toggle Button (Text + Icon, borderless) */}
         <TouchableOpacity
@@ -238,18 +270,19 @@ export default function DiaryListScreen({
         ListEmptyComponent={(
           <View style={styles.emptyContainer}>
             <Text style={[styles.emptyText, { color: activeColors.textMuted }]}>
-              아직 일지가 없어요
+              {isFiltered ? '조건에 맞는 일지가 없어요' : '아직 일지가 없어요'}
             </Text>
             <TouchableOpacity
               style={[styles.writeBtn, { backgroundColor: activeColors.brandNavy }]}
-              onPress={() => onOpenWriteForm()}
+              onPress={() => (isFiltered ? clearFilter() : onOpenWriteForm())}
             >
-              <Text style={styles.writeBtnText}>일지 쓰기</Text>
+              <Text style={styles.writeBtnText}>{isFiltered ? '필터 초기화' : '일지 쓰기'}</Text>
             </TouchableOpacity>
           </View>
         )}
         renderItem={({ item: log, index: logIndex }) => <View ref={logIndex === 0 ? coach.first : undefined} collapsable={false}><StaggerItem clock={entrance} index={logIndex}>{(() => {
             const outcome = calculateOutcome(log, myTeam);
+            const place = stadiumName(log.stadium);
 
             if (viewMode === 'simplified') {
               // Simplified View mode (Image 1 layout)
@@ -264,12 +297,12 @@ export default function DiaryListScreen({
                   {/* Left part: Date and Place */}
                   <View style={styles.simLeftCol}>
                     <Text style={[styles.simDateText, { color: activeColors.brandNavy }]}>{cleanDate}</Text>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, marginTop: 2 }}>
-                      <Ionicons name="location" size={10} color="#EE3224" />
+                    {!!place && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, marginTop: 2 }}>
+                      <Ionicons name="location" size={10} color={activeColors.brandRed} />
                       <Text style={[styles.simStadiumText, { color: activeColors.textMuted }]} numberOfLines={1}>
-                        {log.stadium.replace('월드컵경기장', ' W').replace('축구경기장', ' 축구장')}
+                        {place.replace('월드컵경기장', ' W').replace('축구경기장', ' 축구장')}
                       </Text>
-                    </View>
+                    </View>}
                   </View>
 
                   {/* Vertical Line */}
@@ -278,13 +311,13 @@ export default function DiaryListScreen({
                   {/* Center part: Teams & logos matchup */}
                   <View style={styles.simCenterCol}>
                     <Text style={[styles.simTeamText, { color: activeColors.textBody, textAlign: 'right' }]} numberOfLines={1}>
-                      {log.homeTeam.replace(' FC', '').substring(0, 4)}
+                      {regionName(log.homeTeam)}
                     </Text>
                     <TeamBadge teamName={log.homeTeam} size={15} />
                     <Text style={{ fontSize: 9, fontWeight: '800', color: activeColors.textMuted }}>VS</Text>
                     <TeamBadge teamName={log.awayTeam} size={15} />
                     <Text style={[styles.simTeamText, { color: activeColors.textBody }]} numberOfLines={1}>
-                      {log.awayTeam.replace(' FC', '').substring(0, 4)}
+                      {regionName(log.awayTeam)}
                     </Text>
                   </View>
 
@@ -321,9 +354,9 @@ export default function DiaryListScreen({
               const monthLabel = month.slice(0, 4) === thisYear ? `${Number(month.slice(5))}월` : `${month.slice(0, 4)}년 ${Number(month.slice(5))}월`;
               const d = new Date(log.date);
               const weekday = Number.isNaN(d.getTime()) ? '' : ['일', '월', '화', '수', '목', '금', '토'][d.getDay()];
-              const mine = myTeam === log.homeTeam ? 'home' : myTeam === log.awayTeam ? 'away' : null;
-              const title = mine ? `vs ${mine === 'home' ? log.awayTeam : log.homeTeam}` : `${log.homeTeam} vs ${log.awayTeam}`;
-              const score = mine === 'away' ? `${log.awayScore} : ${log.homeScore}` : `${log.homeScore} : ${log.awayScore}`;
+              // Home first in both, so the score reads the same in every view.
+              const title = `${regionName(log.homeTeam)} vs ${regionName(log.awayTeam)}`;
+              const score = `${log.homeScore} : ${log.awayScore}`;
               const pill = outcome === '승'
                 ? { t: '승', bg: ink, fg: isDark ? '#0E1116' : '#FFFFFF' }
                 : outcome === '패'
@@ -364,7 +397,7 @@ export default function DiaryListScreen({
                           {'★'.repeat(log.rating || 0)}<Text style={{ color: line }}>{'★'.repeat(5 - (log.rating || 0))}</Text>
                         </Text>
                       </View>
-                      {log.stadium ? <Text style={[styles.tlMeta, { color: activeColors.textMuted }]} numberOfLines={1}>{log.stadium}</Text> : null}
+                      {place ? <Text style={[styles.tlMeta, { color: activeColors.textMuted }]} numberOfLines={1}>{place}</Text> : null}
                     </View>
                     {thumb && <Animated.Image resizeMethod="resize" {...transition.thumbProps(log.id)} source={{ uri: thumb }} style={[styles.tlThumb, { opacity: transition.thumbOpacity(log.id) }]} />}
                   </PressableScale>
@@ -408,7 +441,7 @@ export default function DiaryListScreen({
                     <Text style={[styles.photoCardScore, { color: isDark ? '#F2F4F7' : '#0B1F45' }]}>{log.homeScore} : {log.awayScore}</Text>
                   </View>
                   <View style={styles.photoCardRow}>
-                    <Text style={[styles.photoCardMeta, { color: activeColors.textMuted }]} numberOfLines={1}>{log.date.replace(/-/g, '.')} · {log.stadium}</Text>
+                    <Text style={[styles.photoCardMeta, { color: activeColors.textMuted }]} numberOfLines={1}>{[log.date.replace(/-/g, '.'), place].filter(Boolean).join(' · ')}</Text>
                     <Text style={styles.photoCardStars} accessibilityLabel={`평점 ${log.rating}점`}>
                       {'★'.repeat(log.rating || 0)}<Text style={{ color: activeColors.borderColor }}>{'★'.repeat(5 - (log.rating || 0))}</Text>
                     </Text>
@@ -484,12 +517,7 @@ export default function DiaryListScreen({
             <View style={styles.filterSection}>
               <Text style={[styles.filterLabel, { color: activeColors.textBody }]}>경기 결과</Text>
               <View style={styles.chipsRow}>
-                {[
-                  { key: 'all', label: '전체' },
-                  { key: '승', label: '승리' },
-                  { key: '무', label: '무승부' },
-                  { key: '패', label: '패배' }
-                ].map((outOpt) => {
+                {OUTCOME_OPTIONS.map((outOpt) => {
                   const isActive = tempFilterOutcome === outOpt.key;
                   return (
                     <TouchableOpacity
@@ -540,7 +568,7 @@ export default function DiaryListScreen({
                   onPress={() => setTempFilterLeagueTab('K1')}
                 >
                   <Text style={[styles.leagueSubTabText, { color: tempFilterLeagueTab === 'K1' ? activeTextColor : activeColors.textBody }]}>
-                    K리그 1
+                    K리그1
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
@@ -559,7 +587,7 @@ export default function DiaryListScreen({
                   onPress={() => setTempFilterLeagueTab('K2')}
                 >
                   <Text style={[styles.leagueSubTabText, { color: tempFilterLeagueTab === 'K2' ? activeTextColor : activeColors.textBody }]}>
-                    K리그 2
+                    K리그2
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -610,7 +638,7 @@ export default function DiaryListScreen({
                   { borderColor: activeColors.borderColor, backgroundColor: activeColors.bgApp }
                 ]}
                 onPress={() => {
-                  setTempViewMode('large');
+                  setTempViewMode('ticket');
                   setTempFilterOutcome('all');
                   setTempFilterTeam('all');
                   setTempFilterLeagueTab('K1');
@@ -721,6 +749,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  filterLeft: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
+  filterOn: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 28, paddingLeft: 10, paddingRight: 8, borderRadius: 999, borderWidth: 1, flexShrink: 1 },
+  filterOnText: { fontSize: 11.5, fontWeight: '800', flexShrink: 1 },
   sortTextBtn: {
     paddingVertical: 8,
     paddingHorizontal: 12,

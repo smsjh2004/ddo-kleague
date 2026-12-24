@@ -1,3 +1,5 @@
+import { stadiumName } from '../constants/TeamData.js';
+
 // Links the schedule to the diary. A diary log stores no schedule id, so a
 // log belongs to a match when the date and both teams agree (either order,
 // as older logs may have home and away swapped).
@@ -68,7 +70,7 @@ export function offScheduleMatches(schedule, logs) {
       league: '',
       home: log.homeTeam,
       away: log.awayTeam || '',
-      stadium: log.stadium || '',
+      stadium: stadiumName(log.stadium),
       homeScore: score(log.homeScore),
       awayScore: score(log.awayScore),
     }));
@@ -78,7 +80,7 @@ export function offScheduleMatches(schedule, logs) {
 export function toAutofill(match) {
   return {
     date: match.date,
-    stadium: match.stadium || '',
+    stadium: stadiumName(match.stadium),
     homeTeam: match.home,
     awayTeam: match.away,
     homeScore: hasScore(match) ? match.homeScore : null,

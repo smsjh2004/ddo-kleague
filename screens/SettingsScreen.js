@@ -17,15 +17,12 @@ import { PREMIUM_ENABLED } from '../constants/devFlags';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Segmented from '../components/ui/Segmented';
 import ScreenHeader from '../components/ui/ScreenHeader';
+import CustomColorScreen from './CustomColorScreen';
 import LegalText from '../components/LegalText';
 import { PRIVACY_TEXT, TERMS_TEXT } from '../constants/legal';
 import { BUNDLED_NOTICES, hasUnread, loadNotices, markNoticesRead } from '../utils/notices';
 
 const APP_VERSION = require('../app.json').expo.version;
-
-// TEMP: premium upgrade isn't wired to a real IAP SDK yet - hide the upgrade
-// row until that ships in a future update. Flip back to true (or delete this
-// check) once it's ready. Ad-free below is a separate, already-shipped feature.
 
 const AD_FREE_DURATION_MS = 24 * 60 * 60 * 1000;
 
@@ -38,25 +35,6 @@ function formatRemaining(ms) {
   if (hours > 0) return `${hours}시간 ${minutes}분 남음`;
   return `${minutes}분 남음`;
 }
-
-const FAQ_ITEMS = [
-  {
-    q: '직관일지는 어떻게 작성하나요?',
-    a: '경기 일정 탭에서 관람한 경기를 선택하거나, 일지 탭의 + 버튼을 눌러 새 직관일지를 작성할 수 있어요.',
-  },
-  {
-    q: '기록한 데이터는 안전하게 보관되나요?',
-    a: '로그인 후 작성한 직관일지, 지출 내역, 굿즈 정보는 서버에 저장되어 기기를 바꿔도 유지됩니다.',
-  },
-  {
-    q: '마이팀이나 닉네임을 변경하고 싶어요.',
-    a: '마이페이지 맨 위 프로필을 눌러 마이팀, 닉네임, 프로필 사진을 언제든 수정할 수 있어요.',
-  },
-  {
-    q: '업적은 어떻게 달성하나요?',
-    a: '직관 횟수, 승수, 연승 기록, 방문 경기장 수 등 직관일지 데이터를 기반으로 자동 계산되어 달성 시 마이페이지에 표시돼요.',
-  },
-];
 
 const THEME_MODE_OPTIONS = [
   { key: 'system', label: '시스템', icon: 'phone-portrait-outline' },
@@ -107,7 +85,6 @@ export default function SettingsScreen({
   const isDark = theme === 'dark';
   const [detailKey, setDetailKey] = useState(null);
   const [pendingAccent, setPendingAccent] = useState(customAccent || '');
-  const [openFaqIndex, setOpenFaqIndex] = useState(null);
   const [notices, setNotices] = useState(BUNDLED_NOTICES);
   const [unread, setUnread] = useState(false);
 
@@ -127,6 +104,7 @@ export default function SettingsScreen({
   };
 
   const teamColors = getTeamColors(myTeam);
+  const customColor = pendingAccent && !teamColors.includes(pendingAccent) ? pendingAccent : '';
 
   // Premium: 프리미엄 업그레이드 (placeholder for future in-app purchase). 하루
   // 광고 제거하기 is a real rewarded ad now (adFreeUntil/onSetAdFreeUntil are
@@ -143,13 +121,21 @@ export default function SettingsScreen({
 
   const handleWatchRewardedAd = async () => {
     setAdLoading(true);
-    const earned = await showRewardedAd();
+    const result = await showRewardedAd();
     setAdLoading(false);
-    if (!earned) return;
+    if (result === 'failed') {
+      showAlert('광고를 불러오지 못했어요', '인터넷 연결을 확인하고 잠시 후 다시 시도해 주세요.');
+      return;
+    }
+    if (result === 'closed') {
+      showAlert('광고 제거가 시작되지 않았어요', '광고를 끝까지 봐야 24시간 동안 광고가 사라져요.');
+      return;
+    }
+    if (result !== 'earned') return;
     const base = Math.max(Date.now(), adFreeUntil);
     const next = base + AD_FREE_DURATION_MS;
     onSetAdFreeUntil(next);
-    showAlert('광고 제거 완료', '24시간 동안 광고가 제거됩니다!');
+    showAlert('광고 제거 완료', '24시간 동안 광고가 나오지 않아요.');
   };
 
   // Real in-app purchase isn't wired up yet, so this simulates the purchase
@@ -157,12 +143,12 @@ export default function SettingsScreen({
   // toggled and tested today (same pattern as the ad-free simulation above).
   const handleUpgradePress = () => {
     if (isPremium) {
-      showAlert('프리미엄 해지', '프리미엄 구독을 해지하시겠어요?', [
+      showAlert('프리미엄 해지', '프리미엄 구독을 해지할까요?', [
         { text: '취소', style: 'cancel' },
         { text: '해지하기', style: 'destructive', onPress: () => onSetIsPremium(false) },
       ]);
     } else {
-      showAlert('프리미엄 업그레이드', '프리미엄으로 업그레이드하시겠어요? 직관일지를 999자까지 쓰고 이미지를 10장까지 등록할 수 있어요.', [
+      showAlert('프리미엄 업그레이드', '프리미엄으로 업그레이드할까요? 직관일지를 999자까지 쓰고 이미지를 10장까지 등록할 수 있어요.', [
         { text: '취소', style: 'cancel' },
         { text: '업그레이드', onPress: () => onSetIsPremium(true) },
       ]);
@@ -170,7 +156,7 @@ export default function SettingsScreen({
   };
 
   const confirmLogout = () => {
-    showAlert('로그아웃', '정말 로그아웃 하시겠어요?', [
+    showAlert('로그아웃', '로그아웃할까요?', [
       { text: '취소', style: 'cancel' },
       { text: '로그아웃', style: 'destructive', onPress: onLogout },
     ]);
@@ -179,7 +165,7 @@ export default function SettingsScreen({
   const confirmWithdraw = () => {
     showAlert(
       '회원탈퇴',
-      '탈퇴 시 직관일지, 지출 내역, 굿즈 등 모든 기록이 삭제되며 복구할 수 없습니다. 정말 탈퇴하시겠어요?',
+      '탈퇴하면 직관일지, 지출 내역, 굿즈 등 모든 기록이 삭제되고 되돌릴 수 없어요. 정말 탈퇴할까요?',
       [
         { text: '취소', style: 'cancel' },
         { text: '탈퇴하기', style: 'destructive', onPress: onWithdraw },
@@ -191,43 +177,18 @@ export default function SettingsScreen({
     try {
       await Linking.openURL(FEEDBACK_FORM_URL);
     } catch {
-      showAlert('페이지를 열 수 없어요', '잠시 후 다시 시도해주세요.');
+      showAlert('페이지를 열 수 없어요', '잠시 후 다시 시도해 주세요.');
     }
   };
 
   const DETAIL_CONTENT = {
-    faq: {
-      title: '자주 묻는 질문',
-      render: () => (
-        <>
-          {FAQ_ITEMS.map((item, idx) => {
-            const isOpen = openFaqIndex === idx;
-            return (
-              <View key={idx} style={[styles.faqItem, { borderColor: activeColors.borderColor }]}>
-                <TouchableOpacity
-                  style={styles.faqQRow}
-                  onPress={() => setOpenFaqIndex(isOpen ? null : idx)}
-                  activeOpacity={0.7}
-                >
-                  <Text style={[styles.faqQ, { color: isDark ? '#ffffff' : activeColors.brandNavy }]}>Q. {item.q}</Text>
-                  <Ionicons name={isOpen ? 'chevron-up' : 'chevron-down'} size={16} color={activeColors.textMuted} />
-                </TouchableOpacity>
-                {isOpen && (
-                  <Text style={[styles.faqA, { color: activeColors.textBody }]}>A. {item.a}</Text>
-                )}
-              </View>
-            );
-          })}
-        </>
-      ),
-    },
     notices: {
       title: '공지사항',
       render: () => notices.map((n) => (
-        <View key={n.id} style={[styles.faqItem, { borderColor: activeColors.borderColor }]}>
+        <View key={n.id} style={[styles.noticeItem, { borderColor: activeColors.borderColor }]}>
           <Text style={[styles.rowValue, { color: activeColors.textMuted }]}>{n.date}</Text>
-          <Text style={[styles.faqQ, { color: isDark ? '#ffffff' : activeColors.brandNavy }]}>{n.title}</Text>
-          <Text style={[styles.faqA, { color: activeColors.textBody }]}>{n.body}</Text>
+          <Text style={[styles.noticeTitle, { color: isDark ? '#ffffff' : activeColors.brandNavy }]}>{n.title}</Text>
+          <Text style={[styles.noticeBody, { color: activeColors.textBody }]}>{n.body}</Text>
         </View>
       )),
     },
@@ -273,6 +234,16 @@ export default function SettingsScreen({
                 </TouchableOpacity>
               ))
             )}
+
+            <TouchableOpacity
+              style={[styles.quickBtn, { borderColor: activeColors.borderColor }, !!customColor && { borderColor: activeColors.brandNavy, borderWidth: 2 }]}
+              onPress={() => setDetailKey('customColor')}
+            >
+              <View style={[styles.quickSwatch, { backgroundColor: customColor || activeColors.bgTag }]}>
+                <Ionicons name="color-palette-outline" size={18} color={customColor ? '#ffffff' : activeColors.textMuted} style={styles.customIcon} />
+              </View>
+              <Text style={[styles.quickBtnText, { color: activeColors.textBody }]}>커스텀</Text>
+            </TouchableOpacity>
           </View>
 
           <TouchableOpacity
@@ -289,13 +260,29 @@ export default function SettingsScreen({
     },
   };
 
-  useBack(!!detailKey, () => setDetailKey(null));
+  const closeDetail = () => setDetailKey(detailKey === 'customColor' ? 'customTheme' : null);
+  useBack(!!detailKey, closeDetail);
+
+  if (detailKey === 'customColor') {
+    return (
+      <CustomColorScreen
+        theme={theme}
+        initial={customColor}
+        onBack={closeDetail}
+        onApply={(hex) => {
+          setPendingAccent(hex);
+          onSetCustomAccent(hex);
+          setDetailKey(null);
+        }}
+      />
+    );
+  }
 
   if (detailKey) {
     const detail = DETAIL_CONTENT[detailKey];
     return (
       <View style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
-        <ScreenHeader theme={theme} title={detail.title} onBack={() => setDetailKey(null)} />
+        <ScreenHeader theme={theme} title={detail.title} onBack={closeDetail} />
         <ScrollView contentContainerStyle={styles.scrollContainer} keyboardShouldPersistTaps="handled">{detail.render()}</ScrollView>
       </View>
     );
@@ -327,22 +314,6 @@ export default function SettingsScreen({
           />
         </View>
 
-        {PREMIUM_ENABLED && (
-          <>
-            <Text style={[styles.sectionLabel, { color: activeColors.textMuted }]}>프리미엄</Text>
-            <View style={[styles.sectionCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
-              <SettingsRow
-                icon="diamond-outline"
-                iconColor="#FBC02D"
-                textColor={activeColors.textBody}
-                label={isPremium ? '프리미엄 이용 중' : '프리미엄 업그레이드'}
-                value={isPremium ? '해지하기' : '업그레이드'}
-                onPress={handleUpgradePress}
-              />
-            </View>
-          </>
-        )}
-
         <Text style={[styles.sectionLabel, { color: activeColors.textMuted }]}>광고</Text>
         <View style={[styles.sectionCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
           <SettingsRow
@@ -356,6 +327,18 @@ export default function SettingsScreen({
           />
         </View>
 
+        <Text style={[styles.sectionLabel, { color: activeColors.textMuted }]}>프리미엄</Text>
+        <View style={[styles.sectionCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
+          <SettingsRow
+            icon="diamond-outline"
+            iconColor={activeColors.textMuted}
+            textColor={activeColors.textBody}
+            label={isPremium ? '프리미엄 이용 중' : '프리미엄 업그레이드'}
+            value={!PREMIUM_ENABLED ? '준비 중' : isPremium ? '해지하기' : '업그레이드'}
+            onPress={PREMIUM_ENABLED ? handleUpgradePress : undefined}
+          />
+        </View>
+
         <Text style={[styles.sectionLabel, { color: activeColors.textMuted }]}>정보</Text>
         <View style={[styles.sectionCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
           <SettingsRow
@@ -365,14 +348,6 @@ export default function SettingsScreen({
             label="공지사항"
             value={unread ? '새 공지' : ''}
             onPress={openNotices}
-          />
-          <View style={[styles.divider, { backgroundColor: activeColors.borderColor }]} />
-          <SettingsRow
-            icon="help-circle-outline"
-            iconColor={activeColors.textMuted}
-            textColor={activeColors.textBody}
-            label="자주 묻는 질문"
-            onPress={() => setDetailKey('faq')}
           />
           <View style={[styles.divider, { backgroundColor: activeColors.borderColor }]} />
           <SettingsRow
@@ -476,25 +451,18 @@ const styles = StyleSheet.create({
     height: 1,
     marginLeft: 44,
   },
-  faqItem: {
+  noticeItem: {
     borderWidth: 1,
     borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 12,
     marginBottom: 10,
   },
-  faqQRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  faqQ: {
-    flex: 1,
+  noticeTitle: {
     fontSize: 13.5,
     fontWeight: '900',
   },
-  faqA: {
+  noticeBody: {
     fontSize: 12.5,
     fontWeight: '600',
     lineHeight: 19,
@@ -509,15 +477,21 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     fontWeight: '700',
   },
+  customIcon: {
+    flex: 1,
+    alignSelf: 'center',
+    textAlign: 'center',
+  },
   quickRow: {
     flexDirection: 'row',
-    gap: 12,
+    gap: 8,
   },
   quickBtn: {
     flex: 1,
     borderWidth: 1.5,
     borderRadius: 12,
-    padding: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 4,
     alignItems: 'center',
     gap: 8,
   },

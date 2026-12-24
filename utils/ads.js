@@ -7,6 +7,7 @@ import mobileAds, {
   RewardedAdEventType,
   AdEventType,
 } from 'react-native-google-mobile-ads';
+import { adsAllowed } from './adFree';
 
 let initPromise = null;
 
@@ -28,50 +29,51 @@ export const AD_UNIT_IDS = {
 
 export { BannerAd, BannerAdSize };
 
-// Loads and shows an interstitial, resolving once it's closed. Resolves
-// immediately (instead of rejecting) on a load error so a failed ad fetch
-// never blocks the flow the interstitial was inserted into (e.g. saving a
-// profile edit).
-export function showInterstitialAd() {
+// An ad that has not loaded by now is given up, so nothing waits on it forever.
+const LOAD_LIMIT_MS = 10000;
+
+// Shows one full-screen ad. Resolves 'blocked' (ads are removed), 'failed' (it
+// did not load), 'closed' (left early) or 'earned' (watched to the reward).
+// Never rejects: a missing ad must not stop what the fan was doing.
+function showFullScreen(create, loadedEvent) {
+  if (!adsAllowed()) return Promise.resolve('blocked');
   return new Promise((resolve) => {
-    const ad = InterstitialAd.createForAdRequest(AD_UNIT_IDS.interstitial);
-    let settled = false;
-    const finish = () => {
-      if (settled) return;
-      settled = true;
-      unsubLoaded();
-      unsubClosed();
-      unsubError();
-      resolve();
+    let ad;
+    try {
+      ad = create();
+    } catch {
+      resolve('failed');
+      return;
+    }
+    let result = 'closed';
+    const stops = [];
+    const finish = (value) => {
+      clearTimeout(timer);
+      stops.splice(0).forEach((stop) => stop());
+      resolve(value);
     };
-    const unsubLoaded = ad.addAdEventListener(AdEventType.LOADED, () => ad.show());
-    const unsubClosed = ad.addAdEventListener(AdEventType.CLOSED, finish);
-    const unsubError = ad.addAdEventListener(AdEventType.ERROR, finish);
+    const timer = setTimeout(() => finish('failed'), LOAD_LIMIT_MS);
+    stops.push(
+      ad.addAdEventListener(loadedEvent, () => {
+        clearTimeout(timer);
+        // The ad-free window can start while the ad was loading.
+        if (!adsAllowed()) finish('blocked');
+        else Promise.resolve(ad.show()).catch(() => finish('failed'));
+      }),
+      ad.addAdEventListener(AdEventType.CLOSED, () => finish(result)),
+      ad.addAdEventListener(AdEventType.ERROR, () => finish('failed')),
+    );
+    if (loadedEvent === RewardedAdEventType.LOADED) {
+      stops.push(ad.addAdEventListener(RewardedAdEventType.EARNED_REWARD, () => { result = 'earned'; }));
+    }
     ad.load();
   });
 }
 
-// Loads and shows a rewarded ad. Resolves true only if the user actually
-// earned the reward (watched to completion) - false if they close early,
-// skip, or the ad fails to load.
+export function showInterstitialAd() {
+  return showFullScreen(() => InterstitialAd.createForAdRequest(AD_UNIT_IDS.interstitial), AdEventType.LOADED);
+}
+
 export function showRewardedAd() {
-  return new Promise((resolve) => {
-    const ad = RewardedAd.createForAdRequest(AD_UNIT_IDS.rewarded);
-    let earned = false;
-    let settled = false;
-    const finish = () => {
-      if (settled) return;
-      settled = true;
-      unsubLoaded();
-      unsubEarned();
-      unsubClosed();
-      unsubError();
-      resolve(earned);
-    };
-    const unsubLoaded = ad.addAdEventListener(RewardedAdEventType.LOADED, () => ad.show());
-    const unsubEarned = ad.addAdEventListener(RewardedAdEventType.EARNED_REWARD, () => { earned = true; });
-    const unsubClosed = ad.addAdEventListener(AdEventType.CLOSED, finish);
-    const unsubError = ad.addAdEventListener(AdEventType.ERROR, finish);
-    ad.load();
-  });
+  return showFullScreen(() => RewardedAd.createForAdRequest(AD_UNIT_IDS.rewarded), RewardedAdEventType.LOADED);
 }

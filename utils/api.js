@@ -1,6 +1,7 @@
 import { supabase } from './supabaseClient';
 import { USE_DUMMY_DATA } from '../constants/devFlags';
 import { storeAll, isRef, photosOf } from './photoRefs';
+import { stadiumName } from '../constants/TeamData';
 import { uploadPhoto, removeFolder, signPhotos } from './photos';
 
 export { supabase };
@@ -9,7 +10,7 @@ async function safeCall(label, fn) {
   // Dummy mode (dev only) keeps sample data off the real account.
   if (USE_DUMMY_DATA) return null;
   if (!supabase) {
-    console.warn(`[api] Supabase가 아직 설정되지 않아 "${label}" 요청을 건너뜁니다. constants/supabaseConfig.js에 URL/key를 입력해주세요.`);
+    console.warn(`[api] Supabase가 아직 설정되지 않아 "${label}" 요청을 건너뜁니다. constants/supabaseConfig.js에 URL/key를 입력해 주세요.`);
     return null;
   }
   try {
@@ -25,16 +26,30 @@ async function safeCall(label, fn) {
   }
 }
 
+// Friend screens tell the fan why something failed, so these calls throw the
+// cause (see utils/apiError.js) instead of returning null.
+async function friendCall(label, fn) {
+  try {
+    if (USE_DUMMY_DATA || !supabase) throw Object.assign(new Error('not connected'), { code: 'NOT_CONNECTED' });
+    const { error, data, status } = await fn();
+    if (error) throw Object.assign(new Error(error.message), { code: error.code || '', status });
+    return await signPhotos(data);
+  } catch (err) {
+    console.warn(`[api] ${label} 실패:`, err.message);
+    throw err;
+  }
+}
+
 // Startup must distinguish a missing row from a failed/offline request.
 export async function getProfileForSession(userId, signal) {
-  if (!supabase) throw new Error('로그인 서버에 연결할 수 없습니다.');
+  if (!supabase) throw new Error('로그인 서버에 연결할 수 없어요.');
   const { data, error } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle().abortSignal(signal);
   if (error) throw error;
   return signPhotos(data);
 }
 
 export async function saveProfileForSession(userId, { nickname, myTeam, avatarUrl }) {
-  if (!supabase) throw new Error('로그인 서버에 연결할 수 없습니다.');
+  if (!supabase) throw new Error('로그인 서버에 연결할 수 없어요.');
   // A failed avatar upload must not block saving the profile.
   const { stored: [avatar] } = await storeAll([avatarUrl || null], (uri) => uploadPhoto(`${userId}/avatar`, uri));
   const { data, error } = await supabase.from('profiles').upsert({
@@ -138,10 +153,10 @@ const dropPhotos = (folder) => removeFolder(folder).catch((e) => console.warn('[
 export const removeAllPhotos = (userId) => removeFolder(userId);
 
 export async function sendWrite(userId, op) {
-  if (!supabase) throw new Error('Supabase가 설정되지 않았습니다.');
+  if (!supabase) throw new Error('Supabase가 설정되지 않았어요.');
   // Signed out, a delete would "succeed" on zero rows and be lost.
   const { data } = await supabase.auth.getSession();
-  if (data?.session?.user.id !== userId) throw new Error('로그인 세션이 없습니다.');
+  if (data?.session?.user.id !== userId) throw new Error('로그인이 풀렸어요.');
   switch (op.type) {
     case 'upsertLog': return writeLog(userId, op.item);
     case 'deleteLog':
@@ -220,7 +235,7 @@ export async function listDiaryLogs(userId) {
     homeScore: r.home_score,
     awayScore: r.away_score,
     date: r.match_date,
-    stadium: r.stadium,
+    stadium: stadiumName(r.stadium),
     rating: r.rating,
     photos: r.photo_urls && r.photo_urls.length > 0 ? r.photo_urls : (r.photo_url ? [r.photo_url] : []),
     photo: r.photo_url || (r.photo_urls && r.photo_urls[0]) || null,
@@ -273,7 +288,7 @@ function generateFriendCode() {
 // Returns the user's friend code, generating and persisting one on first use.
 // Retries a few times on the (unlikely) unique-constraint collision.
 export async function ensureFriendCode(userId) {
-  return safeCall('친구코드 확인', async () => {
+  return friendCall('친구코드 확인', async () => {
     const existing = await supabase.from('profiles').select('friend_code').eq('id', userId).maybeSingle();
     if (existing.error) return existing;
     if (existing.data?.friend_code) return { data: existing.data.friend_code, error: null };
@@ -283,12 +298,12 @@ export async function ensureFriendCode(userId) {
       const upd = await supabase.from('profiles').update({ friend_code: code }).eq('id', userId).select('friend_code').single();
       if (!upd.error) return { data: upd.data.friend_code, error: null };
     }
-    return { data: null, error: { message: '친구코드 생성에 실패했습니다' } };
+    return { data: null, error: { message: '친구코드를 만들지 못했어요' } };
   });
 }
 
 export async function findProfileByFriendCode(code) {
-  const found = await safeCall('친구코드 검색', () =>
+  const found = await friendCall('친구코드 검색', () =>
     // Strangers' profiles are not readable directly - only by exact code.
     supabase.rpc('find_profile_by_friend_code', { p_code: code }).maybeSingle()
   );
@@ -297,12 +312,20 @@ export async function findProfileByFriendCode(code) {
   return found && isRef(found.avatar_url) ? { ...found, avatar_url: null } : found;
 }
 
+// Friendship rows between two people, whichever of them asked. See relationOf.
+export async function listFriendshipsWith(userId, otherId) {
+  return friendCall('친구 관계 조회', () =>
+    supabase.from('friendships').select('requester_id, status')
+      .in('requester_id', [userId, otherId]).in('addressee_id', [userId, otherId])
+  );
+}
+
 // Request/accept model - one directional row (requester -> addressee) with
 // a status, rather than two symmetric rows (see migration_friends.sql).
 // If the addressee already sent US a pending request, accept that instead
 // of creating a crossed pending pair.
 export async function sendFriendRequest(requesterId, addresseeId) {
-  return safeCall('친구 요청 보내기', async () => {
+  return friendCall('친구 요청 보내기', async () => {
     const reverse = await supabase.from('friendships').select('status')
       .eq('requester_id', addresseeId).eq('addressee_id', requesterId).maybeSingle();
     if (reverse.error) return reverse;
@@ -326,7 +349,7 @@ export async function sendFriendRequest(requesterId, addresseeId) {
 }
 
 export async function acceptFriendRequest(requesterId, addresseeId) {
-  return safeCall('친구 요청 수락', () =>
+  return friendCall('친구 요청 수락', () =>
     supabase.from('friendships')
       .update({ status: 'accepted', updated_at: new Date().toISOString() })
       .eq('requester_id', requesterId).eq('addressee_id', addresseeId)
@@ -334,14 +357,36 @@ export async function acceptFriendRequest(requesterId, addresseeId) {
 }
 
 export async function rejectFriendRequest(requesterId, addresseeId) {
-  return safeCall('친구 요청 거절', () =>
-    supabase.from('friendships').delete().eq('requester_id', requesterId).eq('addressee_id', addresseeId)
+  return friendCall('친구 요청 거절', () =>
+    supabase.from('friendships').delete()
+      .eq('requester_id', requesterId).eq('addressee_id', addresseeId).eq('status', 'pending')
+  );
+}
+
+// Takes back a request that is still waiting. False when there was nothing to
+// take back (just accepted or turned down); a friendship is never touched.
+export async function cancelFriendRequest(userId, addresseeId) {
+  const rows = await friendCall('보낸 요청 취소', () =>
+    supabase.from('friendships').delete()
+      .eq('requester_id', userId).eq('addressee_id', addresseeId).eq('status', 'pending')
+      .select('addressee_id')
+  );
+  return rows.length > 0;
+}
+
+// Requests I sent that are still waiting. Only ids and dates: the server hides
+// the other person's profile until they accept.
+export async function listSentRequests(userId) {
+  return friendCall('보낸 친구 요청 조회', () =>
+    supabase.from('friendships').select('addressee_id, created_at')
+      .eq('requester_id', userId).eq('status', 'pending')
+      .order('created_at', { ascending: false })
   );
 }
 
 // Requests sent TO me that I haven't responded to yet.
 export async function listPendingRequests(userId) {
-  return safeCall('받은 친구 요청 조회', () =>
+  return friendCall('받은 친구 요청 조회', () =>
     supabase.from('friendships')
       .select('requester_id, created_at, requester:profiles!friendships_requester_id_fkey(id, nickname, my_team, avatar_url, friend_code)')
       .eq('addressee_id', userId)
@@ -353,7 +398,7 @@ export async function listPendingRequests(userId) {
 // Accepted relationships in either direction - the caller resolves which
 // side (requester/addressee) is "the other person" per row.
 export async function listFriends(userId) {
-  return safeCall('친구 목록 조회', () =>
+  return friendCall('친구 목록 조회', () =>
     supabase.from('friendships')
       .select(`
         requester_id, addressee_id, created_at,
@@ -369,7 +414,7 @@ export async function listFriends(userId) {
 // Raw rows (snake_case) for a friend's profile/feed view - the caller maps
 // these into the camelCase shape utils/achievements.js and the feed cards use.
 export async function listFriendDiaryLogs(friendId) {
-  return safeCall('친구 직관일지 조회', () =>
+  return friendCall('친구 직관일지 조회', () =>
     supabase.from('diary_logs')
       .select('id, home_team, away_team, home_score, away_score, match_date, stadium, rating, weather, companion, referee_score, photo_url, photo_urls, review')
       .eq('user_id', friendId)
@@ -381,7 +426,7 @@ export async function listFriendDiaryLogs(friendId) {
 // its author's profile so the combined feed can show whose match it is.
 export async function listFriendsFeed(friendIds) {
   if (!friendIds || friendIds.length === 0) return [];
-  return safeCall('친구 피드 조회', () =>
+  return friendCall('친구 피드 조회', () =>
     supabase.from('diary_logs')
       .select(`
         id, user_id, home_team, away_team, home_score, away_score, match_date, stadium,
@@ -395,7 +440,7 @@ export async function listFriendsFeed(friendIds) {
 }
 
 export async function removeFriend(userId, otherId) {
-  return safeCall('친구 삭제', async () => {
+  return friendCall('친구 삭제', async () => {
     const d1 = await supabase.from('friendships').delete().eq('requester_id', userId).eq('addressee_id', otherId);
     if (d1.error) return d1;
     return supabase.from('friendships').delete().eq('requester_id', otherId).eq('addressee_id', userId);

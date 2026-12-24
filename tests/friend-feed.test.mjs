@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { daysAgoLabel } from '../utils/date.js';
-import { friendLogOf } from '../utils/friendLog.js';
+import { friendLogOf, relationOf } from '../utils/friendLog.js';
 
 test('feed dates are short and count calendar days', () => {
   const at = (value) => daysAgoLabel(value, '2027-03-10');
@@ -21,4 +21,15 @@ test('a friend log keeps every photo, and old rows keep their one', () => {
   assert.deepEqual(friendLogOf({ photo_url: 'a', photo_urls: null }).photos, ['a']);
   const none = friendLogOf({ photo_url: null });
   assert.deepEqual([none.photo, none.photos], [null, []]);
+});
+
+test('a searched person shows how we are already linked', () => {
+  const row = (requester_id, status) => ({ requester_id, status });
+  assert.equal(relationOf([], 'me'), 'none');
+  assert.equal(relationOf([row('me', 'pending')], 'me'), 'sent');
+  assert.equal(relationOf([row('them', 'pending')], 'me'), 'received');
+  assert.equal(relationOf([row('me', 'accepted')], 'me'), 'friend');
+  assert.equal(relationOf([row('them', 'accepted')], 'me'), 'friend');
+  // Both asked at the same moment and one was accepted.
+  assert.equal(relationOf([row('me', 'pending'), row('them', 'accepted')], 'me'), 'friend');
 });

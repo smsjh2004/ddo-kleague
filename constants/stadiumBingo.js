@@ -56,6 +56,13 @@ export function getBingoGrid(division, myTeam, round = 0) {
   return Array.from({ length: BOARD_SIZE }, (_, i) => filtered[(round * BOARD_SIZE + i) % n]);
 }
 
+// How many boards it takes to go through every stadium once. There is no board
+// after the last one: it would only repeat stadiums that are already stamped.
+export function bingoBoardCount(division, myTeam) {
+  const pool = (division === 'k1' ? ALL_STADIUMS_K1 : ALL_STADIUMS_K2).filter((t) => t.teamName !== (myTeam || '').trim()).length;
+  return Math.max(1, Math.ceil(pool / BOARD_SIZE));
+}
+
 // Real-world stadium strings come from scraped schedule data with
 // inconsistent spacing ("대구iM뱅크PARK" vs "김천 종합 운동장"), so whitespace
 // is stripped from both sides before substring matching.
@@ -80,6 +87,22 @@ export function countCompletedBingoLines(stampedKeys, stadiumList) {
   ).length;
 }
 
+// Boards the fan has filled, in order, read from the diary (which is stored per
+// account on the server). A board counts once the one before it is full.
+// `completedAt` is the match day that brought the last stadium.
+export function completedBingoBoards(logs, division, myTeam) {
+  const done = [];
+  for (let round = 0; round < bingoBoardCount(division, myTeam); round += 1) {
+    const grid = getBingoGrid(division, myTeam, round);
+    const firstVisits = grid.map((s) => (logs || [])
+      .filter((log) => getStampedStadiumKeys([log], [s]).size > 0)
+      .map((log) => log.date).sort()[0]);
+    if (!firstVisits.every(Boolean)) break;
+    done.push({ round, completedAt: firstVisits.sort().pop(), keys: grid.map((s) => s.key), teams: grid.map((s) => `${s.label} ${s.teamName}`) });
+  }
+  return done;
+}
+
 // Completed lines on every board the fan has reached: board 0, and each next
 // board once the one before is full (one pass through the stadium pool).
 // Used for character points, so it only
@@ -87,9 +110,7 @@ export function countCompletedBingoLines(stampedKeys, stadiumList) {
 export function totalBingoLines(logs, myTeam) {
   let total = 0;
   ['k1', 'k2'].forEach((division) => {
-    // Boards repeat stadiums after the pool is used up; count each pass once.
-    const pool = (division === 'k1' ? ALL_STADIUMS_K1 : ALL_STADIUMS_K2).filter((t) => t.teamName !== (myTeam || '').trim()).length;
-    const rounds = Math.max(1, Math.ceil(pool / BOARD_SIZE));
+    const rounds = bingoBoardCount(division, myTeam);
     for (let round = 0; round < rounds; round += 1) {
       const grid = getBingoGrid(division, myTeam, round);
       const stamped = getStampedStadiumKeys(logs || [], grid);

@@ -16,6 +16,7 @@ import { Accent } from '../constants/theme';
 import { webContentWidth } from '../constants/sharedStyles';
 import TeamBadge from '../components/TeamBadge';
 import RefereeMeter from '../components/ui/RefereeMeter';
+import { companionRecords } from '../utils/companions';
 import { seasonOf, seasonsIn, stadiumName } from '../constants/TeamData';
 import SeasonChips from '../components/ui/SeasonChips';
 import { getTodayString } from '../utils/date';
@@ -167,7 +168,8 @@ export default function AnalysisScreen({ theme = 'light', logs: allLogs = [], my
     // 5. Stadium win-rate leaderboard
     const stadiumMap = {};
     played.forEach((log) => {
-      const place = stadiumName(log.stadium) || '경기장 미상';
+      const place = stadiumName(log.stadium);
+      if (!place) return;
       if (!stadiumMap[place]) {
         stadiumMap[place] = { wins: 0, draws: 0, losses: 0, total: 0 };
       }
@@ -185,24 +187,7 @@ export default function AnalysisScreen({ theme = 'light', logs: allLogs = [], my
     }).sort((a, b) => b.winRate - a.winRate || b.total - a.total);
 
     // 6. Companion analysis
-    const companionMap = {};
-    played.forEach((log) => {
-      const companionName = (log.companion || '혼관').trim() || '혼관';
-      if (!companionMap[companionName]) {
-        companionMap[companionName] = { wins: 0, draws: 0, losses: 0, total: 0 };
-      }
-      const outcome = calculateOutcome(log, myTeam);
-      companionMap[companionName].total++;
-      if (outcome === '승') companionMap[companionName].wins++;
-      else if (outcome === '무') companionMap[companionName].draws++;
-      else if (outcome === '패') companionMap[companionName].losses++;
-    });
-
-    const companionStatsList = Object.keys(companionMap).map((name) => {
-      const stats = companionMap[name];
-      const wr = stats.total > 0 ? (stats.wins / stats.total) * 100 : 0;
-      return { name, ...stats, winRate: wr };
-    }).sort((a, b) => b.winRate - a.winRate || b.total - a.total);
+    const companionRecord = companionRecords(played, (log) => calculateOutcome(log, myTeam));
 
     // 7. Weather analysis
     const weatherMap = {
@@ -240,7 +225,7 @@ export default function AnalysisScreen({ theme = 'light', logs: allLogs = [], my
       totalMatches, wins, draws, losses, winRate,
       homeWins, homeDraws, homeLosses, awayWins, awayDraws, awayLosses,
       homeWinRate, awayWinRate, watched, recentLogs, monthlyData, maxMonthlyCount,
-      leaderboard, stadiumStatsList, companionStatsList,
+      leaderboard, stadiumStatsList, companionRecord,
       weatherStatsList, bestWeather,
     };
   }, [filteredLogs, myTeam]);
@@ -249,13 +234,15 @@ export default function AnalysisScreen({ theme = 'light', logs: allLogs = [], my
     totalMatches, wins, draws, losses, winRate,
     homeWins, homeDraws, homeLosses, awayWins, awayDraws, awayLosses,
     homeWinRate, awayWinRate, watched, recentLogs, monthlyData, maxMonthlyCount,
-    leaderboard, stadiumStatsList, companionStatsList,
+    leaderboard, stadiumStatsList, companionRecord,
     weatherStatsList, bestWeather,
   } = derivedStats;
 
   const currentMonthNum = parseInt(getTodayString().split('-')[1]);
 
   const winColor = isDark ? activeColors.brandRed : activeColors.brandNavy;
+  // The dark theme and a custom color use one color for both brand roles.
+  const lossColor = winColor === activeColors.brandRed ? '#FDA29B' : activeColors.brandRed;
 
   const ink = isDark ? '#F2F4F7' : activeColors.brandNavy;
   const WEATHER = {
@@ -288,7 +275,7 @@ export default function AnalysisScreen({ theme = 'light', logs: allLogs = [], my
           <View style={[styles.wdlBar, { backgroundColor: activeColors.bgTag }]}>
             {wins > 0 && <View style={{ flex: wins, backgroundColor: winColor }} />}
             {draws > 0 && <View style={{ flex: draws, backgroundColor: '#98A2B3' }} />}
-            {losses > 0 && <View style={{ flex: losses, backgroundColor: activeColors.brandRed }} />}
+            {losses > 0 && <View style={{ flex: losses, backgroundColor: lossColor }} />}
           </View>
           <RollingNumber style={[styles.summarySub, { color: activeColors.textMuted }]}>{wins}승 · {draws}무 · {losses}패{watched > 0 ? ` · 관전 ${watched}` : ''}</RollingNumber>
         </View>
@@ -307,7 +294,7 @@ export default function AnalysisScreen({ theme = 'light', logs: allLogs = [], my
         ))}
       </View>
       {(() => {
-        const mate = bestOf(companionStatsList);
+        const mate = bestOf(companionRecord.mates);
         const place = bestOf(stadiumStatsList);
         const weather = bestWeather;
         const rows = [
@@ -338,7 +325,7 @@ export default function AnalysisScreen({ theme = 'light', logs: allLogs = [], my
         <Text style={[styles.cardTitle, { color: ink, marginBottom: 0 }]}>최근 10경기</Text>
       </View>
       {recentLogs.length === 0 ? (
-        <Text style={[styles.emptyText, { color: activeColors.textMuted }]}>기록된 경기가 없어요.</Text>
+        <Text style={[styles.emptyText, { color: activeColors.textMuted }]}>기록된 경기가 없어요</Text>
       ) : (
         <View style={styles.formRow}>
           {recentLogs.map((log, i) => {
@@ -371,7 +358,6 @@ export default function AnalysisScreen({ theme = 'light', logs: allLogs = [], my
     };
     const yTicks = getYTicks();
     const accentColor = isDark ? activeColors.brandRed : activeColors.brandNavy;
-    const dimTint = isDark ? '#EE3224' : '#001C48';
 
     return (
       <View key="monthly" style={[styles.statsCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
@@ -420,7 +406,7 @@ export default function AnalysisScreen({ theme = 'light', logs: allLogs = [], my
                               styles.barFill,
                               {
                                 height: barHeight,
-                                backgroundColor: isCurrentMonth ? accentColor : dimTint,
+                                backgroundColor: accentColor,
                               },
                             ]}
                           />
@@ -455,7 +441,7 @@ export default function AnalysisScreen({ theme = 'light', logs: allLogs = [], my
   const renderRankRow = (item, idx, leading, divider) => {
     return (
       <View key={item.name} style={[styles.rankRow, divider && { borderTopWidth: 1, borderTopColor: activeColors.dividerColor }]}>
-        <Text style={[styles.rankNo, { color: idx === 0 ? ink : activeColors.textMuted }]}>{idx + 1}</Text>
+        <Text style={[styles.rankNo, { color: idx === 0 ? ink : activeColors.textMuted }]}>{idx === null ? '' : idx + 1}</Text>
         {leading(item)}
         <View style={styles.rankMain}>
           <Text style={[styles.rankName, { color: activeColors.textBody }]} numberOfLines={1}>{item.name}</Text>
@@ -476,6 +462,13 @@ export default function AnalysisScreen({ theme = 'light', logs: allLogs = [], my
       <Ionicons name="location-outline" size={16} color={ink} />
     </View>
   );
+  const leadAlone = () => (
+    <View style={[styles.rankIcon, { backgroundColor: activeColors.bgTag }]}>
+      <Ionicons name="person-outline" size={16} color={ink} />
+    </View>
+  );
+  // Games seen alone close the list, outside the ranking of people.
+  const renderAlone = () => companionRecord.alone && renderRankRow(companionRecord.alone, null, leadAlone, companionRecord.mates.length > 0);
   const leadMate = (item) => (
     <View style={[styles.rankIcon, { backgroundColor: activeColors.bgTag }]}>
       <Text style={[styles.mateAvatarText, { color: ink }]}>{item.name.charAt(0)}</Text>
@@ -506,17 +499,18 @@ export default function AnalysisScreen({ theme = 'light', logs: allLogs = [], my
     );
   };
 
-  const renderRanking = ({ key, title, list, leading, empty, onMore, highlights }) => {
+  const renderRanking = ({ key, title, list, leading, empty, onMore, highlights, footer = null }) => {
     const top = list.slice(0, 5);
     return (
       <View key={key} style={[styles.statsCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
         <Text style={[styles.cardTitle, { color: ink }]}>{title}</Text>
-        {list.length === 0 ? (
+        {list.length === 0 && !footer ? (
           <Text style={[styles.emptyText, { color: activeColors.textMuted }]}>{empty}</Text>
         ) : (
           <View style={styles.rankList}>
             {highlights && renderHighlights(list, highlights)}
             {top.map((item, idx) => renderRankRow(item, idx, leading, idx > 0))}
+            {footer}
             {list.length > top.length && (
               <TouchableOpacity style={[styles.moreBtn, { borderTopColor: activeColors.dividerColor }]} onPress={onMore} accessibilityRole="button">
                 <Text style={[styles.moreBtnText, { color: ink }]}>전체 보기</Text>
@@ -533,7 +527,7 @@ export default function AnalysisScreen({ theme = 'light', logs: allLogs = [], my
     title: '상대 전적',
     list: leaderboard,
     leading: leadTeam,
-    empty: '전적 정보가 없어요.',
+    empty: '전적 정보가 없어요',
     onMore: () => setOpponentModalVisible(true),
   });
 
@@ -543,7 +537,7 @@ export default function AnalysisScreen({ theme = 'light', logs: allLogs = [], my
     highlights: ['승률 좋은 구장', '승률 낮은 구장'],
     list: stadiumStatsList,
     leading: leadStadium,
-    empty: '경기장 기록이 없어요.',
+    empty: '경기장 기록이 없어요',
     onMore: () => setStadiumModalVisible(true),
   });
 
@@ -551,9 +545,10 @@ export default function AnalysisScreen({ theme = 'light', logs: allLogs = [], my
     key: 'companion',
     title: '직관 메이트',
     highlights: ['승리 메이트', '패배 메이트'],
-    list: companionStatsList,
+    list: companionRecord.mates,
+    footer: renderAlone(),
     leading: leadMate,
-    empty: '메이트 기록이 없어요.',
+    empty: '메이트 기록이 없어요',
     onMore: () => setCompanionModalVisible(true),
   });
 
@@ -583,7 +578,7 @@ export default function AnalysisScreen({ theme = 'light', logs: allLogs = [], my
     // The meter is this card's one exception to the app palette: a warm-to-
     // cool dial reads as a verdict at a glance.
     const zones = [
-      ['최악', 0, 20, activeColors.brandRed],
+      ['최악', 0, 20, '#E02D1F'],
       ['답답', 20, 45, '#F79009'],
       ['무난', 45, 65, '#98A2B3'],
       ['만족', 65, 85, '#12B76A'],
@@ -601,7 +596,7 @@ export default function AnalysisScreen({ theme = 'light', logs: allLogs = [], my
       <View key="referee" style={[styles.statsCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
         <Text style={[styles.cardTitle, { color: ink }]}>심판 판정</Text>
         {refLogs.length === 0 ? (
-          <Text style={[styles.emptyText, { color: activeColors.textMuted }]}>심판 평가 기록이 없어요.</Text>
+          <Text style={[styles.emptyText, { color: activeColors.textMuted }]}>심판 평가 기록이 없어요</Text>
         ) : (
           <View style={styles.cardBody}>
             <RefereeMeter
@@ -717,7 +712,8 @@ export default function AnalysisScreen({ theme = 'light', logs: allLogs = [], my
 
             {/* List */}
             <ScrollView contentContainerStyle={styles.sheetList}>
-              {renderSheetRows(companionStatsList, leadMate)}
+              {renderSheetRows(companionRecord.mates, leadMate)}
+              {renderAlone()}
             </ScrollView>
             <BottomInset />
           </Animated.View>

@@ -24,7 +24,7 @@ export function createCallbackConsumer(getAuth, timeoutMs = 15000) {
       // Keep the server's reason: log it and show its code. No tokens are included.
       const reason = params.get('error_code') || params.get('error');
       console.warn('[auth] callback error:', reason, params.get('error_description') || '');
-      return Promise.reject(new Error(`카카오 로그인을 완료하지 못했습니다. 다시 시도해주세요. (${reason})`));
+      return Promise.reject(new Error(`카카오 로그인을 끝내지 못했어요. 다시 시도해 주세요. (${reason})`));
     }
     // Only a PKCE code is accepted, and it can be exchanged only with the
     // verifier this device stored when its own login started. Tokens in the
@@ -76,7 +76,7 @@ export function waitForNativeRedirect({ linking, appState, openBrowser, timeoutM
     });
     stateSub = appState.addEventListener('change', foreground);
     deadline = setTimeout(() => {
-      const error = new Error('로그인 대기 시간이 지났습니다. 다시 시도해주세요.');
+      const error = new Error('로그인 대기 시간이 지났어요. 다시 시도해 주세요.');
       error.code = 'TIMEOUT';
       finish(null, error);
     }, timeoutMs);

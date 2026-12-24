@@ -16,13 +16,13 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import BottomInset from '../components/BottomInset';
-import { SEASONS, homeStadium, seasonOf, teamsOf } from '../constants/TeamData';
-import SeasonChips from '../components/ui/SeasonChips';
+import { homeStadium, seasonOf, stadiumName, teamsOf } from '../constants/TeamData';
+import DatePickerSheet from '../components/DatePickerSheet';
 import { Colors } from '../constants/Colors';
 import { webContentWidth } from '../constants/sharedStyles';
 import TeamBadge from '../components/TeamBadge';
 import { getRefereeStatus } from '../utils/refereeStatus';
-import { getTodayString, buildMonthGrid } from '../utils/date';
+import { getTodayString } from '../utils/date';
 import useSwipeDismissModal from '../hooks/useSwipeDismissModal';
 import useBack from '../hooks/useBack';
 import { showAlert } from '../utils/appAlert';
@@ -33,6 +33,8 @@ import Fold from '../components/ui/Fold';
 import ToggleSwitch from '../components/ui/ToggleSwitch';
 import PressableScale from '../components/ui/PressableScale';
 import StarInput from '../components/ui/StarInput';
+import { MAX_MEMO, amountInput } from '../utils/expense';
+import { companionName, restoreCompanions } from '../utils/companions';
 import { recentUnloggedMatches, matchesOn, findLogForMatch, toAutofill } from '../utils/recentMatches';
 
 
@@ -155,75 +157,6 @@ export default function DiaryWriteScreen({
     },
   })).current;
   const [datePickerVisible, setDatePickerVisible] = useState(false);
-  const [pickerCalendarDate, setPickerCalendarDate] = useState(new Date());
-
-  // Seasons to jump to in the date picker; a coming season has no games to log.
-  const pickerSeasons = SEASONS.filter((y) => y <= new Date().getFullYear());
-
-  const openDatePicker = () => {
-    let initialDate = new Date();
-    if (date.trim()) {
-      const parsed = new Date(date.trim());
-      if (!isNaN(parsed.getTime())) {
-        initialDate = parsed;
-      }
-    }
-    setPickerCalendarDate(initialDate);
-    setDatePickerVisible(true);
-  };
-
-  const renderPickerCalendarCells = () => {
-    const year = pickerCalendarDate.getFullYear();
-    const month = pickerCalendarDate.getMonth();
-    const { firstDayIndex, lastDate, prevLastDate, monthStr } = buildMonthGrid(year, month);
-
-    const cells = [];
-
-    // 1. Prev month trailing cells
-    for (let i = firstDayIndex - 1; i >= 0; i--) {
-      const dayNum = prevLastDate - i;
-      cells.push(
-        <View key={`prev-${dayNum}`} style={{ width: '14.28%', aspectRatio: 1, justifyContent: 'center', alignItems: 'center' }}>
-          <Text style={{ color: activeColors.textMuted, opacity: 0.3, fontSize: 12 }}>{dayNum}</Text>
-        </View>
-      );
-    }
-
-    // 2. Current month cells
-    for (let i = 1; i <= lastDate; i++) {
-      const dayStr = `${monthStr}-${i.toString().padStart(2, '0')}`;
-      const isSelected = date === dayStr;
-      
-      cells.push(
-        <TouchableOpacity
-          key={`curr-${i}`}
-          style={{
-            width: '14.28%',
-            aspectRatio: 1,
-            justifyContent: 'center',
-            alignItems: 'center',
-          }}
-          onPress={() => {
-            setDate(dayStr);
-            setDatePickerVisible(false);
-          }}
-        >
-          {/* Fixed-size circle so the highlight stays round on any screen
-              width - a radius on the percentage-width cell itself only looks
-              circular on narrow viewports. */}
-          <View style={[styles.pickerDayCircle, isSelected && { backgroundColor: activeColors.brandRed }]}>
-            <Text style={{
-              fontSize: 12,
-              fontWeight: '700',
-              color: isSelected ? '#ffffff' : activeColors.textBody,
-            }}>{i}</Text>
-          </View>
-        </TouchableOpacity>
-      );
-    }
-
-    return cells;
-  };
 
   // Step 3 (지출일지 기록) Integrated Expenses State - a flat list of entries
   // (not one-slot-per-category) so a category can hold multiple expenses.
@@ -266,9 +199,6 @@ export default function DiaryWriteScreen({
   const { translateY: teamTranslateY, panResponder: teamPanResponder } =
     useSwipeDismissModal(() => setPickerVisible(false));
 
-  const { translateY: dateTranslateY, panResponder: datePanResponder } =
-    useSwipeDismissModal(() => setDatePickerVisible(false));
-
   const activeColors = Colors[theme];
   const ink = theme === 'dark' ? '#F2F4F7' : activeColors.brandNavy;
   const inkFill = theme === 'dark' ? 'rgba(242, 244, 247, 0.12)' : 'rgba(0, 28, 72, 0.06)';
@@ -278,7 +208,7 @@ export default function DiaryWriteScreen({
   useEffect(() => {
     if (autofillData) {
       setDate(autofillData.date || getTodayString());
-      setStadium(autofillData.stadium || '');
+      setStadium(stadiumName(autofillData.stadium));
       setHomeTeam(autofillData.homeTeam || '');
       setAwayTeam(autofillData.awayTeam || '');
       setHomeScore(autofillData.homeScore !== undefined && autofillData.homeScore !== null ? String(autofillData.homeScore) : '');
@@ -295,21 +225,17 @@ export default function DiaryWriteScreen({
       setHomeTeam(editLogData.homeTeam || '');
       setAwayTeam(editLogData.awayTeam || '');
       setDate(editLogData.date || getTodayString());
-      setStadium(editLogData.stadium || '');
+      setStadium(stadiumName(editLogData.stadium));
       setRating(editLogData.rating || 0);
       setPhotos(editLogData.photos || (editLogData.photo ? [editLogData.photo] : []));
       setReview(editLogData.review || '');
 
       const loadedCompanion = editLogData.companion || '혼관';
       if (editLogData.companionFriendIds && editLogData.companionFriendIds.length > 0) {
-        // Saved with linked friends - each becomes a restorable slot, but any
-        // manually-typed extra name isn't stored separately from the joined
-        // display string, so that portion is left blank for re-entry on edit.
         setCompanionChip('친구');
         setCustomCompanionText('');
-        setCompanionSlots(editLogData.companionFriendIds.map((fid, i) => ({
-          id: 'existing-' + i, mode: 'friend', friendId: fid, customText: '',
-        })));
+        setCompanionSlots(restoreCompanions(loadedCompanion, editLogData.companionFriendIds, friends)
+          .map((row, i) => ({ id: 'existing-' + i, ...row })));
       } else if (['혼관', '친구', '가족', '연인', '기타'].includes(loadedCompanion)) {
         setCompanionChip(loadedCompanion);
         setCustomCompanionText('');
@@ -344,11 +270,11 @@ export default function DiaryWriteScreen({
   const validateStep = (currentStep) => {
     if (currentStep === 1) {
       if (!homeTeam || !awayTeam) {
-        showAlert('알림', '경기할 양 팀 구단을 선택해주세요.');
+        showAlert('알림', '두 팀을 모두 선택해 주세요.');
         return false;
       }
       if (homeTeam === awayTeam) {
-        showAlert('알림', '동일한 구단끼리는 경기를 치를 수 없습니다.');
+        showAlert('알림', '같은 팀끼리는 경기할 수 없어요.');
         return false;
       }
       const scoreH = homeScore.trim();
@@ -358,11 +284,11 @@ export default function DiaryWriteScreen({
         return false;
       }
       if (!/^\d+$/.test(scoreH) || !/^\d+$/.test(scoreA)) {
-        showAlert('알림', '점수는 올바른 숫자 형태로 기입해주세요.');
+        showAlert('알림', '점수는 숫자로 입력해 주세요.');
         return false;
       }
       if (!date.trim()) {
-        showAlert('알림', '직관 날짜를 선택해주세요.');
+        showAlert('알림', '직관 날짜를 선택해 주세요.');
         return false;
       }
       if (date.trim() > getTodayString()) {
@@ -375,7 +301,7 @@ export default function DiaryWriteScreen({
       }
     } else if (currentStep === 2) {
       if (rating === 0) {
-        showAlert('알림', '이번 경기 직관 경험에 대한 평점 별점을 선택해주세요.');
+        showAlert('알림', '별점을 선택해 주세요.');
         return false;
       }
     }
@@ -443,7 +369,7 @@ export default function DiaryWriteScreen({
       }
     } catch (e) {
       reportError(e, { where: 'diary photo picker' });
-      showAlert('오류', '이미지를 불러오는 도중 오류가 발생했습니다.');
+      showAlert('이미지를 불러오지 못했어요', '잠시 후 다시 시도해 주세요.');
     }
   };
 
@@ -455,12 +381,7 @@ export default function DiaryWriteScreen({
     if (!validateStep(1) || !validateStep(2)) return;
 
     const slotFriendIds = companionSlots.filter((s) => s.mode === 'friend' && s.friendId).map((s) => s.friendId);
-    const slotNames = companionSlots.map((s) => {
-      if (s.mode === 'friend') {
-        return friends.find((f) => f.id === s.friendId)?.nickname;
-      }
-      return s.customText.trim();
-    }).filter(Boolean);
+    const slotNames = companionSlots.map((s) => companionName(s, friends)).filter(Boolean);
     const finalCompanion = companionChip === '친구'
       ? (slotNames.join(', ') || '친구')
       : companionChip === '기타'
@@ -474,7 +395,7 @@ export default function DiaryWriteScreen({
       homeScore: parseInt(homeScore, 10),
       awayScore: parseInt(awayScore, 10),
       date: date.trim(),
-      stadium: stadium.trim() || 'K리그 경기장',
+      stadium: stadiumName(stadium),
       rating,
       photos,
       photo: photos[0] || null,
@@ -596,7 +517,7 @@ export default function DiaryWriteScreen({
             })}
             <TouchableOpacity
               style={[styles.pickFind, { borderColor: activeColors.borderColor }]}
-              onPress={() => { setEntryMode('form'); openDatePicker(); }}
+              onPress={() => { setEntryMode('form'); setDatePickerVisible(true); }}
               accessibilityRole="button"
             >
               <Ionicons name="calendar-outline" size={18} color={activeColors.textBody} />
@@ -726,7 +647,7 @@ export default function DiaryWriteScreen({
                     alignItems: 'center',
                   }
                 ]}
-                onPress={openDatePicker}
+                onPress={() => setDatePickerVisible(true)}
               >
                 <Text style={{ color: date ? activeColors.textBody : activeColors.textMuted, fontSize: 13, fontWeight: '600' }}>
                   {date || '날짜 선택'}
@@ -914,7 +835,7 @@ export default function DiaryWriteScreen({
               {companionChip === '친구' && (
                 <View style={{ marginTop: 10, gap: 8 }}>
                   {companionSlots.map((slot) => {
-                    const friend = slot.mode === 'friend' ? friends.find((f) => f.id === slot.friendId) : null;
+                    const friend = slot.mode === 'friend';
                     return (
                       <View key={slot.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                         <View style={{
@@ -932,7 +853,7 @@ export default function DiaryWriteScreen({
                           <Ionicons name={friend ? 'person' : 'create-outline'} size={15} color={friend ? ink : activeColors.textMuted} />
                           {friend ? (
                             <>
-                              <Text style={{ flex: 1, fontSize: 13, fontWeight: '800', color: activeColors.textBody }} numberOfLines={1}>{friend.nickname}</Text>
+                              <Text style={{ flex: 1, fontSize: 13, fontWeight: '800', color: activeColors.textBody }} numberOfLines={1}>{companionName(slot, friends)}</Text>
                             </>
                           ) : (
                             <TextInput
@@ -1256,6 +1177,7 @@ export default function DiaryWriteScreen({
                           placeholderTextColor={activeColors.textMuted}
                           value={entry.memo}
                           onChangeText={(t) => updateExpenseEntry(entry.id, 'memo', t)}
+                          maxLength={MAX_MEMO}
                           accessibilityLabel={`${cat.label} 메모`}
                         />
                       </View>
@@ -1266,8 +1188,7 @@ export default function DiaryWriteScreen({
                           placeholder="0"
                           placeholderTextColor={activeColors.textMuted}
                           value={entry.amount}
-                          onChangeText={(t) => updateExpenseEntry(entry.id, 'amount', t.replace(/[^0-9]/g, ''))}
-                          maxLength={8}
+                          onChangeText={(t) => updateExpenseEntry(entry.id, 'amount', amountInput(t, entry.amount, showAlert))}
                           accessibilityLabel={`${cat.label} 금액`}
                         />
                         <Text style={[styles.ledgerWon, { color: activeColors.textMuted }]}>원</Text>
@@ -1382,7 +1303,7 @@ export default function DiaryWriteScreen({
                 onPress={() => setPickerDivision('k1')}
               >
                 <Text style={[styles.toggleBtnText, { color: pickerDivision === 'k1' ? activeColors.textBody : activeColors.textMuted }]}>
-                  K리그 1
+                  K리그1
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
@@ -1390,7 +1311,7 @@ export default function DiaryWriteScreen({
                 onPress={() => setPickerDivision('k2')}
               >
                 <Text style={[styles.toggleBtnText, { color: pickerDivision === 'k2' ? activeColors.textBody : activeColors.textMuted }]}>
-                  K리그 2
+                  K리그2
                 </Text>
               </TouchableOpacity>
             </View>
@@ -1399,7 +1320,7 @@ export default function DiaryWriteScreen({
             <ScrollView style={{ maxHeight: 300 }}>
               {showK1 && (
                 <View style={styles.pickerLeagueSection}>
-                  <Text style={[styles.pickerLeagueTitle, { color: activeColors.textMuted }]}>K리그 1</Text>
+                  <Text style={[styles.pickerLeagueTitle, { color: activeColors.textMuted }]}>K리그1</Text>
                   <View style={styles.pickerGrid}>
                     {pickerTeams.K1.map((name) => (
                       <TouchableOpacity
@@ -1417,7 +1338,7 @@ export default function DiaryWriteScreen({
 
               {showK2 && (
                 <View style={styles.pickerLeagueSection}>
-                  <Text style={[styles.pickerLeagueTitle, { color: activeColors.textMuted }]}>K리그 2</Text>
+                  <Text style={[styles.pickerLeagueTitle, { color: activeColors.textMuted }]}>K리그2</Text>
                   <View style={styles.pickerGrid}>
                     {pickerTeams.K2.map((name) => (
                       <TouchableOpacity
@@ -1445,81 +1366,13 @@ export default function DiaryWriteScreen({
         </View>
       </Modal>
 
-      {/* Date Picker Overlay Modal */}
-      <Modal
-        animationType="slide"
-        transparent={true}
+      <DatePickerSheet
+        theme={theme}
         visible={datePickerVisible}
-        onRequestClose={() => setDatePickerVisible(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <Animated.View style={[styles.modalSheet, { backgroundColor: activeColors.bgApp, transform: [{ translateY: dateTranslateY }] }]}>
-            <View style={{ position: 'absolute', top: 0, left: 0, right: 0, paddingTop: 14, paddingBottom: 10, alignItems: 'center', justifyContent: 'center', zIndex: 10 }} {...datePanResponder.panHandlers}>
-              <View style={[styles.modalHeaderDrag, { marginBottom: 0 }]} />
-            </View>
-            <Text style={[styles.modalTitle, { color: activeColors.brandNavy }]}>날짜 선택</Text>
-
-            {/* Picker Month Navigation */}
-            <SeasonChips
-              theme={theme}
-              seasons={pickerSeasons}
-              value={pickerCalendarDate.getFullYear()}
-              onChange={(y) => setPickerCalendarDate(new Date(y, pickerCalendarDate.getMonth(), 1))}
-              withAll={false}
-              style={{ marginBottom: 10 }}
-            />
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 15, paddingHorizontal: 10 }}>
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel="이전"
-                onPress={() => {
-                  const y = pickerCalendarDate.getFullYear();
-                  const m = pickerCalendarDate.getMonth();
-                  setPickerCalendarDate(new Date(y, m - 1, 1));
-                }}
-                style={{ padding: 8 }}
-              >
-                <Ionicons name="chevron-back" size={20} color={activeColors.textBody} />
-              </TouchableOpacity>
-              <Text style={{ fontSize: 15, fontWeight: '800', color: activeColors.textBody }}>
-                {pickerCalendarDate.getFullYear()}년 {(pickerCalendarDate.getMonth() + 1)}월
-              </Text>
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel="다음"
-                onPress={() => {
-                  const y = pickerCalendarDate.getFullYear();
-                  const m = pickerCalendarDate.getMonth();
-                  setPickerCalendarDate(new Date(y, m + 1, 1));
-                }}
-                style={{ padding: 8 }}
-              >
-                <Ionicons name="chevron-forward" size={20} color={activeColors.textBody} />
-              </TouchableOpacity>
-            </View>
-
-            {/* Calendar Weekday Labels */}
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 }}>
-              {['일', '월', '화', '수', '목', '금', '토'].map((wd, index) => (
-                <View key={wd} style={{ width: '14.28%', alignItems: 'center' }}>
-                  <Text style={{ fontSize: 11, fontWeight: '800', color: index === 0 ? '#E30613' : index === 6 ? (theme === 'dark' ? '#5B8DEF' : '#0047A0') : activeColors.textMuted }}>
-                    {wd}
-                  </Text>
-                </View>
-              ))}
-            </View>
-
-            {/* Calendar Grid cells wrapper */}
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', width: '100%' }}>
-              {renderPickerCalendarCells()}
-            </View>
-
-            <TouchableOpacity
-              style={[styles.modalCloseBtn, { backgroundColor: activeColors.bgTag, marginTop: 20 }]}
-              onPress={() => setDatePickerVisible(false)}
-            >
-              <Text style={[styles.modalCloseBtnText, { color: activeColors.textBody }]}>닫기</Text>
-            </TouchableOpacity>
-            <BottomInset />
-          </Animated.View>
-        </View>
-      </Modal>
+        value={date}
+        onPick={setDate}
+        onClose={() => setDatePickerVisible(false)}
+      />
     </View>
   );
 }
@@ -1901,13 +1754,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '900',
     marginBottom: 2,
-  },
-  pickerDayCircle: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   pickLabel: { fontSize: 13, fontWeight: '700', marginTop: 4, marginBottom: 8 },
   pickCard: {

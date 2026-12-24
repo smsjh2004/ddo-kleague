@@ -1,5 +1,7 @@
 import { SEASONS, homeStadium, leagueOf, stadiumName, teamsOf } from '../constants/TeamData';
 
+import { companionsOf } from './companions.js';
+
 export const WATCHED = '관전';
 
 // Helper to determine match outcome relative to myTeam (same rule used in
@@ -60,19 +62,6 @@ function getLongestOutcomeStreak(logs, myTeam, outcome) {
   return getLongestRun(sorted, (log) => calculateOutcome(log, myTeam) === outcome);
 }
 
-// A fun, dynamically computed "current title" summarizing the fan's overall
-// win rate - shown as a pill next to the nickname on My Page.
-export function getAchievementTitle(logs, myTeam) {
-  const { played, winRate } = recordOf(logs, myTeam);
-  if (played === 0) return { emoji: '🌱', text: '새싹 직관러' };
-
-  if (winRate >= 80) return { emoji: '🏆', text: '걸어다니는 승리요정' };
-  if (winRate >= 60) return { emoji: '😎', text: '근본있는 직관러' };
-  if (winRate >= 40) return { emoji: '😐', text: '그냥저냥 직관러' };
-  if (winRate >= 20) return { emoji: '😅', text: '승리가 고픈 직관러' };
-  return { emoji: '🌧️', text: '비운의 직관러' };
-}
-
 // Auto-calculated achievement set derived from diary logs (+ optionally
 // registered goods / which matches each item was worn to) - no extra
 // backend table needed beyond what MyPageScreen already fetches.
@@ -85,10 +74,13 @@ export function getAchievements(logs, myTeam, goods = [], goodsLogLinks = []) {
   const cleanMyTeam = (myTeam || '').trim();
   const sorted = sortByDate(logs);
 
-  const homeLogs = logs.filter((log) => log.homeTeam.trim() === cleanMyTeam);
-  const homeWins = homeLogs.filter((log) => calculateOutcome(log, myTeam) === '승').length;
-  const awayLogs = logs.filter((log) => log.homeTeam.trim() !== cleanMyTeam);
-  const awayWins = awayLogs.filter((log) => calculateOutcome(log, myTeam) === '승').length;
+  // Only the fan's own games with a score count toward win rates.
+  const played = playedLogs(logs, myTeam);
+  const playedHome = played.filter((log) => log.homeTeam.trim() === cleanMyTeam);
+  const playedAway = played.filter((log) => log.awayTeam.trim() === cleanMyTeam);
+  const homeWins = playedHome.filter((log) => calculateOutcome(log, myTeam) === '승').length;
+  const awayLogs = logs.filter((log) => log.awayTeam.trim() === cleanMyTeam);
+  const awayWins = playedAway.filter((log) => calculateOutcome(log, myTeam) === '승').length;
 
   const longestWinStreak = getLongestOutcomeStreak(logs, myTeam, '승');
   const longestLoseStreak = getLongestOutcomeStreak(logs, myTeam, '패');
@@ -103,10 +95,8 @@ export function getAchievements(logs, myTeam, goods = [], goodsLogLinks = []) {
   const weatherSeen = new Set(logs.map((log) => log.weather).filter(Boolean));
   const stadiumsSeen = new Set(logs.map((log) => stadiumName(log.stadium)).filter(Boolean));
   const awayStadiumsSeen = new Set(awayLogs.map((log) => stadiumName(log.stadium)).filter(Boolean));
-  const companionsSeen = new Set(
-    logs.map((log) => (log.companion || '').trim()).filter((c) => c && c !== '혼관')
-  );
-  const hasMultiPhotoLog = logs.some((log) => Array.isArray(log.photos) && log.photos.length >= 3);
+  const companionsSeen = new Set(logs.flatMap(companionsOf));
+  const photoLogCount = logs.filter((log) => log.photos?.length > 0).length;
   const refereeLogs = logs.filter((log) => log.refereeScore !== undefined && log.refereeScore !== null);
   const hasLowRefLog = refereeLogs.some((log) => log.refereeScore <= 10);
   const hasHighRefLog = refereeLogs.some((log) => log.refereeScore >= 95);
@@ -348,14 +338,14 @@ export function getAchievements(logs, myTeam, goods = [], goodsLogLinks = []) {
       emoji: '💯',
       label: '승률 100%의 사나이/여자',
       description: '5경기 이상 직관 승률 100%',
-      unlocked: total >= 5 && wins === total,
+      unlocked: played.length >= 5 && wins === played.length,
     },
     {
       id: 'perfect_loserate',
       emoji: '🫠',
       label: '마이너스의 손',
       description: '5경기 이상 직관 승률 0%. 오히려 대단함',
-      unlocked: total >= 5 && wins === 0,
+      unlocked: played.length >= 5 && wins === 0,
     },
     {
       id: 'jinx_breaker',
@@ -376,14 +366,14 @@ export function getAchievements(logs, myTeam, goods = [], goodsLogLinks = []) {
       emoji: '✈️',
       label: '완벽한 원정',
       description: '원정 3경기 이상, 전승',
-      unlocked: awayLogs.length >= 3 && awayWins === awayLogs.length,
+      unlocked: playedAway.length >= 3 && awayWins === playedAway.length,
     },
     {
       id: 'perfect_home',
       emoji: '🏟️',
       label: '완벽한 홈',
       description: '홈 3경기 이상, 전승',
-      unlocked: homeLogs.length >= 3 && homeWins === homeLogs.length,
+      unlocked: playedHome.length >= 3 && homeWins === playedHome.length,
     },
     {
       id: 'away_first',
@@ -529,8 +519,8 @@ export function getAchievements(logs, myTeam, goods = [], goodsLogLinks = []) {
       id: 'photographer',
       emoji: '📸',
       label: '포토그래퍼',
-      description: '사진 3장 이상 남긴 직관일지가 있어요',
-      unlocked: hasMultiPhotoLog,
+      description: '사진을 남긴 직관일지 10개',
+      unlocked: photoLogCount >= 10,
     },
     {
       id: 'referee_critic',

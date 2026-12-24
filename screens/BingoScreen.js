@@ -1,20 +1,21 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Animated, Text, View, TouchableOpacity, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { Colors } from '../constants/Colors';
 import { storage } from '../utils/storage';
-import { getTodayString } from '../utils/date';
 import { showAlert } from '../utils/appAlert';
-import { getBingoGrid, getStampedStadiumKeys, countCompletedBingoLines } from '../constants/stadiumBingo';
+import { bingoBoardCount, completedBingoBoards, getBingoGrid, getStampedStadiumKeys, countCompletedBingoLines } from '../constants/stadiumBingo';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import StampMark from '../components/ui/StampMark';
 import GrowBar from '../components/ui/GrowBar';
 import ScreenHeader from '../components/ui/ScreenHeader';
 import { useReduceMotion } from '../utils/motion';
 
-const HISTORY_KEY = 'kleague_bingo_history';
-const ROUND_KEYS = { k1: 'kleague_bingo_round_k1', k2: 'kleague_bingo_round_k2' };
-const STAMPED_KEY = 'kleague_bingo_stamped'; // stadiums whose stamp has been shown landing
-const DIVISION_LABELS = { k1: 'K리그 1', k2: 'K리그 2' };
+// Stadiums whose stamp has been shown landing, per account on this phone. Only
+// the animation depends on it; the boards themselves come from the diary.
+const stampedKey = (userId) => `kleague_bingo_stamped:${userId}`;
+// Older versions kept the boards on the phone, shared by every account.
+const OLD_KEYS = ['kleague_bingo_history', 'kleague_bingo_round_k1', 'kleague_bingo_round_k2', 'kleague_bingo_stamped'];
+const DIVISION_LABELS = { k1: 'K리그1', k2: 'K리그2' };
 
 // One stadium. `stamp`: 'none', 'landing' (drops now, once per stadium) or 'done'.
 function BingoCell({ stadium, stamp, size, theme, delay, onLand }) {
@@ -59,84 +60,73 @@ function BingoCell({ stadium, stamp, size, theme, delay, onLand }) {
   );
 }
 
-export default function BingoScreen({ theme = 'light', logs = [], myTeam, onBack }) {
+export default function BingoScreen({ theme = 'light', userId, logs = [], myTeam, onBack }) {
   const activeColors = Colors[theme];
   const isDark = theme === 'dark';
   const [division, setDivision] = useState('k1');
-  const [roundK1, setRoundK1] = useState(0);
-  const [roundK2, setRoundK2] = useState(0);
-  const [history, setHistory] = useState([]);
   const [historyVisible, setHistoryVisible] = useState(false);
-  const [seen, setSeen] = useState(null); // null until everything saved has been read
+  const [seen, setSeen] = useState(null); // null until it has been read
+  const [rounds, setRounds] = useState(null); // the board on screen, per division
   const landedNow = useRef(false);
 
-  useEffect(() => {
-    Promise.all([
-      storage.getItem(ROUND_KEYS.k1, 0),
-      storage.getItem(ROUND_KEYS.k2, 0),
-      storage.getItem(HISTORY_KEY, []),
-      storage.getItem(STAMPED_KEY, []),
-    ]).then(([k1, k2, saved, stamped]) => {
-      setRoundK1(k1 || 0);
-      setRoundK2(k2 || 0);
-      setHistory(Array.isArray(saved) ? saved : []);
-      setSeen(Array.isArray(stamped) ? stamped : []);
-    });
-  }, []);
+  const completed = useMemo(() => ({
+    k1: completedBingoBoards(logs, 'k1', myTeam),
+    k2: completedBingoBoards(logs, 'k2', myTeam),
+  }), [logs, myTeam]);
 
-  const round = division === 'k1' ? roundK1 : roundK2;
+  useEffect(() => {
+    let cancelled = false;
+    OLD_KEYS.forEach((key) => storage.removeItem(key).catch(() => {}));
+    storage.getItem(stampedKey(userId), null).catch(() => null).then((saved) => {
+      if (cancelled) return;
+      // On a new phone the full boards are already history; only the stamps on
+      // the current board land again.
+      setSeen(Array.isArray(saved) ? saved : [...completed.k1, ...completed.k2].flatMap((board) => board.keys));
+    });
+    return () => { cancelled = true; };
+  }, [userId]); // eslint-disable-line react-hooks/exhaustive-deps -- read once per account
+
+  // The first board that is not full yet, or the last one. A board counts as
+  // full here only after its stamps have landed.
+  const boardOf = (key) => {
+    const full = completed[key].filter((board) => board.keys.every((k) => seen?.includes(k))).length;
+    return Math.min(full, bingoBoardCount(key, myTeam) - 1);
+  };
+  const targetK1 = boardOf('k1');
+  const targetK2 = boardOf('k2');
+  const round = rounds ? Math.min(rounds[division], bingoBoardCount(division, myTeam) - 1) : 0;
   const grid = getBingoGrid(division, myTeam, round);
   const visitedKeys = getStampedStadiumKeys(logs, grid);
   // A stadium's first stamp lands in front of the fan, one after another; the
   // counts follow the stamps that are already on the board.
   const stampedKeys = new Set([...visitedKeys].filter((key) => seen?.includes(key)));
-  const landing = seen ? grid.find((s) => visitedKeys.has(s.key) && !seen.includes(s.key))?.key : null;
+  const landing = seen && rounds ? grid.find((s) => visitedKeys.has(s.key) && !seen.includes(s.key))?.key : null;
   const onLand = (key) => {
     landedNow.current = true;
     const next = [...seen, key];
     setSeen(next);
-    storage.setItem(STAMPED_KEY, next);
+    storage.setItem(stampedKey(userId), next);
   };
   const lineCount = countCompletedBingoLines(stampedKeys, grid);
-  const isComplete = grid.length > 0 && stampedKeys.size === grid.length;
   // Pixel cell size: a % width with aspectRatio inside a wrapping row
   // miscomputes the grid height on Android and leaves a large gap below it.
   const { width: windowWidth } = useWindowDimensions();
   const columns = 3;
   const cellSize = Math.floor((Math.min(windowWidth, 480) - 32 - (columns - 1) * 8) / columns);
 
-  // Once every cell on the current board is stamped, archive it into history
-  // and roll the board over to the next set of clubs (see getBingoGrid's
-  // round-based rotation) - re-runs safely if the very next board also
-  // happens to already be fully stamped, cascading forward until it isn't.
+  // A full board stays on screen for a moment after its last stamp, then the
+  // next one comes up. The last board stays, full.
+  const isRead = seen !== null;
   useEffect(() => {
-    if (!isComplete) return undefined;
-    const alreadyArchived = history.some((h) => h.division === division && h.round === round);
-    if (alreadyArchived) return undefined;
-
-    // Leave the full board on screen for a moment after its last stamp.
+    if (!isRead) return undefined;
     const timer = setTimeout(() => {
-      const entry = {
-        id: `${division}-${round}-${Date.now()}`,
-        division,
-        round,
-        completedAt: getTodayString(),
-        teams: grid.map((g) => `${g.label} ${g.teamName}`),
-      };
-      const nextHistory = [entry, ...history];
-      setHistory(nextHistory);
-      storage.setItem(HISTORY_KEY, nextHistory);
-
-      const nextRound = round + 1;
-      storage.setItem(ROUND_KEYS[division], nextRound);
-      if (division === 'k1') setRoundK1(nextRound);
-      else setRoundK2(nextRound);
       landedNow.current = false;
+      setRounds({ k1: targetK1, k2: targetK2 });
     }, landedNow.current ? 1500 : 0);
     return () => clearTimeout(timer);
-  }, [isComplete, division, round]);
+  }, [isRead, targetK1, targetK2]);
 
-  const divisionHistory = history.filter((h) => h.division === division);
+  const divisionHistory = [...completed[division]].reverse();
 
   return (
     <View style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
@@ -211,9 +201,9 @@ export default function BingoScreen({ theme = 'light', logs = [], myTeam, onBack
           ) : (
             divisionHistory.map((h) => (
               <TouchableOpacity
-                key={h.id}
+                key={h.round}
                 style={[styles.historyRow, { borderColor: activeColors.borderColor, backgroundColor: activeColors.bgCard }]}
-                onPress={() => showAlert(`${DIVISION_LABELS[h.division]} 빙고판`, h.teams.join(', '))}
+                onPress={() => showAlert(`${DIVISION_LABELS[division]} 빙고판`, h.teams.join(', '))}
                 activeOpacity={0.7}
               >
                 <Ionicons name="checkmark-circle" size={16} color="#12B76A" />

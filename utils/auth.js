@@ -16,7 +16,7 @@ let signInPromise = null;
 
 async function openKakaoLogin() {
   const client = supabase;
-  if (!client) throw new Error('로그인 서버가 설정되지 않았습니다.');
+  if (!client) throw new Error('로그인 서버가 설정되지 않았어요.');
   const isWeb = Platform.OS === 'web';
   const { data, error } = await withTimeout(client.auth.signInWithOAuth({
     provider: 'kakao',
@@ -26,7 +26,7 @@ async function openKakaoLogin() {
     },
   }));
   if (error) throw error;
-  if (!data?.url) throw new Error('로그인 주소를 받지 못했습니다. 다시 시도해주세요.');
+  if (!data?.url) throw new Error('로그인 주소를 받지 못했어요. 다시 시도해 주세요.');
   if (isWeb) {
     window.location.assign(data.url);
     return null;
@@ -44,7 +44,7 @@ async function openKakaoLogin() {
       else await withTimeout(WebBrowser.dismissBrowser(), 1500);
     } catch { /* No browser left to dismiss. */ }
   }
-  if (client !== supabase) throw new Error('로그인 상태가 초기화되었습니다. 다시 시도해주세요.');
+  if (client !== supabase) throw new Error('로그인 상태가 초기화됐어요. 다시 시도해 주세요.');
   if (callbackUrl) {
     const session = await consumeAuthCallbackUrl(callbackUrl);
     if (session) return session;
@@ -53,7 +53,7 @@ async function openKakaoLogin() {
     if (sessionError) throw sessionError;
     if (current.session) return current.session;
   }
-  throw new Error('로그인이 취소되었거나 완료되지 않았습니다. 다시 시도해주세요.');
+  throw new Error('로그인이 취소됐거나 끝나지 않았어요. 다시 시도해 주세요.');
 }
 
 export function signInWithKakao() {

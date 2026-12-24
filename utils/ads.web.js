@@ -8,11 +8,11 @@ export function initAds() {
 }
 
 export function showInterstitialAd() {
-  return Promise.resolve();
+  return Promise.resolve('failed');
 }
 
 export function showRewardedAd() {
-  return Promise.resolve(false);
+  return Promise.resolve('failed');
 }
 
 export function BannerAd() {

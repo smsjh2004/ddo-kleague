@@ -62,13 +62,13 @@ export default function GoodsModal({
       }
     } catch (e) {
       reportError(e, { where: 'goods photo picker' });
-      showAlert('오류', '이미지를 불러오는 도중 오류가 발생했습니다.');
+      showAlert('이미지를 불러오지 못했어요', '잠시 후 다시 시도해 주세요.');
     }
   };
 
   const handleSave = () => {
     if (!name.trim()) {
-      showAlert('알림', '굿즈 이름을 입력해주세요.');
+      showAlert('알림', '굿즈 이름을 입력해 주세요.');
       return;
     }
     const goodsItem = {

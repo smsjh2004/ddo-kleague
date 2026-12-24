@@ -79,7 +79,7 @@ export default function SaveStamp({ theme = 'light' }) {
             ],
           }]}
         >
-          <Text style={[styles.meta, { color: colors.textMuted }]} numberOfLines={1}>{log.date.replace(/-/g, '.')} · {log.stadium}</Text>
+          <Text style={[styles.meta, { color: colors.textMuted }]} numberOfLines={1}>{[log.date.replace(/-/g, '.'), log.stadium].filter(Boolean).join(' · ')}</Text>
           <View style={styles.match}>
             <View style={styles.team}>
               <TeamBadge teamName={log.homeTeam} size={36} />

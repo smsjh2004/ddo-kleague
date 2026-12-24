@@ -10,7 +10,7 @@ import {
 import { Colors } from '../constants/Colors';
 import useBack from '../hooks/useBack';
 import { getBingoGrid, getStampedStadiumKeys } from '../constants/stadiumBingo';
-import { getAchievementTitle, getAchievements } from '../utils/achievements';
+import { getAchievements } from '../utils/achievements';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import SettingsScreen from './SettingsScreen';
 import ProfileEditScreen from './ProfileEditScreen';
@@ -48,7 +48,8 @@ export default function MyPageScreen({
   userId,
   pendingFriendCode,
   onConsumeFriendCode,
-  friendCount = 0,
+  friends = [],
+  onFriendsChange,
   character,
 }) {
   const activeColors = Colors[theme];
@@ -69,7 +70,6 @@ export default function MyPageScreen({
     }
   }, [pendingFriendCode]);
 
-  const title = useMemo(() => getAchievementTitle(logs, myTeam), [logs, myTeam]);
   const achievements = useMemo(
     () => getAchievements(logs, myTeam, goods, goodsLogLinks),
     [logs, myTeam, goods, goodsLogLinks]
@@ -147,6 +147,8 @@ export default function MyPageScreen({
         onBack={() => setActiveSubScreen(null)}
         userId={userId}
         nickname={nickname}
+        friends={friends}
+        onFriendsChange={onFriendsChange}
         initialSearchCode={pendingFriendCode}
         onConsumeSearchCode={onConsumeFriendCode}
         myLogs={logs}
@@ -173,11 +175,11 @@ export default function MyPageScreen({
   }
 
   if (activeSubScreen === 'closet' && character) {
-    return <ClosetScreen theme={theme} character={character} myTeam={myTeam} onBack={() => setActiveSubScreen(null)} />;
+    return <ClosetScreen theme={theme} character={character} myTeam={myTeam} isAdFree={isAdFree} onBack={() => setActiveSubScreen(null)} />;
   }
 
   if (activeSubScreen === 'bingo') {
-    return <BingoScreen theme={theme} logs={logs} myTeam={myTeam} onBack={() => setActiveSubScreen(null)} />;
+    return <BingoScreen theme={theme} userId={userId} logs={logs} myTeam={myTeam} onBack={() => setActiveSubScreen(null)} />;
   }
 
   const renderTile = (key, icon, label, subtitle, progress) => (
@@ -242,10 +244,6 @@ export default function MyPageScreen({
             <View style={styles.profileInfoCol}>
               <Text style={styles.nicknameText} numberOfLines={1}>{nickname}</Text>
               {myTeam ? <Text style={styles.teamLine} numberOfLines={1}>{myTeam} 팬</Text> : null}
-              <View style={styles.titlePill}>
-                <Ionicons name="trophy-outline" size={13} color="#F5B301" />
-                <Text style={styles.titlePillText} numberOfLines={1}>{title.text}</Text>
-              </View>
             </View>
             <Ionicons name="chevron-forward" size={18} color="rgba(255,255,255,0.6)" />
           </TouchableOpacity>
@@ -259,7 +257,7 @@ export default function MyPageScreen({
 
         {renderTile('achievements', 'ribbon-outline', '업적', `${unlockedCount} / ${achievements.length}`,
           achievements.length ? unlockedCount / achievements.length : 0)}
-        {renderTile('friends', 'people-outline', '친구', friendCount > 0 ? `${friendCount}명` : '')}
+        {renderTile('friends', 'people-outline', '친구', friends.length > 0 ? `${friends.length}명` : '')}
         {renderTile('goods', 'shirt-outline', '굿즈 보관함', goods.length > 0 ? `${goods.length}개` : '')}
         {renderTile('bingo', 'location-outline', '원정 구장 도장깨기', `K리그1 ${k1Stamped}/9 · K리그2 ${k2Stamped}/9`, (k1Stamped + k2Stamped) / 18)}
       </ScrollView>
@@ -333,22 +331,6 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: '900',
     flexShrink: 1,
-  },
-  titlePill: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    marginTop: 8,
-    backgroundColor: 'rgba(255,255,255,0.12)',
-  },
-  titlePillText: {
-    color: '#F5B301',
-    fontSize: 12,
-    fontWeight: '800',
   },
   tile: {
     flexDirection: 'row',

@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Colors } from '../constants/Colors';
-import { LEAGUE_TEAMS } from '../constants/TeamData';
+import { LEAGUE_TEAMS, leagueOf } from '../constants/TeamData';
 import TeamBadge from '../components/TeamBadge';
 import { showAlert } from '../utils/appAlert';
 import { reportError } from '../utils/reportError';
@@ -32,7 +32,7 @@ export default function ProfileEditScreen({
   const [localNickname, setLocalNickname] = useState(nickname || '');
   const [avatarUri, setAvatarUri] = useState(avatarUrl || '');
   const [tempSelectedTeam, setTempSelectedTeam] = useState(myTeam || '');
-  const [activeDivision, setActiveDivision] = useState('k1');
+  const [activeDivision, setActiveDivision] = useState(leagueOf(myTeam) === 'K2' ? 'k2' : 'k1');
 
   const pickAvatar = async () => {
     try {
@@ -47,7 +47,7 @@ export default function ProfileEditScreen({
       }
     } catch (e) {
       reportError(e, { where: 'avatar picker' });
-      showAlert('오류', '이미지를 불러오는 도중 오류가 발생했습니다.');
+      showAlert('이미지를 불러오지 못했어요', '잠시 후 다시 시도해 주세요.');
     }
   };
 
@@ -57,11 +57,11 @@ export default function ProfileEditScreen({
 
   const handleSave = async () => {
     if (!localNickname.trim()) {
-      showAlert('입력 오류', '닉네임을 입력해 주세요!');
+      showAlert('알림', '닉네임을 입력해 주세요.');
       return;
     }
     if (!tempSelectedTeam) {
-      showAlert('선택 오류', '응원하는 마이팀을 선택해 주세요.');
+      showAlert('알림', '응원하는 마이팀을 선택해 주세요.');
       return;
     }
     // 닉네임이나 마이팀을 실제로 바꿀 때만 전면광고 - 사진만 바꾸는 저장까지 광고를 끼우면 과함
@@ -137,7 +137,7 @@ export default function ProfileEditScreen({
         </Text>
 
         <Segmented
-          options={[{ key: 'k1', label: 'K리그 1' }, { key: 'k2', label: 'K리그 2' }]}
+          options={[{ key: 'k1', label: 'K리그1' }, { key: 'k2', label: 'K리그2' }]}
           value={activeDivision}
           onChange={setActiveDivision}
           colors={{ track: activeColors.bgTag, marker: activeColors.bgCard, on: activeColors.textBody, off: activeColors.textMuted }}

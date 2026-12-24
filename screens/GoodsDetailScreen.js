@@ -38,7 +38,7 @@ export default function GoodsDetailScreen({
   const category = CATEGORY_LABELS[goodsItem.category] || CATEGORY_LABELS.etc;
 
   const confirmDelete = () => {
-    showAlert('굿즈 삭제', '이 굿즈를 삭제하시겠습니까?', [
+    showAlert('굿즈 삭제', '이 굿즈를 삭제할까요?', [
       { text: '취소', style: 'cancel' },
       { text: '삭제', style: 'destructive', onPress: () => onDelete(goodsItem.id) },
     ]);

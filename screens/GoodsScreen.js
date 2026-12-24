@@ -104,7 +104,7 @@ export default function GoodsScreen({
                     )}
                     {stats.winRate !== null && (
                       <View style={[styles.winRateBadge, { backgroundColor: activeColors.brandRed }]}>
-                        <Text style={styles.winRateBadgeText}>{stats.winRate}%</Text>
+                        <Text style={styles.winRateBadgeText}>착용 승률 {stats.winRate}%</Text>
                       </View>
                     )}
                   </View>

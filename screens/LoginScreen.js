@@ -26,7 +26,7 @@ const SLIDES = [
   { Showcase: DiaryShowcase, text: '사진, 스코어, 별점, 한 줄 평으로\n그날의 직관을 기록해요.' },
   { Showcase: AnalysisShowcase, text: '내가 가면 이기는지 승률로 확인하고\n승리 메이트도 찾아봐요.' },
   { Showcase: WalletShowcase, text: '티켓부터 굿즈까지 경기별로 모아\n이번 달 직관 비용을 확인해요.' },
-  { Showcase: BingoShowcase, text: '일지에 적은 경기장마다 도장이 찍혀요.\n원정 구장 빙고를 채워보세요.' },
+  { Showcase: BingoShowcase, text: '일지에 적은 경기장마다 도장이 찍혀요.\n원정 구장 빙고를 채워 보세요.' },
 ];
 
 export default function LoginScreen({ theme = 'light', onLoggedIn }) {
@@ -48,7 +48,7 @@ export default function LoginScreen({ theme = 'light', onLoggedIn }) {
         onLoggedIn(session);
       }
     } catch (err) {
-      showAlert('로그인 실패', err.message || '카카오 로그인 중 문제가 발생했습니다.');
+      showAlert('로그인하지 못했어요', err.message || '잠시 후 다시 시도해 주세요.');
     } finally {
       setLoading(false);
     }

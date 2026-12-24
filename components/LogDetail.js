@@ -79,7 +79,7 @@ export default function LogDetail({ theme = 'light', log, author, team, goods, e
         <View
           ref={transition.targetRef}
           collapsable={false}
-          style={{ height, backgroundColor: photos.length > 0 ? colors.bgTag : NAVY }}
+          style={{ height, backgroundColor: photos.length > 0 ? colors.bgTag : theme === 'dark' ? NAVY : colors.brandNavy }}
           onLayout={(e) => { setWidth(e.nativeEvent.layout.width); transition.onTargetLayout(); }}
         >
           {photos.length > 0 && (
@@ -161,7 +161,7 @@ export default function LogDetail({ theme = 'light', log, author, team, goods, e
       </Animated.ScrollView>
 
       <Animated.View style={[styles.bar, { height: topInset + BAR, paddingTop: topInset, opacity: transition.overlay }]} pointerEvents="box-none">
-        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: theme === 'dark' ? colors.bgApp : NAVY, opacity: barFill }]} />
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: theme === 'dark' ? colors.bgApp : colors.brandNavy, opacity: barFill }]} />
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="뒤로 가기" onPress={onBack} style={styles.back} activeOpacity={0.7}>
           <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
         </TouchableOpacity>

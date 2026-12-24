@@ -1,4 +1,4 @@
-export function withTimeout(operation, timeoutMs = 15000, message = '응답이 지연되고 있습니다. 다시 시도해주세요.') {
+export function withTimeout(operation, timeoutMs = 15000, message = '응답이 지연되고 있어요. 다시 시도해 주세요.') {
   let timer;
   return Promise.race([
     Promise.resolve(operation),
@@ -26,7 +26,7 @@ export function createTimedFetch(fetchImpl, lifetimeSignal, timeoutMs = 12000) {
       return await withTimeout(
         fetchImpl(input, { ...options, signal: controller.signal }),
         timeoutMs,
-        '서버 연결이 지연되고 있습니다. 네트워크를 확인하고 다시 시도해주세요.',
+        '서버 연결이 지연되고 있어요. 네트워크를 확인하고 다시 시도해 주세요.',
       );
     } catch (error) {
       abort();

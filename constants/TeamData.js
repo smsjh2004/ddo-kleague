@@ -300,6 +300,34 @@ const STADIUM_NAMES = new Map(Object.values(TEAM_STADIUMS).map((name) => [squash
 STADIUM_NAMES.set('대구im뱅크park', TEAM_STADIUMS['대구 FC']);
 STADIUM_NAMES.set('청주종합경기장', TEAM_STADIUMS['충북 청주 FC']);
 
+// Stand-ins for "no ground": the schedule writes 미정, and older versions saved
+// a diary without a ground as K리그 경기장. Neither is a place anyone visited.
+const NO_STADIUM = new Set(['미정', 'k리그경기장']);
+
 export function stadiumName(name) {
-  return STADIUM_NAMES.get(squash(name)) || (name || '').trim();
+  const key = squash(name);
+  if (NO_STADIUM.has(key)) return '';
+  return STADIUM_NAMES.get(key) || (name || '').trim();
+}
+
+// Clubs by region, for tight rows. Where two clubs share a city, the second
+// one keeps the mark fans use for it.
+const REGION_NAMES = {
+  '강원 FC': '강원', '광주 FC': '광주', '김천 상무 FC': '김천', '대전 하나 시티즌': '대전',
+  '부천 FC 1995': '부천', 'FC 서울': '서울', 'FC 안양': '안양', '울산 HD FC': '울산',
+  '인천 유나이티드 FC': '인천', '전북 현대 모터스': '전북', '제주 SK FC': '제주', '포항 스틸러스': '포항',
+  '수원삼성블루윙즈': '수원', '수원 FC': '수원FC', '대구 FC': '대구', '부산아이파크': '부산',
+  '서울 이랜드 FC': '서울E', '화성 FC': '화성', '김포 FC': '김포', '충남아산 FC': '아산',
+  '천안 시티 FC': '천안', '성남 FC': '성남', '경남 FC': '경남', '파주 프런티어 FC': '파주',
+  '용인 FC': '용인', '안산 그리너스 FC': '안산', '전남 드래곤즈': '전남', '김해 FC 2008': '김해',
+  '충북 청주 FC': '청주',
+  // 코리아컵 clubs that share a city with one above.
+  '울산시민축구단': '울산시민', '부산교통공사 축구단': '부산교통', '대전 코레일 FC': '코레일', '서울 중랑 축구단': '중랑',
+};
+
+export function regionName(team) {
+  const name = (team || '').trim();
+  if (REGION_NAMES[name]) return REGION_NAMES[name];
+  const [first] = name.replace(/^FC\s+/, '').split(/\s+/);
+  return first.replace(/(시민|군민)?축구단$/, '').slice(0, 4) || name.slice(0, 4);
 }

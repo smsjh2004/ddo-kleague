@@ -4,7 +4,7 @@ import { Colors } from '../constants/Colors';
 import useBack from '../hooks/useBack';
 import { sectionLabelBase } from '../constants/sharedStyles';
 import { listFriendDiaryLogs } from '../utils/api';
-import { getAchievementTitle, getAchievements, recordOf } from '../utils/achievements';
+import { getAchievements, recordOf } from '../utils/achievements';
 import FeedPost from '../components/FeedPost';
 import FriendLogDetailScreen from './FriendLogDetailScreen';
 import { friendLogOf } from '../utils/friendLog';
@@ -12,26 +12,28 @@ import SafetyMenu from '../components/SafetyMenu';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import DetailLayer from '../components/ui/DetailLayer';
 import useFeedDetail from '../hooks/useFeedDetail';
+import LoadError from '../components/ui/LoadError';
 import ScreenHeader from '../components/ui/ScreenHeader';
 
 export default function FriendProfileScreen({ theme = 'light', friend, onBack, onBlocked, myLogs = [], myTeam }) {
   const activeColors = Colors[theme];
 
   const [logs, setLogs] = useState(null); // null while loading
+  const [error, setError] = useState(null);
+  const [attempt, setAttempt] = useState(0);
   const { viewing, transition, open, close } = useFeedDetail();
 
   useEffect(() => {
     let cancelled = false;
-    listFriendDiaryLogs(friend.id).then((rows) => {
-      if (cancelled) return;
-      setLogs((rows || []).map(friendLogOf));
-    });
+    setError(null);
+    listFriendDiaryLogs(friend.id)
+      .then((rows) => { if (!cancelled) setLogs((rows || []).map(friendLogOf)); })
+      .catch((reason) => { if (!cancelled) setError(reason); });
     return () => { cancelled = true; };
-  }, [friend.id]);
+  }, [friend.id, attempt]);
 
   const isLoading = logs === null;
   const safeLogs = logs || [];
-  const title = getAchievementTitle(safeLogs, friend.my_team);
   const achievements = getAchievements(safeLogs, friend.my_team);
   const unlockedCount = achievements.filter((a) => a.unlocked).length;
   const totalMatches = safeLogs.length;
@@ -80,12 +82,11 @@ export default function FriendProfileScreen({ theme = 'light', friend, onBack, o
           <Text style={styles.teamText} numberOfLines={1}>
             {friend.my_team ? `${friend.my_team} 팬` : ''}
           </Text>
-          <View style={styles.titlePill}>
-            <Text style={styles.titlePillText} numberOfLines={1}>{title.emoji} {title.text}</Text>
-          </View>
         </View>
 
-        {isLoading ? (
+        {error ? (
+          <LoadError theme={theme} error={error} onRetry={() => setAttempt((n) => n + 1)} style={styles.loadError} />
+        ) : isLoading ? (
           <ActivityIndicator size="small" color={activeColors.brandNavy} style={{ marginTop: 20 }} />
         ) : (
           <>
@@ -146,6 +147,7 @@ export default function FriendProfileScreen({ theme = 'light', friend, onBack, o
 }
 
 const styles = StyleSheet.create({
+  loadError: { marginTop: 16 },
   list: { paddingBottom: 40 },
   header: { paddingHorizontal: 16, paddingTop: 16 },
   gap: { height: 8 },
@@ -181,17 +183,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     marginTop: 4,
     marginBottom: 12,
-  },
-  titlePill: {
-    backgroundColor: 'rgba(255,255,255,0.15)',
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 14,
-  },
-  titlePillText: {
-    color: '#FBC02D',
-    fontSize: 12,
-    fontWeight: '800',
   },
   statsRow: {
     flexDirection: 'row',

@@ -8,6 +8,7 @@ import {
   ScrollView,
   StyleSheet,
   ActivityIndicator,
+  Keyboard,
   Share,
   Platform,
 } from 'react-native';
@@ -20,6 +21,7 @@ import { showAlert } from '../utils/appAlert';
 import {
   ensureFriendCode,
   findProfileByFriendCode,
+  listFriendshipsWith,
   sendFriendRequest,
   acceptFriendRequest,
   rejectFriendRequest,
@@ -27,22 +29,34 @@ import {
   listFriends,
   listFriendsFeed,
   removeFriend,
+  cancelFriendRequest,
+  listSentRequests,
   listBlocks,
   unblockUser,
 } from '../utils/api';
-import { friendLogOf } from '../utils/friendLog';
+import { errorAlert } from '../utils/apiError';
+import { storage } from '../utils/storage';
+import { friendLogOf, friendsOf, relationOf } from '../utils/friendLog';
 import FeedPost from '../components/FeedPost';
 import SafetyMenu from '../components/SafetyMenu';
+import ProfileMark from '../components/ProfileMark';
 import TeamBadge from '../components/TeamBadge';
 import FriendProfileScreen from './FriendProfileScreen';
 import FriendLogDetailScreen from './FriendLogDetailScreen';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import DetailLayer from '../components/ui/DetailLayer';
 import useFeedDetail from '../hooks/useFeedDetail';
+import LoadError from '../components/ui/LoadError';
 import ScreenHeader from '../components/ui/ScreenHeader';
+
+// Names of the people I sent a request to, kept on this phone: the server does
+// not show their profile until they accept.
+const sentNamesKey = (userId) => `kleague_sent_names:${userId}`;
 
 export default function FriendsScreen({
   theme = 'light',
+  friends = [],
+  onFriendsChange,
   onBack,
   userId,
   nickname,
@@ -55,43 +69,46 @@ export default function FriendsScreen({
   const isDark = theme === 'dark';
 
   const [myCode, setMyCode] = useState('');
-  const [friends, setFriends] = useState([]);
   const [pendingRequests, setPendingRequests] = useState([]);
   const [searchCode, setSearchCode] = useState('');
-  const [searchResult, setSearchResult] = useState(null); // null | 'notfound' | profile row
+  const [searchResult, setSearchResult] = useState(null); // null | 'notfound' | profile row with `relation`
   const [searching, setSearching] = useState(false);
+  const [sending, setSending] = useState(false);
   const [viewingFriend, setViewingFriend] = useState(null);
   const [activeTab, setActiveTab] = useState('list'); // list | feed
   const [feedLogs, setFeedLogs] = useState(null); // null while loading
   const [feedLoading, setFeedLoading] = useState(false);
   const feed = useFeedDetail();
   const [blocks, setBlocks] = useState([]);
+  const [sentRequests, setSentRequests] = useState([]);
+  const [sentNames, setSentNames] = useState({});
+  const [listError, setListError] = useState(null);
+  const [feedError, setFeedError] = useState(null);
+  const [searchError, setSearchError] = useState(null);
+  const [feedAttempt, setFeedAttempt] = useState(0);
 
   useEffect(() => {
     if (!userId) return;
-    ensureFriendCode(userId).then((code) => {
-      if (code) setMyCode(code);
-    });
-    refreshFriends();
-    refreshPendingRequests();
-    refreshBlocks();
+    storage.getItem(sentNamesKey(userId), {}).then((saved) => setSentNames((now) => ({ ...saved, ...now }))).catch(() => {});
+    void refreshAll();
   }, [userId]);
 
+  const friendIds = friends.map((f) => f.id).join(',');
   useEffect(() => {
     if (activeTab !== 'feed') return;
-    if (friends.length === 0) {
+    if (!friendIds) {
       setFeedLogs([]);
       return;
     }
     let cancelled = false;
     setFeedLoading(true);
-    listFriendsFeed(friends.map((f) => f.id)).then((rows) => {
-      if (cancelled) return;
-      setFeedLogs((rows || []).map(friendLogOf));
-      setFeedLoading(false);
-    });
+    setFeedError(null);
+    listFriendsFeed(friendIds.split(','))
+      .then((rows) => { if (!cancelled) setFeedLogs((rows || []).map(friendLogOf)); })
+      .catch((error) => { if (!cancelled) setFeedError(error); })
+      .finally(() => { if (!cancelled) setFeedLoading(false); });
     return () => { cancelled = true; };
-  }, [activeTab, friends]);
+  }, [activeTab, friendIds, feedAttempt]);
 
   // Deep link (kleaguediary://friend/CODE) landed - look the code up and show
   // who it belongs to. The request goes out only when the fan taps 요청 보내기:
@@ -100,46 +117,37 @@ export default function FriendsScreen({
   useEffect(() => {
     if (initialSearchCode) {
       setSearchCode(initialSearchCode);
-      showFromCode(initialSearchCode);
+      setActiveTab('list');
+      runSearch(initialSearchCode);
       if (onConsumeSearchCode) onConsumeSearchCode();
     }
   }, [initialSearchCode]);
 
-  const showFromCode = async (rawCode) => {
-    const code = (rawCode || '').trim().toUpperCase();
-    if (!userId) {
-      showAlert('로그인 필요', '친구 기능은 로그인 후 이용할 수 있어요.');
-      return;
-    }
-    if (code.length < 4) return;
-    setSearching(true);
-    const profile = await findProfileByFriendCode(code);
-    setSearching(false);
-    if (!profile) {
-      setSearchResult('notfound');
-      return;
-    }
-    if (profile.id === userId) {
-      showAlert('알림', '자기 자신은 친구로 추가할 수 없어요.');
-      return;
-    }
-    setActiveTab('list');
-    setSearchResult(profile);
-  };
-
   const refreshFriends = async () => {
     const rows = await listFriends(userId);
-    if (rows) {
-      // Each row is a friendship from either side - resolve "the other person".
-      setFriends(rows.map((r) => (r.requester_id === userId ? r.addressee : r.requester)).filter(Boolean));
-    }
+    onFriendsChange?.(friendsOf(rows, userId));
   };
 
   const refreshPendingRequests = async () => {
     const rows = await listPendingRequests(userId);
-    if (rows) {
-      setPendingRequests(rows.map((r) => r.requester).filter(Boolean));
-    }
+    setPendingRequests(rows.map((r) => r.requester).filter(Boolean));
+  };
+
+  const refreshSentRequests = async () => {
+    setSentRequests(await listSentRequests(userId));
+  };
+
+  // Every list on this screen; one failure shows its cause above what was
+  // already there.
+  const refreshAll = async () => {
+    const results = await Promise.allSettled([
+      ensureFriendCode(userId).then((code) => { if (code) setMyCode(code); }),
+      refreshFriends(),
+      refreshPendingRequests(),
+      refreshSentRequests(),
+      refreshBlocks(),
+    ]);
+    setListError(results.find((r) => r.status === 'rejected')?.reason || null);
   };
 
   const refreshBlocks = async () => {
@@ -153,9 +161,8 @@ export default function FriendsScreen({
     feed.dismiss();
     setViewingFriend(null);
     setFeedLogs(null);
-    refreshFriends();
-    refreshPendingRequests();
-    refreshBlocks();
+    setSearchResult(null);
+    void refreshAll();
   };
 
   const confirmUnblock = (row) => {
@@ -166,7 +173,7 @@ export default function FriendsScreen({
         text: '해제',
         onPress: async () => {
           const result = await unblockUser(userId, row.blocked_id);
-          if (!result.ok) showAlert('해제하지 못했어요', '잠시 후 다시 시도해주세요.');
+          if (!result.ok) showAlert('해제하지 못했어요', '잠시 후 다시 시도해 주세요.');
           refreshBlocks();
         },
       },
@@ -180,52 +187,87 @@ export default function FriendsScreen({
       return;
     }
     if (code.length < 4) {
-      showAlert('알림', '친구코드를 입력해주세요.');
+      showAlert('알림', '친구코드를 입력해 주세요.');
       return;
     }
+    Keyboard.dismiss(); // the answer appears where the keyboard is
     setSearching(true);
     setSearchResult(null);
-    const profile = await findProfileByFriendCode(code);
-    setSearching(false);
-    if (!profile) {
-      setSearchResult('notfound');
-      return;
+    setSearchError(null);
+    try {
+      const profile = await findProfileByFriendCode(code);
+      if (!profile) setSearchResult('notfound');
+      else if (profile.id === userId) showAlert('알림', '자기 자신은 친구로 추가할 수 없어요.');
+      else setSearchResult({ ...profile, relation: await relationWith(profile.id) });
+    } catch (error) {
+      setSearchError(error);
+    } finally {
+      setSearching(false);
     }
-    if (profile.id === userId) {
-      showAlert('알림', '자기 자신은 친구로 추가할 수 없어요.');
-      return;
-    }
-    setSearchResult(profile);
   };
 
+  const relationWith = async (otherId) => relationOf(await listFriendshipsWith(userId, otherId), userId);
+
+  const rememberSentName = (profile) => {
+    setSentNames((names) => {
+      const next = { ...names, [profile.id]: { nickname: profile.nickname, my_team: profile.my_team } };
+      storage.setItem(sentNamesKey(userId), next).catch(() => {});
+      return next;
+    });
+  };
+
+  // Also accepts, when they asked first.
   const handleSendRequest = async (profile) => {
-    const result = await sendFriendRequest(userId, profile.id);
-    if (result !== null) {
-      showAlert('요청 완료', `${profile.nickname}님에게 친구 요청을 보냈어요. 상대가 수락하면 친구가 돼요!`);
-      setSearchResult(null);
-      setSearchCode('');
-      refreshFriends();
-    } else {
-      showAlert('오류', '친구 요청에 실패했어요. 잠시 후 다시 시도해주세요.');
+    if (sending) return;
+    setSending(true);
+    try {
+      // The card may be old: they can have asked or accepted since the search.
+      const before = await relationWith(profile.id);
+      if (before === 'none' || before === 'received') await sendFriendRequest(userId, profile.id);
+      const relation = before === 'none' ? 'sent' : before === 'received' ? 'friend' : before;
+      if (relation === 'sent') rememberSentName(profile);
+      setSearchResult({ ...profile, relation });
+      if (before === 'none') {
+        showAlert('요청 완료', `${profile.nickname}님에게 친구 요청을 보냈어요. 상대가 수락하면 친구가 돼요!`);
+      }
+    } catch (error) {
+      showAlert(...errorAlert(error));
+    } finally {
+      setSending(false);
     }
+    void refreshAll();
   };
 
-  const handleAcceptRequest = async (profile) => {
-    await acceptFriendRequest(profile.id, userId);
-    refreshPendingRequests();
-    refreshFriends();
+  // Runs one change, says why when it failed, and reloads the lists.
+  const change = async (work) => {
+    try {
+      await work();
+      setSearchResult(null);
+    } catch (error) {
+      showAlert(...errorAlert(error));
+    }
+    void refreshAll();
   };
+
+  const handleAcceptRequest = (profile) => change(() => acceptFriendRequest(profile.id, userId));
 
   const handleRejectRequest = (profile) => {
     showAlert('친구 요청 거절', `${profile.nickname}님의 친구 요청을 거절할까요?`, [
       { text: '취소', style: 'cancel' },
+      { text: '거절', style: 'destructive', onPress: () => change(() => rejectFriendRequest(profile.id, userId)) },
+    ]);
+  };
+
+  const confirmCancelRequest = (id, name) => {
+    showAlert('요청 취소', name ? `${name}님에게 보낸 친구 요청을 취소할까요?` : '보낸 친구 요청을 취소할까요?', [
+      { text: '닫기', style: 'cancel' },
       {
-        text: '거절',
+        text: '요청 취소',
         style: 'destructive',
-        onPress: async () => {
-          await rejectFriendRequest(profile.id, userId);
-          refreshPendingRequests();
-        },
+        onPress: () => change(async () => {
+          const cancelled = await cancelFriendRequest(userId, id);
+          if (!cancelled) showAlert('이미 처리된 요청이에요', '상대가 먼저 수락했거나 거절했어요.');
+        }),
       },
     ]);
   };
@@ -233,20 +275,15 @@ export default function FriendsScreen({
   const confirmRemove = (profile) => {
     showAlert('친구 삭제', `${profile.nickname}님을 친구 목록에서 삭제할까요?`, [
       { text: '취소', style: 'cancel' },
-      {
-        text: '삭제',
-        style: 'destructive',
-        onPress: async () => {
-          await removeFriend(userId, profile.id);
-          refreshFriends();
-        },
-      },
+      { text: '삭제', style: 'destructive', onPress: () => change(() => removeFriend(userId, profile.id)) },
     ]);
   };
 
   const handleCopyCode = async () => {
     if (!myCode) {
-      showAlert('로그인 필요', '친구 기능은 로그인 후 이용할 수 있어요.');
+      if (!userId) showAlert('로그인 필요', '친구 기능은 로그인 후 이용할 수 있어요.');
+      else if (listError) showAlert(...errorAlert(listError));
+      else showAlert('잠시만요', '친구코드를 불러오고 있어요.');
       return;
     }
     await Clipboard.setStringAsync(myCode);
@@ -257,7 +294,9 @@ export default function FriendsScreen({
   // button (see the initialSearchCode effect above) - no manual code entry.
   const handleShareLink = async () => {
     if (!myCode) {
-      showAlert('로그인 필요', '친구 기능은 로그인 후 이용할 수 있어요.');
+      if (!userId) showAlert('로그인 필요', '친구 기능은 로그인 후 이용할 수 있어요.');
+      else if (listError) showAlert(...errorAlert(listError));
+      else showAlert('잠시만요', '친구코드를 불러오고 있어요.');
       return;
     }
     // Messengers only make https addresses tappable, so this goes through a web
@@ -268,7 +307,7 @@ export default function FriendsScreen({
     try {
       await Share.share({ message: `또직관에서 친구 추가하기!\n친구코드: ${myCode}\n${link}` });
     } catch {
-      showAlert('공유하기 실패', '잠시 후 다시 시도해주세요.');
+      showAlert('공유하지 못했어요', '잠시 후 다시 시도해 주세요.');
     }
   };
 
@@ -327,20 +366,24 @@ export default function FriendsScreen({
       {activeTab === 'feed' ? (
         // Virtualized: up to 50 photos should not all be loaded at once.
         <FlatList
-          data={friends.length > 0 && !feedLoading ? feedLogs : null}
+          data={friends.length > 0 && !feedLoading && !feedError ? feedLogs : null}
           keyExtractor={(log) => log.id}
           contentContainerStyle={feedLogs?.length > 0 ? styles.feedList : styles.scrollContainer}
           ItemSeparatorComponent={<View style={[styles.feedGap, { backgroundColor: activeColors.bgTag }]} />}
           initialNumToRender={3}
           windowSize={5}
           ListEmptyComponent={(
-            friends.length === 0 ? (
+            friends.length === 0 && listError ? (
+              <LoadError theme={theme} error={listError} onRetry={refreshAll} />
+            ) : friends.length === 0 ? (
               <View style={[styles.emptyBox, { borderColor: activeColors.borderColor }]}>
                 <Ionicons name="newspaper-outline" size={28} color={activeColors.textMuted} />
                 <Text style={[styles.emptyText, { color: activeColors.textMuted }]}>
                   아직 친구가 없어요
                 </Text>
               </View>
+            ) : feedError ? (
+              <LoadError theme={theme} error={feedError} onRetry={() => setFeedAttempt((n) => n + 1)} />
             ) : feedLoading || feedLogs === null ? (
               <ActivityIndicator size="small" color={activeColors.brandNavy} style={{ marginTop: 20 }} />
             ) : (
@@ -413,6 +456,10 @@ export default function FriendsScreen({
           </TouchableOpacity>
         </View>
 
+        {searchError && (
+          <LoadError theme={theme} error={searchError} onRetry={() => runSearch(searchCode)} style={styles.searchError} />
+        )}
+
         {searchResult === 'notfound' && (
           <View style={[styles.notFoundBox, { borderColor: activeColors.borderColor }]}>
             <Text style={[styles.notFoundText, { color: activeColors.textMuted }]}>
@@ -423,21 +470,37 @@ export default function FriendsScreen({
 
         {searchResult && searchResult !== 'notfound' && (
           <View style={[styles.resultCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
-            <TeamBadge teamName={searchResult.my_team} size={34} />
+            <ProfileMark profile={searchResult} />
             <View style={{ flex: 1 }}>
               <Text style={[styles.friendName, { color: activeColors.textBody }]}>{searchResult.nickname}</Text>
               <Text style={[styles.friendTeam, { color: activeColors.textMuted }]}>
                 {searchResult.my_team || ''}
               </Text>
             </View>
-            <TouchableOpacity
-              style={[styles.addBtn, { backgroundColor: activeColors.brandRed }]}
-              onPress={() => handleSendRequest(searchResult)}
-              activeOpacity={0.8}
-            >
-              <Ionicons name="person-add" size={14} color="#ffffff" />
-              <Text style={styles.addBtnText}>요청 보내기</Text>
-            </TouchableOpacity>
+            {searchResult.relation === 'friend' || searchResult.relation === 'sent' ? (
+              <View style={[styles.addBtn, { backgroundColor: activeColors.bgTag }]}>
+                <Ionicons
+                  name={searchResult.relation === 'friend' ? 'checkmark' : 'time-outline'}
+                  size={14}
+                  color={activeColors.textMuted}
+                />
+                <Text style={[styles.addBtnText, { color: activeColors.textMuted }]}>
+                  {searchResult.relation === 'friend' ? '친구' : '요청 보냄'}
+                </Text>
+              </View>
+            ) : (
+              <TouchableOpacity
+                style={[styles.addBtn, { backgroundColor: activeColors.brandRed }]}
+                onPress={() => handleSendRequest(searchResult)}
+                activeOpacity={0.8}
+                disabled={sending}
+              >
+                <Ionicons name="person-add" size={14} color="#ffffff" />
+                <Text style={styles.addBtnText}>
+                  {searchResult.relation === 'received' ? '요청 수락' : '요청 보내기'}
+                </Text>
+              </TouchableOpacity>
+            )}
           </View>
         )}
 
@@ -449,7 +512,7 @@ export default function FriendsScreen({
             </Text>
             {pendingRequests.map((p) => (
               <View key={p.id} style={[styles.friendRow, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
-                <TeamBadge teamName={p.my_team} size={34} />
+                <ProfileMark profile={p} />
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.friendName, { color: activeColors.textBody }]}>{p.nickname}</Text>
                   <Text style={[styles.friendTeam, { color: activeColors.textMuted }]}>
@@ -476,11 +539,45 @@ export default function FriendsScreen({
           </>
         )}
 
+        {/* 보낸 친구 요청 */}
+        {sentRequests.length > 0 && (
+          <>
+            <Text style={[styles.sectionLabel, { color: activeColors.textMuted, marginTop: 24 }]}>
+              보낸 요청 {sentRequests.length}
+            </Text>
+            {sentRequests.map(({ addressee_id: id, created_at: sentAt }) => {
+              const known = sentNames[id];
+              const day = new Date(sentAt);
+              return (
+                <View key={id} style={[styles.friendRow, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
+                  {known?.my_team
+                    ? <TeamBadge teamName={known.my_team} size={34} />
+                    : <Ionicons name="time-outline" size={24} color={activeColors.textMuted} />}
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.friendName, { color: activeColors.textBody }]} numberOfLines={1}>{known?.nickname || '친구 요청'}</Text>
+                    <Text style={[styles.friendTeam, { color: activeColors.textMuted }]}>{day.getMonth() + 1}월 {day.getDate()}일에 보냄</Text>
+                  </View>
+                  <TouchableOpacity
+                    onPress={() => confirmCancelRequest(id, known?.nickname)}
+                    style={[styles.unblockBtn, { borderColor: activeColors.borderColor }]}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${known?.nickname || ''} 친구 요청 취소`.trim()}
+                    activeOpacity={0.7}
+                  >
+                    <Text style={[styles.unblockText, { color: activeColors.textBody }]}>취소</Text>
+                  </TouchableOpacity>
+                </View>
+              );
+            })}
+          </>
+        )}
+
         {/* 친구 목록 */}
         <Text style={[styles.sectionLabel, { color: activeColors.textMuted, marginTop: 24 }]}>
           내 친구 {friends.length}
         </Text>
-        {friends.length === 0 ? (
+        {listError && <LoadError theme={theme} error={listError} onRetry={refreshAll} style={friends.length > 0 && styles.listError} />}
+        {friends.length === 0 ? !listError && (
           <View style={[styles.emptyBox, { borderColor: activeColors.borderColor }]}>
             <Ionicons name="people-outline" size={28} color={activeColors.textMuted} />
             <Text style={[styles.emptyText, { color: activeColors.textMuted }]}>
@@ -495,7 +592,7 @@ export default function FriendsScreen({
                 onPress={() => setViewingFriend(f)}
                 activeOpacity={0.7}
               >
-                <TeamBadge teamName={f.my_team} size={34} />
+                <ProfileMark profile={f} />
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.friendName, { color: activeColors.textBody }]}>{f.nickname}</Text>
                   <Text style={[styles.friendTeam, { color: activeColors.textMuted }]}>
@@ -663,6 +760,8 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '900',
   },
+  searchError: { marginTop: 10 },
+  listError: { marginBottom: 10 },
   notFoundBox: {
     borderWidth: 1.5,
     borderStyle: 'dashed',

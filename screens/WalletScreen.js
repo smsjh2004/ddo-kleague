@@ -11,11 +11,13 @@ import {
   PanResponder,
 } from 'react-native';
 import BottomInset from '../components/BottomInset';
+import DatePickerSheet from '../components/DatePickerSheet';
 import KeyboardSpace from '../components/KeyboardSpace';
 import { Colors } from '../constants/Colors';
 import { SEASONS, seasonOf, seasonsIn } from '../constants/TeamData';
 import { webContentWidth } from '../constants/sharedStyles';
 import { getTodayString } from '../utils/date';
+import { MAX_MEMO, amountInput, expenseFromForm } from '../utils/expense';
 import { formatWon } from '../utils/format';
 import RollingNumber from '../components/ui/RollingNumber';
 import SpendChart from '../components/ui/SpendChart';
@@ -54,6 +56,10 @@ export default function WalletScreen({
   const [formCategory, setFormCategory] = useState('ticket');
   const [formAmount, setFormAmount] = useState('');
   const [formMemo, setFormMemo] = useState('');
+  const [formDate, setFormDate] = useState('');
+  const [datePickerVisible, setDatePickerVisible] = useState(false);
+  // A linked match decides the date, so the date field shows only without one.
+  const formLog = logs.find((l) => l.id === formMatchId);
 
   // Dropdown match list state
   const [matchDropdownVisible, setMatchDropdownVisible] = useState(false);
@@ -165,42 +171,40 @@ export default function WalletScreen({
       setFormCategory(expense.category || 'ticket');
       setFormAmount(expense.amount.toString());
       setFormMemo(expense.memo || '');
+      setFormDate(expense.date || getTodayString());
     } else {
       setEditingExpense(null);
       setFormMatchId('');
       setFormCategory('ticket');
       setFormAmount('');
       setFormMemo('');
+      // From another month, start on a day of that month so the entry shows up there.
+      setFormDate(isThisMonth ? getTodayString() : `${currentYear}-${String(currentMonth).padStart(2, '0')}-01`);
     }
     setFormVisible(true);
   };
 
   const handleFormSave = () => {
     if (!formAmount.trim() || isNaN(formAmount)) {
-      showAlert('알림', '올바른 지출 금액을 입력해주세요.');
+      showAlert('알림', '지출 금액을 숫자로 입력해 주세요.');
       return;
     }
-    const selectedLog = logs.find((l) => l.id === formMatchId);
-    const dateStr = selectedLog ? selectedLog.date : getTodayString();
-    const matchTitle = selectedLog ? `${selectedLog.homeTeam} VS ${selectedLog.awayTeam}` : 'K리그 직관';
-
-    const savedData = {
-      id: editingExpense ? editingExpense.id : Date.now().toString(),
-      matchId: formMatchId || null,
-      matchTitle,
-      date: dateStr,
+    onSaveExpense(expenseFromForm({
+      editing: editingExpense,
+      log: formLog,
+      matchId: formMatchId,
+      date: formDate,
       category: formCategory,
-      amount: parseInt(formAmount),
-      memo: formMemo.trim(),
-    };
-
-    onSaveExpense(savedData);
+      amount: formAmount,
+      memo: formMemo,
+      newId: Date.now().toString(),
+    }));
     setFormVisible(false);
   };
 
   // Digits only - keyboardType="numeric" only changes the on-screen keyboard, doesn't block paste/physical input
   const handleAmountChange = (text) => {
-    setFormAmount(text.replace(/[^0-9]/g, ''));
+    setFormAmount(amountInput(text, formAmount, showAlert));
   };
 
   // Swipe-to-reveal edit/delete on each history card, replacing the old "..." bottom sheet.
@@ -252,7 +256,7 @@ export default function WalletScreen({
 
   const handleSwipeDelete = (item) => {
     closeSwipeRow(item.id);
-    showAlert('지출 내역 삭제', '이 지출 명세를 영구적으로 삭제하시겠습니까?', [
+    showAlert('지출 내역 삭제', '이 지출 내역을 삭제할까요? 삭제하면 되돌릴 수 없어요.', [
       { text: '취소', style: 'cancel' },
       { text: '삭제', style: 'destructive', onPress: () => onDeleteExpense(item.id) },
     ]);
@@ -599,6 +603,21 @@ export default function WalletScreen({
               )}
             </View>
 
+            {!formLog && (
+              <View style={styles.formSection}>
+                <Text style={[styles.formLabel, { color: activeColors.textBody }]}>날짜</Text>
+                <TouchableOpacity
+                  style={[styles.dropdownBtn, { backgroundColor: activeColors.bgTag }]}
+                  onPress={() => setDatePickerVisible(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`날짜 ${formDate}`}
+                >
+                  <Text style={{ color: activeColors.textBody, fontSize: 12.5, fontWeight: '700' }}>{formDate}</Text>
+                  <Ionicons name="calendar-outline" size={15} color={activeColors.textBody} />
+                </TouchableOpacity>
+              </View>
+            )}
+
             {/* Category Option Selector */}
             <View style={styles.formSection}>
               <Text style={[styles.formLabel, { color: activeColors.textBody }]}>항목</Text>
@@ -650,6 +669,7 @@ export default function WalletScreen({
                 accessibilityLabel="메모"
                 value={formMemo}
                 onChangeText={setFormMemo}
+                maxLength={MAX_MEMO}
               />
             </View>
 
@@ -691,6 +711,13 @@ export default function WalletScreen({
             <BottomInset />
           </Animated.View>
         </KeyboardSpace>
+        <DatePickerSheet
+          theme={theme}
+          visible={datePickerVisible}
+          value={formDate}
+          onPick={setFormDate}
+          onClose={() => setDatePickerVisible(false)}
+        />
       </Modal>
 
     </View>

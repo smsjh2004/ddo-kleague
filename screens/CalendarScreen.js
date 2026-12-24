@@ -35,8 +35,8 @@ const { height } = Dimensions.get('window');
 
 const DIVISION_OPTIONS = [
   { key: 'all', label: '전체' },
-  { key: 'K1', label: 'K리그 1' },
-  { key: 'K2', label: 'K리그 2' },
+  { key: 'K1', label: 'K리그1' },
+  { key: 'K2', label: 'K리그2' },
   { key: '코리아컵', label: '코리아컵' },
 ];
 
@@ -565,9 +565,7 @@ export default function CalendarScreen({
                 const mine = focus && (home === focus || away === focus);
                 const isHome = mine && home === focus;
                 const opponent = mine ? (isHome ? away : home) : null;
-                const score = hasScore
-                  ? (mine && !isHome ? `${match.awayScore}:${match.homeScore}` : `${match.homeScore}:${match.awayScore}`)
-                  : null;
+                const score = hasScore ? `${match.homeScore}:${match.awayScore}` : null;
                 const [y, m, d] = match.date.split('-').map(Number);
                 const wd = new Date(y, m - 1, d).getDay();
                 const wdColor = wd === 0 ? '#D92D20' : wd === 6 ? (isDark ? '#7CA6F8' : '#2563EB') : activeColors.textMuted;
@@ -807,7 +805,7 @@ export default function CalendarScreen({
                     style={[
                       styles.teamCard,
                       { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor },
-                      !teamFilter && styles.teamCardActive,
+                      !teamFilter && [styles.teamCardActive, { borderColor: activeColors.brandRed }],
                     ]}
                     onPress={() => { setTeamFilter(''); setSelectedDay(null); }}
                     activeOpacity={0.7}
@@ -825,7 +823,7 @@ export default function CalendarScreen({
                         style={[
                           styles.teamCard,
                           { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor },
-                          isActive && styles.teamCardActive,
+                          isActive && [styles.teamCardActive, { borderColor: activeColors.brandRed }],
                         ]}
                         onPress={() => { setTeamFilter(isActive ? '' : name); setSelectedDay(null); }}
                         activeOpacity={0.7}

@@ -14,8 +14,8 @@ import KebabMenu from './ui/KebabMenu';
 const MAX_DETAIL = 500;
 
 const FAILED = {
-  too_many: '오늘은 신고를 더 보낼 수 없어요. 내일 다시 시도해주세요.',
-  network: '인터넷 연결을 확인하고 다시 시도해주세요.',
+  too_many: '오늘은 신고를 더 보낼 수 없어요. 내일 다시 시도해 주세요.',
+  network: '인터넷 연결을 확인하고 다시 시도해 주세요.',
 };
 
 export default function SafetyMenu({ theme = 'light', target, logId = null, style, size, color, onBlocked }) {
@@ -49,7 +49,7 @@ export default function SafetyMenu({ theme = 'light', target, logId = null, styl
       showAlert('차단했어요', `${name}님과의 친구 관계가 끊겼어요. 차단은 친구 화면 아래에서 풀 수 있어요.`);
       onBlocked?.(target);
     } else {
-      showAlert('차단하지 못했어요', FAILED[result.code] || '잠시 후 다시 시도해주세요.');
+      showAlert('차단하지 못했어요', FAILED[result.code] || '잠시 후 다시 시도해 주세요.');
     }
   };
 
@@ -70,7 +70,7 @@ export default function SafetyMenu({ theme = 'light', target, logId = null, styl
     const result = await reportUser(target.id, logId, reason, detail.trim());
     setBusy(false);
     if (!result.ok) {
-      closeThen(() => showAlert('신고하지 못했어요', FAILED[result.code] || '잠시 후 다시 시도해주세요.'));
+      closeThen(() => showAlert('신고하지 못했어요', FAILED[result.code] || '잠시 후 다시 시도해 주세요.'));
       return;
     }
     closeThen(() => showAlert(
@@ -101,7 +101,7 @@ export default function SafetyMenu({ theme = 'light', target, logId = null, styl
           <View style={[styles.sheet, { backgroundColor: colors.bgCard }]} accessibilityViewIsModal>
             <View style={[styles.grab, { backgroundColor: colors.borderColor }]} />
 
-            <Text style={[styles.title, { color: ink }]}>신고 사유를 골라주세요</Text>
+            <Text style={[styles.title, { color: ink }]}>신고 사유를 골라 주세요</Text>
             <Text style={[styles.sub, { color: colors.textMuted }]}>
               {logId ? `${name}님의 일지를` : `${name}님을`} 신고해요. 신고한 사실은 상대에게 알리지 않아요.
             </Text>

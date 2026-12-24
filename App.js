@@ -39,6 +39,8 @@ import useBack from './hooks/useBack';
 import { calculateOutcome, getAchievements } from './utils/achievements';
 import { showAchievementUnlock } from './utils/achievementAlert';
 import { initAds } from './utils/ads';
+import { setAdFree } from './utils/adFree';
+import { friendsOf } from './utils/friendLog';
 import AdBanner from './components/AdBanner';
 import { Colors, applyAccentColor } from './constants/Colors';
 import { webContentWidth } from './constants/sharedStyles';
@@ -81,6 +83,8 @@ export default function App() {
   const [writeAutofill, setWriteAutofill] = useState(null);
   const [logs, setLogs] = useState([]);
   const [isWriting, setIsWriting] = useState(false);
+  const isWritingRef = useRef(isWriting);
+  isWritingRef.current = isWriting;
   const [expenses, setExpenses] = useState([]);
   const [focusedLogId, setFocusedLogId] = useState(null);
   const [editingLog, setEditingLog] = useState(null);
@@ -103,6 +107,16 @@ export default function App() {
   const activeColors = Colors[theme];
   const isDark = theme === 'dark';
   const isAdFree = isPremium || adFreeUntil > Date.now();
+  // During render, not in an effect: a banner in this same render asks it.
+  setAdFree({ premium: isPremium, adFreeUntil });
+  // Draw once more when the ad-free window ends.
+  const [, setAdFreeEnded] = useState(0);
+  useEffect(() => {
+    const left = adFreeUntil - Date.now();
+    if (left <= 0) return undefined;
+    const timer = setTimeout(() => setAdFreeEnded((n) => n + 1), left + 500);
+    return () => clearTimeout(timer);
+  }, [adFreeUntil]);
   // Android paints the status bar itself; match the screen so its icons stay visible.
   const statusBg = activeColors.bgApp;
 
@@ -246,7 +260,7 @@ export default function App() {
         ['goods', listGoods, setGoods],
         ['links', listGoodsLogLinks, setGoodsLogLinksState],
         ['character', getCharacter, (row) => applyCharacterRef.current?.(row)],
-        ['friends', listFriends, setFriends, (rows) => rows.map((r) => r.requester_id === readyUserId ? r.addressee : r.requester).filter(Boolean)],
+        ['friends', listFriends, setFriends, (rows) => friendsOf(rows, readyUserId)],
       ];
       await Promise.all(reads.map(async ([name, read, apply, shape = (rows) => rows]) => {
         const before = queue.pending();
@@ -274,6 +288,18 @@ export default function App() {
       void queue.stop();
     };
   }, [readyUserId]);
+
+  // A friend may have accepted since the app opened: look again whenever a
+  // screen that shows friends opens. A failed read keeps what is there.
+  const showsFriends = activeTab === 'mypage' || isWriting;
+  useEffect(() => {
+    if (!readyUserId || !showsFriends || USE_DUMMY_DATA) return undefined;
+    let cancelled = false;
+    listFriends(readyUserId)
+      .then((rows) => { if (!cancelled) setFriends(friendsOf(rows, readyUserId)); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [readyUserId, showsFriends]);
 
   // Per-account cache. Skipped until that account's cache has been read, so the
   // reset above can never overwrite it with an empty list.
@@ -317,10 +343,23 @@ export default function App() {
     const handleUrl = (url) => {
       if (!url) return;
       const match = url.match(/friend[/=]([A-Z0-9]{4,12})/i);
-      if (match) {
-        setPendingFriendCode(match[1].toUpperCase());
+      if (!match) return;
+      setPendingFriendCode(match[1].toUpperCase());
+      const openInvite = () => {
+        setIsWriting(false);
+        setEditingLog(null);
+        setWriteAutofill(null);
         setActiveTab('mypage');
+      };
+      if (!isWritingRef.current) {
+        openInvite();
+        return;
       }
+      // The code stays pending, so the invite opens on the next visit to 마이.
+      showAlert('작성을 그만두고 초대를 볼까요?', '지금까지 입력한 내용은 저장되지 않아요.', [
+        { text: '계속 쓰기', style: 'cancel' },
+        { text: '나가기', style: 'destructive', onPress: openInvite },
+      ]);
     };
     Linking.getInitialURL().then(handleUrl).catch(() => {});
     const sub = Linking.addEventListener('url', ({ url }) => handleUrl(url));
@@ -331,7 +370,7 @@ export default function App() {
   const showLoadError = () => {
     if (!loadError) return;
     const retry = configError ? () => setConfigAttempt((value) => value + 1) : auth.retry;
-    showAlert('불러오기 실패', loadError.message || '잠시 후 다시 시도해주세요.', [
+    showAlert('불러오지 못했어요', loadError.message || '잠시 후 다시 시도해 주세요.', [
       ...(configError ? [] : [{ text: '로그인 화면으로', style: 'cancel', onPress: auth.reset }]),
       { text: '다시 시도', onPress: retry },
     ]);
@@ -354,7 +393,7 @@ export default function App() {
       auth.updateProfile(savedProfile);
       setShowTutorial(true);
     } catch {
-      showAlert('프로필 저장 실패', '프로필을 저장하지 못했습니다. 잠시 후 다시 시도해주세요.');
+      showAlert('프로필을 저장하지 못했어요', '잠시 후 다시 시도해 주세요.');
     } finally {
       setIsLoading(false);
     }
@@ -450,7 +489,7 @@ export default function App() {
       const savedProfile = await withTimeout(saveProfileForSession(session.user.id, { ...selections, avatarUrl: selections.avatar }));
       auth.updateProfile(savedProfile);
     } catch {
-      showAlert('프로필 저장 실패', '프로필을 저장하지 못했습니다. 잠시 후 다시 시도해주세요.');
+      showAlert('프로필을 저장하지 못했어요', '잠시 후 다시 시도해 주세요.');
     }
   };
 
@@ -460,6 +499,15 @@ export default function App() {
   const handleSaveGoodsItem = async (draft, linkedLogIds) => {
     const goodsItem = { ...draft, photoUrl: draft.photoUrl ? await keepLocalCopy(draft.photoUrl) : draft.photoUrl };
     const isNewGoods = !goods.some((g) => g.id === goodsItem.id);
+    const unlockedWith = (goodsList, links) => getAchievements(logs, myTeam, goodsList, links).filter((a) => a.unlocked);
+    const nextLinks = linkedLogIds === undefined ? goodsLogLinks : [
+      ...goodsLogLinks.filter((l) => l.goods_id !== goodsItem.id),
+      ...linkedLogIds.map((logId) => ({ goods_id: goodsItem.id, diary_log_id: logId })),
+    ];
+    const before = new Set(unlockedWith(goods, goodsLogLinks).map((a) => a.id));
+    const newlyUnlocked = isNewGoods
+      ? unlockedWith([{ id: goodsItem.id }, ...goods], nextLinks).filter((a) => !before.has(a.id))
+      : [];
     editList('goods', setGoods, (rows) => rows.some((g) => g.id === goodsItem.id)
       ? rows.map((g) => (g.id === goodsItem.id ? { ...g, name: goodsItem.name, category: goodsItem.category, photo_url: goodsItem.photoUrl } : g))
       : [{ id: goodsItem.id, name: goodsItem.name, category: goodsItem.category, photo_url: goodsItem.photoUrl }, ...rows]);
@@ -477,12 +525,17 @@ export default function App() {
     );
     // Points come from the number of goods (see earnings), so only a new item adds some.
     if (isNewGoods) {
+      const rows = [{ key: 'goods', label: '굿즈 등록', count: 1, amount: POINTS.goods }];
+      if (newlyUnlocked.length > 0) {
+        rows.push({ key: 'achievement', label: '업적 달성', count: newlyUnlocked.length, amount: newlyUnlocked.length * POINTS.achievement });
+      }
       showReward({
-        gain: { rows: [{ key: 'goods', label: '굿즈 등록', count: 1, amount: POINTS.goods }], total: POINTS.goods },
+        gain: { rows, total: rows.reduce((sum, r) => sum + r.amount, 0) },
         look: character.look,
         mood: 'win',
         title: '굿즈 등록 완료!',
         subtitle: goodsItem.name || '',
+        then: () => showAchievementUnlock(newlyUnlocked),
       });
     }
   };
@@ -558,11 +611,11 @@ export default function App() {
       // including the pre-account shared cache.
       cacheReady.current = false;
       await queue?.stop();
-      await Promise.all(['kleague_logs', 'kleague_expenses', 'kleague_goods', 'kleague_links', 'kleague_outbox', 'kleague_closet']
+      await Promise.all(['kleague_logs', 'kleague_expenses', 'kleague_goods', 'kleague_links', 'kleague_outbox', 'kleague_closet', 'kleague_sent_names', 'kleague_bingo_stamped']
         .flatMap((key) => (userId ? [key, `${key}:${userId}`] : [key]))
         .map((key) => storage.removeItem(key)));
     } catch {
-      showAlert('요청 실패', '요청을 처리하지 못했습니다. 잠시 후 다시 시도해주세요.');
+      showAlert('요청을 처리하지 못했어요', '잠시 후 다시 시도해 주세요.');
     } finally {
       setIsLoading(false);
     }
@@ -582,7 +635,7 @@ export default function App() {
           onPress={showLoadError}
         >
           {loadError
-            ? <Text style={{ color: activeColors.textBody }}>화면을 눌러 다시 시도해주세요.</Text>
+            ? <Text style={{ color: activeColors.textBody }}>화면을 눌러 다시 시도해 주세요.</Text>
             : <ActivityIndicator size="large" color={activeColors.brandNavy} />}
         </TouchableOpacity>
         <AppAlertHost theme={theme} />
@@ -784,7 +837,8 @@ export default function App() {
             isAdFree={isAdFree}
             userId={session?.user?.id}
             pendingFriendCode={pendingFriendCode}
-            friendCount={friends.length}
+            friends={friends}
+            onFriendsChange={setFriends}
             onConsumeFriendCode={() => setPendingFriendCode(null)}
             character={character}
           />
