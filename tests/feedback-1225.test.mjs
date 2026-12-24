@@ -7,10 +7,12 @@ import { WEATHERS, isOwnWeather, ownWeather, weatherCells } from '../utils/weath
 const schedule = JSON.parse(readFileSync(new URL('../constants/schedule.json', import.meta.url)));
 
 test('the cup filter lists every K3 and K4 club that can enter, K1 first', () => {
-  const groups = teamsByLeague(schedule.filter((m) => m.league === '코리아컵'));
+  const cup = (year) => teamsByLeague(schedule.filter((m) => m.league === '코리아컵' && m.date.startsWith(year)));
+  const groups = cup('2026');
   assert.deepEqual(groups.map((g) => g.label), ['K리그1', 'K리그2', 'K3리그', 'K4리그', '그 외']);
   // 14 K3 clubs less 전북 현대 N팀, a reserve side.
   assert.deepEqual(groups.map((g) => g.teams.length), [12, 17, 13, 13, 8]);
+  assert.deepEqual(cup('2025').map((g) => g.teams.length), [12, 14, 14, 10, 8]);
 });
 
 test('a league tab lists only its own clubs', () => {

@@ -131,9 +131,22 @@ export function leagueOf(team, date) {
   return K1.includes(team) ? 'K1' : K2.includes(team) ? 'K2' : null;
 }
 
+// The AFC Champions League's two tiers, ACLE and ACL2, as the schedule names them.
+export const isAfcGame = (league) => /^ACL/.test(league || '');
+
 // K3 and K4 clubs, by season (대한축구협회, 2026-01-27). 전북 현대 N팀 also plays in
 // K3, but a reserve side cannot enter the cup. Names as the schedule writes them.
 const LOWER_TEAMS = {
+  2025: {
+    K3: [
+      '경주 한국수력원자력', '김해 FC 2008', '대전 코레일 FC', 'FC 목포', '부산교통공사 축구단', '시흥시민축구단', '양평 FC',
+      '여주 FC', '울산시민축구단', '창원 FC', '춘천시민축구단', '파주 프런티어 FC', '포천시민축구단', 'FC 강릉',
+    ],
+    K4: [
+      '거제시민축구단', '기장군민축구단', '남양주시민축구단', '당진시민축구단', '서울 중랑 축구단', '세종 SA FC', '연천 FC',
+      '진주시민축구단', '평창 유나이티드 FC', '평택 시티즌 FC',
+    ],
+  },
   2026: {
     K3: [
       '경주 한국수력원자력', '당진시민축구단', '대전 코레일 FC', 'FC 목포', '부산교통공사 축구단', '시흥시민축구단', '양평 FC',
@@ -153,10 +166,12 @@ function divisionOf(team, date) {
 }
 
 // Every club in these games under its league, K1 first; empty leagues are left out.
+// Clubs from abroad belong to none of them.
 export function teamsByLeague(matches) {
   const found = new Map();
   matches.forEach((m) => [m.home.trim(), m.away.trim()].forEach((team) => {
-    if (team !== '미정' && !found.has(team)) found.set(team, divisionOf(team, m.date));
+    if (team === '미정' || found.has(team) || (isAfcGame(m.league) && !leagueOf(team, m.date))) return;
+    found.set(team, divisionOf(team, m.date));
   }));
   return Object.entries(LEAGUE_LABELS).map(([key, label]) => ({
     key,
@@ -358,7 +373,7 @@ const REGION_NAMES = {
   '충북 청주 FC': '청주',
   // 코리아컵 clubs that share a city with one above.
   '울산시민축구단': '울산시민', '부산교통공사 축구단': '부산교통', '대전 코레일 FC': '코레일', '서울 중랑 축구단': '중랑',
-  '청주 쇼킹 FC': '청주쇼킹',
+  '청주 쇼킹 FC': '청주쇼킹', '광주 효창 FC': '광주효창', '대구 청솔 FC': '대구청솔', '서울 건융 FC': '서울건융', '김해 재믹스 FC': '재믹스',
 };
 
 export function regionName(team) {

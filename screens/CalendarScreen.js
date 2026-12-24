@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import BottomInset from '../components/BottomInset';
 import MOCK_SCHEDULE from '../constants/schedule.json';
-import { LATEST_SEASON, regionName, teamsByLeague } from '../constants/TeamData';
+import { LATEST_SEASON, isAfcGame, regionName, seasonsIn, teamsByLeague } from '../constants/TeamData';
 import SeasonMenu from '../components/ui/SeasonMenu';
 import { Colors } from '../constants/Colors';
 import { webContentWidth } from '../constants/sharedStyles';
@@ -39,15 +39,19 @@ const DIVISION_OPTIONS = [
   { key: 'K1', label: 'K리그1' },
   { key: 'K2', label: 'K리그2' },
   { key: '코리아컵', label: '코리아컵' },
+  { key: 'ACL', label: 'ACL' },
 ];
 
-// The cup is not a league.
-const leagueLabel = (league) => (/^K\d$/.test(league) ? `${league}리그` : league);
+// ACLE and ACL2 share one tab.
+const tabOf = (league) => (isAfcGame(league) ? 'ACL' : league);
 
-// K1, K2, 코리아컵, then the rest: the order of the filter's own tabs.
+// K1 is stored short and shown as K리그1; the cups go by their own names.
+const leagueLabel = (league) => league.replace(/^K(\d)$/, 'K리그$1');
+
+// K1, K2, 코리아컵, ACL, then the rest: the order of the filter's own tabs.
 const LEAGUE_ORDER = DIVISION_OPTIONS.slice(1).map((d) => d.key);
 const leagueRank = (league) => {
-  const i = LEAGUE_ORDER.indexOf(league);
+  const i = LEAGUE_ORDER.indexOf(tabOf(league));
   return i < 0 ? LEAGUE_ORDER.length : i;
 };
 
@@ -72,7 +76,7 @@ export default function CalendarScreen({
   const [activeMatch, setActiveMatch] = useState(null);
   // No myTeam yet -> default to showing everyone's schedule instead of an empty "my team" view
   const [viewMode, setViewMode] = useState(() => savedView?.viewMode || (myTeam && myTeam.trim() !== '' ? 'myteam' : 'all'));
-  const [divisionFilter, setDivisionFilter] = useState(() => savedView?.divisionFilter || 'all'); // 'all' | 'K1' | 'K2' | '코리아컵'
+  const [divisionFilter, setDivisionFilter] = useState(() => savedView?.divisionFilter || 'all'); // a DIVISION_OPTIONS key
   const [teamFilter, setTeamFilter] = useState(() => savedView?.teamFilter || ''); // '' = every team
   useEffect(() => {
     savedView = { currentDate, selectedDay, viewMode, divisionFilter, teamFilter };
@@ -144,7 +148,11 @@ export default function CalendarScreen({
   const month = currentDate.getMonth(); // 0-11
   const { firstDayIndex, lastDate, monthStr } = buildMonthGrid(year, month);
 
-  const hasSeasonSchedule = useMemo(() => matchesSource.some((m) => m.date.startsWith(`${year}-`)), [matchesSource, year]);
+  // AFC games of a new year are known long before its K League fixtures.
+  const hasSeasonSchedule = useMemo(
+    () => matchesSource.some((m) => m.date.startsWith(`${year}-`) && !isAfcGame(m.league)),
+    [matchesSource, year],
+  );
   const selectedDate = selectedDay ? `${monthStr}-${String(selectedDay).padStart(2, '0')}` : '';
 
   // Games only the diary knows. They have no league, so picking one leaves them out.
@@ -156,19 +164,23 @@ export default function CalendarScreen({
   const monthMatches = useMemo(() => [...matchesSource, ...diaryMatches].filter((match) => {
     if (!match.date.startsWith(monthStr)) return false;
     if (viewMode === 'myteam') return isMatchOfSelectedTeams(match) || !!match.logId || !!findLogForMatch(logs, match);
-    if (divisionFilter !== 'all' && match.league !== divisionFilter) return false;
+    if (divisionFilter !== 'all' && tabOf(match.league) !== divisionFilter) return false;
     if (teamFilter && match.home.trim() !== teamFilter && match.away.trim() !== teamFilter) return false;
     return true;
   }), [matchesSource, diaryMatches, logs, monthStr, viewMode, divisionFilter, teamFilter, cleanMyTeam]);
 
-  // Clubs to pick in the filter sheet: those with a game in the chosen tab.
-  const teamGroups = useMemo(() => teamsByLeague(
-    divisionFilter === 'all' ? matchesSource : matchesSource.filter((m) => m.league === divisionFilter),
-  ), [matchesSource, divisionFilter]);
+  // Clubs to pick in the filter sheet: those with a game in the chosen tab that
+  // season, or in the newest season with games when this one has none yet.
+  const teamGroups = useMemo(() => {
+    const inTab = matchesSource.filter((m) => (divisionFilter === 'all' ? !isAfcGame(m.league) : tabOf(m.league) === divisionFilter));
+    const seasons = seasonsIn(inTab);
+    const season = seasons.includes(year) ? year : seasons[0];
+    return teamsByLeague(inTab.filter((m) => m.date.startsWith(`${season}-`)));
+  }, [matchesSource, divisionFilter, year]);
 
   // All of this month's matches grouped by date (unfiltered by viewMode/division)
   // for the day-cell grid, which needs every match on a day regardless of the
-  // current view filter - avoids re-filtering the full ~520-entry schedule per
+  // current view filter - avoids re-filtering the full schedule per
   // day cell on every render.
   const monthMatchesByDate = useMemo(() => {
     const map = new Map();
@@ -279,7 +291,7 @@ export default function CalendarScreen({
       // teamFilter, so a non-empty match there guarantees it's that team's
       // match) the specific team currently picked in the filter sheet.
       const dayMatchesInDivision = dayMatches.filter((m) => {
-        if (divisionFilter !== 'all' && m.league !== divisionFilter) return false;
+        if (divisionFilter !== 'all' && tabOf(m.league) !== divisionFilter) return false;
         if (teamFilter && m.home.trim() !== teamFilter && m.away.trim() !== teamFilter) return false;
         return true;
       });

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import {
-  LEAGUE_TEAMS, SEASONS, SEASON_TEAMS, TEAM_COLORS, TEAM_STADIUMS, homeStadium, leagueOf, seasonOf, seasonsIn, stadiumName, teamsOf,
+  LEAGUE_TEAMS, SEASONS, SEASON_TEAMS, TEAM_COLORS, TEAM_STADIUMS, homeStadium, isAfcGame, leagueOf, seasonOf, seasonsIn, stadiumName, teamsByLeague, teamsOf,
 } from '../constants/TeamData.js';
 import { getBingoGrid, totalBingoLines } from '../constants/stadiumBingo.js';
 
@@ -91,13 +91,47 @@ test('the 2026 season is complete', async () => {
   assert.equal(new Set(schedule.map((m) => m.id)).size, schedule.length);
   const k1 = schedule.filter((m) => m.league === 'K1' && seasonOf(m.date) === 2026);
   SEASON_TEAMS[2026].K1.forEach((t) => assert.equal(k1.filter((m) => m.home === t || m.away === t).length, 38, t));
+  assert.deepEqual(schedule.filter((m) => seasonOf(m.date) === 2026 && (m.homeScore === null || m.awayScore === null)), []);
+});
+
+test('2025 is complete, with every final score', async () => {
+  const { readFileSync } = await import('node:fs');
+  const schedule = JSON.parse(readFileSync(new URL('../constants/schedule.json', import.meta.url)));
+  const games = schedule.filter((m) => seasonOf(m.date) === 2025);
+  const count = (league) => games.filter((m) => m.league === league).length;
+  assert.deepEqual(['K1', 'K2', '승강PO', '코리아컵'].map(count), [228, 275, 4, 59]);
+  // The one game without a score: 산둥 타이산 withdrew and AFC voided the result.
+  assert.deepEqual(games.filter((m) => m.homeScore === null || m.awayScore === null).map((m) => [m.date, m.home]), [['2025-02-11', '산둥 타이산']]);
+  const points = (team) => games.filter((m) => m.league === 'K1').reduce((sum, m) => {
+    const diff = m.home === team ? m.homeScore - m.awayScore : m.away === team ? m.awayScore - m.homeScore : -1;
+    return sum + (diff > 0 ? 3 : diff === 0 ? 1 : 0);
+  }, 0);
+  assert.deepEqual(['전북 현대 모터스', '대전 하나 시티즌', '대구 FC'].map(points), [79, 65, 34]);
+});
+
+test('AFC games always have a K League club, and only those clubs are filters', async () => {
+  const { readFileSync } = await import('node:fs');
+  const schedule = JSON.parse(readFileSync(new URL('../constants/schedule.json', import.meta.url)));
+  const afc = schedule.filter((m) => isAfcGame(m.league));
+  assert.deepEqual([2025, 2026, 2027].map((y) => afc.filter((m) => seasonOf(m.date) === y).length), [36, 43, 6]);
+  afc.forEach((m) => assert.ok(leagueOf(m.home, m.date) || leagueOf(m.away, m.date), `${m.date} ${m.home}`));
+  const clubs = teamsByLeague(afc.filter((m) => seasonOf(m.date) === 2026)).flatMap((g) => g.teams);
+  assert.deepEqual([...clubs].sort(), ['FC 서울', '강원 FC', '대전 하나 시티즌', '울산 HD FC', '전북 현대 모터스', '포항 스틸러스'].sort());
+});
+
+test('a run leaves cup and AFC games alone and stores final scores', () => {
+  const old = [{ id: 1, date: '2025-09-16', league: 'ACLE', home: '강원 FC', away: '상하이 선화' }, { id: 2, date: '2025-05-14', league: '코리아컵', home: 'x', away: 'y' }];
+  const row = { gameDate: '2025.03.01', gameTime: '14:00', leagueId: 1, homeTeam: 'K21', awayTeam: 'K05', fieldName: 'Chuncheon Songam', endYn: 'Y', homeGoal: 1, awayGoal: 0 };
+  const next = mergeSeason(old, [row, { ...row, gameDate: '2025.09.01', endYn: 'N', homeGoal: 0 }], 2025, homeStadium);
+  assert.deepEqual(next.slice(0, 2), old);
+  assert.deepEqual(next.slice(2).map((m) => [m.stadium, m.homeScore, m.awayScore]), [['춘천송암스포츠타운', 1, 0], ['춘천송암스포츠타운', null, null]]);
 });
 
 test('one ground has one name, however it was typed', async () => {
   const { readFileSync } = await import('node:fs');
   const schedule = JSON.parse(readFileSync(new URL('../constants/schedule.json', import.meta.url)));
-  const borrowed = ['상주시민운동장', '순천팔마종합운동장'];
-  schedule.filter((m) => m.league !== '코리아컵' && !borrowed.includes(m.stadium))
+  const borrowed = ['상주시민운동장', '순천팔마종합운동장', '춘천송암스포츠타운'];
+  schedule.filter((m) => m.league !== '코리아컵' && !isAfcGame(m.league) && !borrowed.includes(m.stadium))
     .forEach((m) => assert.equal(m.stadium, homeStadium(m.home, m.date)));
   assert.equal(stadiumName('광양 전용 구장'), '광양전용구장');
   assert.equal(stadiumName('대구iM뱅크PARK'), '대구iM뱅크파크');
