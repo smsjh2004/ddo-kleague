@@ -1,9 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Animated,
   Text,
   View,
-  Image,
   TextInput,
   TouchableOpacity,
   FlatList,
@@ -15,11 +13,9 @@ import {
 } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { Colors } from '../constants/Colors';
-import { OutcomeColors } from '../constants/theme';
 import useBack from '../hooks/useBack';
 import { sectionLabelBase } from '../constants/sharedStyles';
 import { showAlert } from '../utils/appAlert';
-import { calculateOutcome } from '../utils/achievements';
 import {
   ensureFriendCode,
   findProfileByFriendCode,
@@ -33,41 +29,16 @@ import {
   listBlocks,
   unblockUser,
 } from '../utils/api';
-import { photosOf } from '../utils/photoRefs';
+import { friendLogOf } from '../utils/friendLog';
+import FeedPost from '../components/FeedPost';
 import SafetyMenu from '../components/SafetyMenu';
 import TeamBadge from '../components/TeamBadge';
 import FriendProfileScreen from './FriendProfileScreen';
 import FriendLogDetailScreen from './FriendLogDetailScreen';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import DetailLayer from '../components/ui/DetailLayer';
-import usePhotoTransition from '../hooks/usePhotoTransition';
+import useFeedDetail from '../hooks/useFeedDetail';
 import ScreenHeader from '../components/ui/ScreenHeader';
-
-
-// diary_logs rows come back snake_case with a nested author profile from
-// listFriendsFeed - camelCase them the same way FriendProfileScreen does,
-// keeping the author attached for the "whose match is this" feed display.
-function toCamelFeedLog(row) {
-  return {
-    id: row.id,
-    homeTeam: row.home_team,
-    awayTeam: row.away_team,
-    homeScore: row.home_score,
-    awayScore: row.away_score,
-    date: row.match_date,
-    stadium: row.stadium,
-    rating: row.rating,
-    weather: row.weather,
-    companion: row.companion,
-    refereeScore: row.referee_score,
-    review: row.review || '',
-    photo: row.photo_url || null,
-    photos: row.photo_url ? [row.photo_url] : [],
-    author: row.author,
-  };
-}
-
-const NO_CORNERS = {};
 
 export default function FriendsScreen({
   theme = 'light',
@@ -92,8 +63,7 @@ export default function FriendsScreen({
   const [activeTab, setActiveTab] = useState('list'); // list | feed
   const [feedLogs, setFeedLogs] = useState(null); // null while loading
   const [feedLoading, setFeedLoading] = useState(false);
-  const [viewingFeedLog, setViewingFeedLog] = useState(null);
-  const [feedPhotoIndex, setFeedPhotoIndex] = useState({}); // logId -> current slideshow index
+  const feed = useFeedDetail();
   const [blocks, setBlocks] = useState([]);
 
   useEffect(() => {
@@ -116,7 +86,7 @@ export default function FriendsScreen({
     setFeedLoading(true);
     listFriendsFeed(friends.map((f) => f.id)).then((rows) => {
       if (cancelled) return;
-      setFeedLogs((rows || []).map(toCamelFeedLog));
+      setFeedLogs((rows || []).map(friendLogOf));
       setFeedLoading(false);
     });
     return () => { cancelled = true; };
@@ -179,7 +149,7 @@ export default function FriendsScreen({
   // Blocking ended the friendship or request on the server: leave their
   // screens and reload every list.
   const handleBlocked = () => {
-    setViewingFeedLog(null);
+    feed.dismiss();
     setViewingFriend(null);
     setFeedLogs(null);
     refreshFriends();
@@ -301,14 +271,9 @@ export default function FriendsScreen({
     }
   };
 
-  // The photo sits between the author row and the text, so no corner is rounded.
-  const transition = usePhotoTransition({ onClosed: () => setViewingFeedLog(null) });
-  const flightOf = (log) => ({ id: log.id, uri: log.photo, radii: NO_CORNERS });
-  const closeFeedLog = () => transition.close(viewingFeedLog?.photo ? flightOf(viewingFeedLog) : null);
-
-  useBack(!viewingFriend && !viewingFeedLog, onBack);
-  useBack(!!viewingFriend || !!viewingFeedLog, () => {
-    if (viewingFeedLog) closeFeedLog();
+  useBack(!viewingFriend && !feed.viewing, onBack);
+  useBack(!!viewingFriend || !!feed.viewing, () => {
+    if (feed.viewing) feed.close();
     else setViewingFriend(null);
   });
 
@@ -363,7 +328,8 @@ export default function FriendsScreen({
         <FlatList
           data={friends.length > 0 && !feedLoading ? feedLogs : null}
           keyExtractor={(log) => log.id}
-          contentContainerStyle={styles.scrollContainer}
+          contentContainerStyle={feedLogs?.length > 0 ? styles.feedList : styles.scrollContainer}
+          ItemSeparatorComponent={<View style={[styles.feedGap, { backgroundColor: activeColors.bgTag }]} />}
           initialNumToRender={3}
           windowSize={5}
           ListEmptyComponent={(
@@ -385,112 +351,15 @@ export default function FriendsScreen({
               </View>
             )
           )}
-          renderItem={({ item: log }) => {
-            const author = log.author || {};
-            const outcome = calculateOutcome(log, author.my_team);
-            const isWin = outcome === '승';
-            const isLose = outcome === '패';
-            const photoList = photosOf(log);
-            const safeIndex = Math.min(feedPhotoIndex[log.id] || 0, Math.max(photoList.length - 1, 0));
-
-            return (
-              <TouchableOpacity
-                style={[styles.feedCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}
-                onPress={() => transition.open(flightOf(log), () => setViewingFeedLog(log))}
-                activeOpacity={0.8}
-              >
-                <View style={styles.feedAuthorRow}>
-                  {author.avatar_url ? (
-                    <Image resizeMethod="resize" source={{ uri: author.avatar_url }} style={styles.feedAuthorAvatar} />
-                  ) : (
-                    <View style={[styles.feedAuthorAvatar, styles.feedAuthorAvatarPlaceholder, { backgroundColor: activeColors.bgTag }]}>
-                      <Ionicons name="person" size={13} color={activeColors.textMuted} />
-                    </View>
-                  )}
-                  <Text style={[styles.feedAuthorName, { color: activeColors.textBody }]} numberOfLines={1}>
-                    {author.nickname || '알 수 없음'}
-                  </Text>
-                </View>
-
-                {/* Photo (square, Instagram-style) - same slideshow layout as DiaryListScreen's 피드모드 */}
-                <View style={styles.feedPhotoContainer}>
-                  {photoList.length === 0 ? (
-                    <View style={[styles.feedPhotoPlaceholder, { backgroundColor: isDark ? activeColors.brandRed : '#001C48' }]}>
-                      <Ionicons name="football-outline" size={40} color="rgba(255,255,255,0.2)" />
-                    </View>
-                  ) : (
-                    <>
-                      <Animated.Image resizeMethod="resize" {...transition.thumbProps(log.id)} source={{ uri: photoList[safeIndex] }} style={[styles.feedImage, { opacity: transition.thumbOpacity(log.id) }]} />
-                      {photoList.length > 1 && (
-                        <>
-                          <TouchableOpacity accessibilityRole="button" accessibilityLabel="이전"
-                            style={[styles.feedPhotoNavBtn, styles.feedPhotoNavBtnLeft]}
-                            onPress={(e) => {
-                              e.stopPropagation && e.stopPropagation();
-                              setFeedPhotoIndex((prev) => ({
-                                ...prev,
-                                [log.id]: (safeIndex - 1 + photoList.length) % photoList.length,
-                              }));
-                            }}
-                            activeOpacity={0.7}
-                          >
-                            <Ionicons name="chevron-back" size={16} color="#ffffff" />
-                          </TouchableOpacity>
-                          <TouchableOpacity accessibilityRole="button" accessibilityLabel="다음"
-                            style={[styles.feedPhotoNavBtn, styles.feedPhotoNavBtnRight]}
-                            onPress={(e) => {
-                              e.stopPropagation && e.stopPropagation();
-                              setFeedPhotoIndex((prev) => ({
-                                ...prev,
-                                [log.id]: (safeIndex + 1) % photoList.length,
-                              }));
-                            }}
-                            activeOpacity={0.7}
-                          >
-                            <Ionicons name="chevron-forward" size={16} color="#ffffff" />
-                          </TouchableOpacity>
-                          <View style={styles.feedPhotoDotsRow}>
-                            {photoList.map((_, i) => (
-                              <View key={i} style={[styles.feedPhotoDot, i === safeIndex && styles.feedPhotoDotActive]} />
-                            ))}
-                          </View>
-                        </>
-                      )}
-                    </>
-                  )}
-                </View>
-
-                <View style={styles.feedBodyContainer}>
-                  <View style={[
-                    styles.feedOutcomeBadge,
-                    { backgroundColor: OutcomeColors[outcome] }
-                  ]}>
-                    <Text style={styles.feedOutcomeText}>
-                      {isWin ? '승리' : isLose ? '패배' : outcome === '무' ? '무승부' : outcome}
-                    </Text>
-                  </View>
-
-                  <View style={styles.feedMatchupRow}>
-                    <TeamBadge teamName={log.homeTeam} size={18} />
-                    <Text style={[styles.feedMatchupText, { color: activeColors.textBody }]} numberOfLines={1}>
-                      {log.homeTeam} {log.homeScore} VS {log.awayScore} {log.awayTeam}
-                    </Text>
-                    <TeamBadge teamName={log.awayTeam} size={18} />
-                  </View>
-
-                  <Text style={[styles.feedMetaText, { color: activeColors.textMuted }]}>
-                    {log.date} | {log.stadium}
-                  </Text>
-
-                  {!!log.review && (
-                    <View style={[styles.feedThoughtsBox, { backgroundColor: activeColors.bgTag }]}>
-                      <Text style={[styles.feedThoughtsText, { color: activeColors.textBody }]} numberOfLines={3}>{log.review}</Text>
-                    </View>
-                  )}
-                </View>
-              </TouchableOpacity>
-            );
-          }}
+          renderItem={({ item: log }) => (
+            <FeedPost
+              theme={theme}
+              log={log}
+              transition={feed.transition}
+              onOpen={(page) => feed.open(log, page)}
+              onAuthor={() => setViewingFriend(friends.find((f) => f.id === log.author.id) || log.author)}
+            />
+          )}
         />
       ) : (
       <ScrollView contentContainerStyle={styles.scrollContainer} keyboardShouldPersistTaps="handled">
@@ -665,14 +534,14 @@ export default function FriendsScreen({
         )}
       </ScrollView>
       )}
-      {viewingFeedLog && (
-        <DetailLayer transition={transition}>
+      {feed.viewing && (
+        <DetailLayer transition={feed.transition}>
           <FriendLogDetailScreen
             theme={theme}
-            log={viewingFeedLog}
-            author={viewingFeedLog.author}
-            transition={transition}
-            onBack={closeFeedLog}
+            log={feed.viewing}
+            author={feed.viewing.author}
+            transition={feed.transition}
+            onBack={feed.close}
             onBlocked={handleBlocked}
           />
         </DetailLayer>
@@ -703,6 +572,8 @@ const styles = StyleSheet.create({
     height: 2,
     borderRadius: 1,
   },
+  feedList: { paddingBottom: 40 },
+  feedGap: { height: 8 },
   scrollContainer: {
     padding: 16,
     paddingBottom: 40,
@@ -908,132 +779,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginLeft: 6,
-  },
-  feedCard: {
-    borderWidth: 1,
-    borderRadius: 18,
-    overflow: 'hidden',
-    marginBottom: 12,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0,
-    shadowRadius: 8,
-    elevation: 0,
-  },
-  feedAuthorRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-  },
-  feedAuthorAvatar: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-  },
-  feedAuthorAvatarPlaceholder: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  feedAuthorName: {
-    fontSize: 12.5,
-    fontWeight: '800',
-    flex: 1,
-  },
-  feedPhotoContainer: {
-    width: '100%',
-    aspectRatio: 1,
-    position: 'relative',
-  },
-  feedImage: {
-    width: '100%',
-    height: '100%',
-    resizeMode: 'cover',
-  },
-  feedPhotoPlaceholder: {
-    width: '100%',
-    height: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
-  feedPhotoNavBtn: {
-    position: 'absolute',
-    top: '50%',
-    marginTop: -14,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: 'rgba(0,0,0,0.4)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  feedPhotoNavBtnLeft: {
-    left: 8,
-  },
-  feedPhotoNavBtnRight: {
-    right: 8,
-  },
-  feedPhotoDotsRow: {
-    position: 'absolute',
-    bottom: 8,
-    left: 0,
-    right: 0,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 5,
-  },
-  feedPhotoDot: {
-    width: 5,
-    height: 5,
-    borderRadius: 2.5,
-    backgroundColor: 'rgba(255,255,255,0.5)',
-  },
-  feedPhotoDotActive: {
-    backgroundColor: '#ffffff',
-    width: 14,
-  },
-  feedBodyContainer: {
-    padding: 16,
-  },
-  feedOutcomeBadge: {
-    alignSelf: 'flex-start',
-    borderRadius: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    marginBottom: 8,
-  },
-  feedOutcomeText: {
-    color: '#ffffff',
-    fontSize: 9.5,
-    fontWeight: '900',
-  },
-  feedMatchupRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-    gap: 6,
-    marginVertical: 4,
-  },
-  feedMatchupText: {
-    fontSize: 13.5,
-    fontWeight: '900',
-  },
-  feedMetaText: {
-    fontSize: 10.5,
-    fontWeight: '700',
-    marginTop: 2,
-  },
-  feedThoughtsBox: {
-    borderRadius: 12,
-    padding: 10,
-    marginTop: 10,
-  },
-  feedThoughtsText: {
-    fontSize: 11.5,
-    fontWeight: '600',
-    lineHeight: 16,
   },
 });
 

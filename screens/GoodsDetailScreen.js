@@ -1,5 +1,5 @@
-import React from 'react';
-import { Animated, Text, View, ScrollView, StyleSheet } from 'react-native';
+import React, { useState } from 'react';
+import { Animated, Text, View, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
 import { Colors } from '../constants/Colors';
 import { OutcomeColors } from '../constants/theme';
 import { sectionLabelBase } from '../constants/sharedStyles';
@@ -8,6 +8,7 @@ import { showAlert } from '../utils/appAlert';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import ScreenHeader from '../components/ui/ScreenHeader';
 import KebabMenu from '../components/ui/KebabMenu';
+import PhotoViewer from '../components/ui/PhotoViewer';
 
 const CATEGORY_LABELS = {
   jersey: { label: '유니폼', emoji: '👕' },
@@ -23,10 +24,12 @@ export default function GoodsDetailScreen({
   goodsLogLinks = [],
   transition,
   onBack,
+  onOpenLog,
   onEdit,
   onDelete,
 }) {
   const activeColors = Colors[theme];
+  const [photoIndex, setPhotoIndex] = useState(null);
 
   const linkedLogIds = goodsLogLinks.filter((l) => l.goods_id === goodsItem.id).map((l) => l.diary_log_id);
   const linkedLogs = logs.filter((l) => linkedLogIds.includes(l.id));
@@ -60,7 +63,9 @@ export default function GoodsDetailScreen({
 
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         {goodsItem.photo_url ? (
-          <Animated.Image {...transition.targetProps} source={{ uri: goodsItem.photo_url }} style={[styles.photo, { opacity: transition.target }]} />
+          <TouchableOpacity activeOpacity={0.9} onPress={() => setPhotoIndex(0)} accessibilityRole="button" accessibilityLabel="사진 크게 보기">
+            <Animated.Image {...transition.targetProps} source={{ uri: goodsItem.photo_url }} style={[styles.photo, { opacity: transition.target }]} />
+          </TouchableOpacity>
         ) : (
           <View style={[styles.photo, styles.photoPlaceholder, { backgroundColor: activeColors.bgTag }]}>
             <Ionicons name="shirt-outline" size={40} color={activeColors.textMuted} />
@@ -96,7 +101,13 @@ export default function GoodsDetailScreen({
         {linkedLogs.map((log) => {
             const outcome = calculateOutcome(log, myTeam);
             return (
-              <View key={log.id} style={[styles.logRow, { borderColor: activeColors.borderColor, backgroundColor: activeColors.bgCard }]}>
+              <TouchableOpacity
+                key={log.id}
+                style={[styles.logRow, { borderColor: activeColors.borderColor, backgroundColor: activeColors.bgCard }]}
+                onPress={() => onOpenLog(log)}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+              >
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.logDate, { color: activeColors.textMuted }]}>{log.date}</Text>
                   <Text style={[styles.logMatch, { color: activeColors.textBody }]} numberOfLines={1}>
@@ -106,10 +117,12 @@ export default function GoodsDetailScreen({
                 <View style={[styles.outcomeBadge, { backgroundColor: `${OutcomeColors[outcome]}22` }]}>
                   <Text style={[styles.outcomeText, { color: OutcomeColors[outcome] }]}>{outcome}</Text>
                 </View>
-              </View>
+                <Ionicons name="chevron-forward" size={16} color={activeColors.textMuted} style={styles.logArrow} />
+              </TouchableOpacity>
             );
         })}
       </ScrollView>
+      {!!goodsItem.photo_url && <PhotoViewer photos={[goodsItem.photo_url]} index={photoIndex} onClose={() => setPhotoIndex(null)} />}
     </View>
   );
 }
@@ -192,6 +205,7 @@ const styles = StyleSheet.create({
     padding: 12,
     marginBottom: 8,
   },
+  logArrow: { marginLeft: 8 },
   logDate: {
     fontSize: 10,
     fontWeight: '700',

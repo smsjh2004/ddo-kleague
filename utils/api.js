@@ -371,7 +371,7 @@ export async function listFriends(userId) {
 export async function listFriendDiaryLogs(friendId) {
   return safeCall('친구 직관일지 조회', () =>
     supabase.from('diary_logs')
-      .select('id, home_team, away_team, home_score, away_score, match_date, stadium, rating, weather, companion, referee_score, photo_url, review')
+      .select('id, home_team, away_team, home_score, away_score, match_date, stadium, rating, weather, companion, referee_score, photo_url, photo_urls, review')
       .eq('user_id', friendId)
       .order('match_date', { ascending: false })
   );
@@ -385,7 +385,7 @@ export async function listFriendsFeed(friendIds) {
     supabase.from('diary_logs')
       .select(`
         id, user_id, home_team, away_team, home_score, away_score, match_date, stadium,
-        rating, weather, companion, referee_score, photo_url, review,
+        rating, weather, companion, referee_score, photo_url, photo_urls, review,
         author:profiles!diary_logs_user_id_fkey(id, nickname, my_team, avatar_url)
       `)
       .in('user_id', friendIds)

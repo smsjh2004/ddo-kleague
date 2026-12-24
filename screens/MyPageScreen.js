@@ -6,16 +6,12 @@ import {
   Image,
   TouchableOpacity,
   ScrollView,
-  Animated,
 } from 'react-native';
 import { Colors } from '../constants/Colors';
 import useBack from '../hooks/useBack';
-import { storage } from '../utils/storage';
 import { getBingoGrid, getStampedStadiumKeys } from '../constants/stadiumBingo';
 import { getAchievementTitle, getAchievements } from '../utils/achievements';
-import useDragReorder from '../hooks/useDragReorder';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import SettingsScreen from './SettingsScreen';
 import ProfileEditScreen from './ProfileEditScreen';
 import AchievementsScreen from './AchievementsScreen';
@@ -26,10 +22,6 @@ import ClosetScreen from './ClosetScreen';
 import CharacterCard from '../components/CharacterCard';
 import CoachMarks from '../components/CoachMarks';
 
-const DEFAULT_SECTION_ORDER = ['achievements', 'friends', 'goods', 'bingo'];
-const SECTION_ORDER_KEY = 'kleague_mypage_section_order';
-const TILE_ROW_HEIGHT = 88; // tile height + marginBottom, used to convert drag distance into swaps
-
 export default function MyPageScreen({
   theme = 'light',
   nickname,
@@ -38,6 +30,7 @@ export default function MyPageScreen({
   logs = [],
   goods = [],
   goodsLogLinks = [],
+  expenses = [],
   onLogout,
   onWithdraw,
   onSaveSettings,
@@ -65,8 +58,6 @@ export default function MyPageScreen({
   const [profileEditVisible, setProfileEditVisible] = useState(false);
   const [activeSubScreen, setActiveSubScreen] = useState(null); // achievements, friends, goods, bingo, closet
   const coach = { scroll: useRef(null), closet: useRef(null), achievements: useRef(null), friends: useRef(null), goods: useRef(null), bingo: useRef(null) };
-  const [sectionOrder, setSectionOrder] = useState(DEFAULT_SECTION_ORDER);
-  const [editMode, setEditMode] = useState(false);
 
   // Friend deep link (kleaguediary://friend/CODE) - jump straight into the
   // friends subscreen; FriendsScreen consumes the code from there.
@@ -77,30 +68,6 @@ export default function MyPageScreen({
       setActiveSubScreen('friends');
     }
   }, [pendingFriendCode]);
-
-  useEffect(() => {
-    storage.getItem(SECTION_ORDER_KEY, DEFAULT_SECTION_ORDER).then((saved) => {
-      const isValid = Array.isArray(saved) &&
-        saved.length === DEFAULT_SECTION_ORDER.length &&
-        DEFAULT_SECTION_ORDER.every((k) => saved.includes(k));
-      setSectionOrder(isValid ? saved : DEFAULT_SECTION_ORDER);
-    });
-  }, []);
-
-  const moveSection = (key, direction) => {
-    const index = sectionOrder.indexOf(key);
-    const swapIndex = direction === 'up' ? index - 1 : index + 1;
-    if (swapIndex < 0 || swapIndex >= sectionOrder.length) return;
-    const next = [...sectionOrder];
-    [next[index], next[swapIndex]] = [next[swapIndex], next[index]];
-    setSectionOrder(next);
-    storage.setItem(SECTION_ORDER_KEY, next);
-  };
-
-  // Drag-to-reorder for the tile list, via the left-side drag handle.
-  const { dragKey, dragY, getDragResponder } = useDragReorder(
-    sectionOrder, setSectionOrder, TILE_ROW_HEIGHT, SECTION_ORDER_KEY
-  );
 
   const title = useMemo(() => getAchievementTitle(logs, myTeam), [logs, myTeam]);
   const achievements = useMemo(
@@ -196,6 +163,8 @@ export default function MyPageScreen({
         goodsLogLinks={goodsLogLinks}
         logs={logs}
         myTeam={myTeam}
+        expenses={expenses}
+        author={{ nickname, avatarUrl }}
         onBack={() => setActiveSubScreen(null)}
         onSaveGoods={onSaveGoods}
         onDeleteGoods={onDeleteGoods}
@@ -211,56 +180,17 @@ export default function MyPageScreen({
     return <BingoScreen theme={theme} logs={logs} myTeam={myTeam} onBack={() => setActiveSubScreen(null)} />;
   }
 
-  const renderReorderControls = (key) => {
-    if (!editMode) return null;
-    const index = sectionOrder.indexOf(key);
-    return (
-      <View style={styles.reorderControls}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="위로 이동"
-          onPress={() => moveSection(key, 'up')}
-          disabled={index === 0}
-          style={styles.moveBtn}
-          hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-        >
-          <Ionicons name="chevron-up" size={16} color={index === 0 ? activeColors.borderColor : activeColors.textBody} />
-        </TouchableOpacity>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="아래로 이동"
-          onPress={() => moveSection(key, 'down')}
-          disabled={index === sectionOrder.length - 1}
-          style={styles.moveBtn}
-          hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-        >
-          <Ionicons name="chevron-down" size={16} color={index === sectionOrder.length - 1 ? activeColors.borderColor : activeColors.textBody} />
-        </TouchableOpacity>
-      </View>
-    );
-  };
-
   const renderTile = (key, icon, label, subtitle, progress) => (
-    <Animated.View
+    <View
       key={key}
       ref={coach[key]}
       collapsable={false}
-      style={[
-        styles.tile,
-        { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor },
-        dragKey === key && [styles.tileDragging, { transform: [{ translateY: dragY }] }],
-      ]}
+      style={[styles.tile, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}
     >
-      {editMode && (
-        <View
-          style={styles.dragHandle}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          {...getDragResponder(key).panHandlers}
-        >
-          <MaterialIcons name="drag-indicator" size={20} color={activeColors.textMuted} />
-        </View>
-      )}
       <TouchableOpacity
         style={styles.tileMain}
         onPress={() => setActiveSubScreen(key)}
         activeOpacity={0.7}
-        disabled={editMode}
         accessibilityRole="button"
         accessibilityLabel={[label, subtitle].filter(Boolean).join(', ')}
       >
@@ -276,19 +206,10 @@ export default function MyPageScreen({
             </View>
           )}
         </View>
-        {!editMode && <Ionicons name="chevron-forward" size={18} color={activeColors.textMuted} />}
+        <Ionicons name="chevron-forward" size={18} color={activeColors.textMuted} />
       </TouchableOpacity>
-      {renderReorderControls(key)}
-    </Animated.View>
+    </View>
   );
-
-  const SECTION_RENDERERS = {
-    achievements: () => renderTile('achievements', 'ribbon-outline', '업적', `${unlockedCount} / ${achievements.length}`,
-      achievements.length ? unlockedCount / achievements.length : 0),
-    friends: () => renderTile('friends', 'people-outline', '친구', friendCount > 0 ? `${friendCount}명` : ''),
-    goods: () => renderTile('goods', 'shirt-outline', '굿즈 보관함', goods.length > 0 ? `${goods.length}개` : ''),
-    bingo: () => renderTile('bingo', 'location-outline', '원정 구장 도장깨기', `K리그1 ${k1Stamped}/9 · K리그2 ${k2Stamped}/9`, (k1Stamped + k2Stamped) / 18),
-  };
 
   return (
     <View style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
@@ -299,18 +220,9 @@ export default function MyPageScreen({
             <View style={styles.headerTopLeft}>
               <Text style={styles.headerCardTitle}>마이페이지</Text>
             </View>
-            <View style={styles.headerTopRight}>
-              <TouchableOpacity accessibilityRole="button" hitSlop={6}
-                onPress={() => setEditMode(!editMode)}
-                style={[styles.headerIconBtn, editMode && { backgroundColor: '#F5B301' }]}
-                accessibilityLabel={editMode ? '순서 편집 끝내기' : '메뉴 순서 편집'}
-              >
-                <Ionicons name="swap-vertical" size={18} color={editMode ? '#0B1F45' : '#ffffff'} />
-              </TouchableOpacity>
-              <TouchableOpacity accessibilityRole="button" hitSlop={6} onPress={() => setSettingsVisible(true)} style={styles.headerIconBtn} accessibilityLabel="설정">
-                <Ionicons name="settings-outline" size={18} color="#ffffff" />
-              </TouchableOpacity>
-            </View>
+            <TouchableOpacity accessibilityRole="button" hitSlop={6} onPress={() => setSettingsVisible(true)} style={styles.headerIconBtn} accessibilityLabel="설정">
+              <Ionicons name="settings-outline" size={18} color="#ffffff" />
+            </TouchableOpacity>
           </View>
 
           <TouchableOpacity
@@ -339,18 +251,22 @@ export default function MyPageScreen({
           </TouchableOpacity>
         </View>
 
-        {character && !editMode && (
+        {character && (
           <View ref={coach.closet} collapsable={false}>
             <CharacterCard character={character} colors={activeColors} isDark={isDark} onOpenCloset={() => setActiveSubScreen('closet')} />
           </View>
         )}
 
-        {sectionOrder.map((key) => (SECTION_RENDERERS[key] ? SECTION_RENDERERS[key]() : null))}
+        {renderTile('achievements', 'ribbon-outline', '업적', `${unlockedCount} / ${achievements.length}`,
+          achievements.length ? unlockedCount / achievements.length : 0)}
+        {renderTile('friends', 'people-outline', '친구', friendCount > 0 ? `${friendCount}명` : '')}
+        {renderTile('goods', 'shirt-outline', '굿즈 보관함', goods.length > 0 ? `${goods.length}개` : '')}
+        {renderTile('bingo', 'location-outline', '원정 구장 도장깨기', `K리그1 ${k1Stamped}/9 · K리그2 ${k2Stamped}/9`, (k1Stamped + k2Stamped) / 18)}
       </ScrollView>
       <CoachMarks
         id="mypage"
         theme={theme}
-        active={!editMode && !settingsVisible && !profileEditVisible}
+        active={!settingsVisible && !profileEditVisible}
         steps={[
           ...(character ? [{ target: coach.closet, scrollRef: coach.scroll, scrollOffset: 16, title: '옷장을 꾸며 보세요', body: '직관 일지를 쓰면 포인트가 쌓여요. 포인트로 응원 캐릭터의 모자, 유니폼, 응원도구를 사서 입힐 수 있어요.' }] : []),
           { target: coach.achievements, scrollRef: coach.scroll, title: '업적으로 포인트를 벌어요', body: '첫 직관, 연승, 새 구장처럼 업적을 달성할 때마다 포인트를 더 받아요.' },
@@ -385,11 +301,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
   },
-  headerTopRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
   headerCardTitle: {
     color: '#FFFFFF',
     fontSize: 15,
@@ -400,7 +311,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 14,
     marginTop: 4,
-  },
+  },
   avatarImg: {
     width: 64,
     height: 64,
@@ -412,17 +323,17 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.1)',
     alignItems: 'center',
     justifyContent: 'center',
-  },
+  },
   profileInfoCol: {
     flex: 1,
     gap: 6,
-  },
+  },
   nicknameText: {
     color: '#FFFFFF',
     fontSize: 20,
     fontWeight: '900',
     flexShrink: 1,
-  },
+  },
   titlePill: {
     alignSelf: 'flex-start',
     paddingHorizontal: 10,
@@ -452,17 +363,6 @@ const styles = StyleSheet.create({
     elevation: 0,
     height: 78,
   },
-  tileDragging: {
-    shadowOpacity: 0.2,
-    shadowRadius: 10,
-    elevation: 6,
-    zIndex: 10,
-  },
-  dragHandle: {
-    paddingLeft: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   tileMain: {
     flex: 1,
     flexDirection: 'row',
@@ -476,7 +376,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-  },
+  },
   tileTitle: {
     fontSize: 15,
     fontWeight: '800',
@@ -486,14 +386,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
     marginTop: 2,
-  },
-  reorderControls: {
-    flexDirection: 'row',
-    gap: 2,
-    paddingRight: 12,
-  },
-  moveBtn: {
-    padding: 3,
   },
   headerIconBtn: {
     width: 40,

@@ -10,7 +10,6 @@ import {
   Animated,
   TouchableWithoutFeedback,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import BottomInset from '../components/BottomInset';
 import { Colors } from '../constants/Colors';
 import { webContentWidth } from '../constants/sharedStyles';
@@ -24,9 +23,8 @@ import { showAlert } from '../utils/appAlert';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import StaggerItem, { useStaggerClock } from '../components/ui/Stagger';
 import PressableScale from '../components/ui/PressableScale';
-import LogDetail from '../components/LogDetail';
+import LogDetailModal from '../components/LogDetailModal';
 import { photosOf } from '../utils/photoRefs';
-import FlyingPhoto from '../components/ui/FlyingPhoto';
 import useRubberBand from '../hooks/useRubberBand';
 import usePhotoTransition from '../hooks/usePhotoTransition';
 import { Accent, OutcomeColors } from '../constants/theme';
@@ -71,7 +69,6 @@ export default function DiaryListScreen({
   const [filterVisible, setFilterVisible] = useState(false);
   const transition = usePhotoTransition({ onClosed: () => setSelectedLog(null) });
   const band = useRubberBand();
-  const insets = useSafeAreaInsets();
   const openDetail = (log, uri) => transition.open({ id: log.id, uri, radii: PHOTO_CORNERS[viewMode] }, () => setSelectedLog(log));
   // Only the first photo is in the list, so only that one can fly back to it.
   const closeDetail = () => transition.close(selectedLog
@@ -91,7 +88,7 @@ export default function DiaryListScreen({
   
   // Filter States
   const [filterTeam, setFilterTeam] = useState('all');
-  const [filterOutcome, setFilterOutcome] = useState('all'); // all, win, draw, lose
+  const [filterOutcome, setFilterOutcome] = useState('all'); // all, 승, 무, 패
   const [sortOrder, setSortOrder] = useState('newest'); // newest, oldest
   const [seasonPick, setSeason] = useState('all'); // 'all' or a year
   const seasons = React.useMemo(() => seasonsIn(logs), [logs]);
@@ -143,13 +140,7 @@ export default function DiaryListScreen({
 
     // 2. Outcome Filter
     if (filterOutcome !== 'all') {
-      result = result.filter((log) => {
-        const outcome = calculateOutcome(log, myTeam);
-        if (filterOutcome === 'win') return outcome === '승';
-        if (filterOutcome === 'draw') return outcome === '무';
-        if (filterOutcome === 'lose') return outcome === '패';
-        return true;
-      });
+      result = result.filter((log) => calculateOutcome(log, myTeam) === filterOutcome);
     }
 
     // 3. Sorting
@@ -657,47 +648,28 @@ export default function DiaryListScreen({
       </Modal>
 
       {/* 2. Diary Detail View modal sheet */}
-      <Modal
-        animationType="none"
-        transparent={true}
-        visible={selectedLog !== null}
-        onRequestClose={closeDetail}
-      >
-        <Animated.View style={[styles.detailOverlay, { backgroundColor: activeColors.bgApp, opacity: transition.screen }]}>
-          {/* The app's own insets: a new window reports its insets late, which made the page jump. */}
-          <View style={[webContentWidth, { flex: 1, paddingBottom: insets.bottom }]}>
-            {selectedLog && (
-              <LogDetail
-                key={selectedLog.id}
-                theme={theme}
-                log={selectedLog}
-                author={{ nickname, avatarUrl }}
-                team={myTeam}
-                goods={goodsLogLinks
-                  .filter((l) => l.diary_log_id === selectedLog.id)
-                  .map((l) => goods.find((g) => g.id === l.goods_id))
-                  .filter(Boolean)}
-                expenses={expenses.filter((e) => e.matchId === selectedLog.id)}
-                topInset={insets.top}
-                transition={transition}
-                onBack={closeDetail}
-                onEdit={editSelected}
-                menu={(
-                  <KebabMenu
-                    theme={theme}
-                    color="#FFFFFF"
-                    items={[
-                      { icon: 'create-outline', label: '수정', onPress: editSelected },
-                      { icon: 'trash-outline', label: '삭제', danger: true, onPress: () => handleDeleteConfirm(selectedLog.id) },
-                    ]}
-                  />
-                )}
-              />
-            )}
-          </View>
-        </Animated.View>
-        <FlyingPhoto {...transition.flying} />
-      </Modal>
+      <LogDetailModal
+        theme={theme}
+        log={selectedLog}
+        author={{ nickname, avatarUrl }}
+        team={myTeam}
+        goods={goods}
+        goodsLogLinks={goodsLogLinks}
+        expenses={expenses}
+        transition={transition}
+        onBack={closeDetail}
+        onEdit={editSelected}
+        menu={(
+          <KebabMenu
+            theme={theme}
+            color="#FFFFFF"
+            items={[
+              { icon: 'create-outline', label: '수정', onPress: editSelected },
+              { icon: 'trash-outline', label: '삭제', danger: true, onPress: () => handleDeleteConfirm(selectedLog.id) },
+            ]}
+          />
+        )}
+      />
       {/* Floating Action Button for writing new log */}
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="일지 쓰기"
         style={[
@@ -776,6 +748,8 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 14,
     minHeight: 52,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   writeBtnText: {
     color: '#ffffff',
@@ -827,6 +801,8 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1,
     minHeight: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   chipBtnWithIcon: {
     flexDirection: 'row',
@@ -836,9 +812,6 @@ const styles = StyleSheet.create({
   chipText: {
     fontSize: 11,
     fontWeight: '800',
-  },
-  detailOverlay: {
-    flex: 1,
   },
   simplifiedCard: {
     borderWidth: 1,

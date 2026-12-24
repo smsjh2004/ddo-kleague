@@ -10,7 +10,6 @@ import {
   Animated,
   PanResponder,
 } from 'react-native';
-import Svg, { Polyline, Circle } from 'react-native-svg';
 import BottomInset from '../components/BottomInset';
 import KeyboardSpace from '../components/KeyboardSpace';
 import { Colors } from '../constants/Colors';
@@ -19,6 +18,7 @@ import { webContentWidth } from '../constants/sharedStyles';
 import { getTodayString } from '../utils/date';
 import { formatWon } from '../utils/format';
 import RollingNumber from '../components/ui/RollingNumber';
+import SpendChart from '../components/ui/SpendChart';
 import useSwipeDismissModal from '../hooks/useSwipeDismissModal';
 import { showAlert } from '../utils/appAlert';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -57,11 +57,6 @@ export default function WalletScreen({
 
   // Dropdown match list state
   const [matchDropdownVisible, setMatchDropdownVisible] = useState(false);
-
-  // Tapped bar in the monthly spend chart - shows the exact amount as a
-  // tooltip (the bar's own label is rounded to 만/천 units for space).
-  const [tappedMonth, setTappedMonth] = useState(null);
-  const [chartPlotWidth, setChartPlotWidth] = useState(0);
 
   const activeColors = Colors[theme];
   const CATEGORIES = getCategories(theme === 'dark');
@@ -104,21 +99,15 @@ export default function WalletScreen({
     }
   });
 
-  // Monthly spend chart for the year on screen; only this year has a "this month".
-  const currentMonthNum = currentYear === new Date().getFullYear() ? new Date().getMonth() + 1 : null;
-  const monthlyExpenseData = Array.from({ length: 12 }, (_, i) => ({ month: i + 1, amount: 0 }));
+  // Spend per month for the year on screen; months to come stay off the line.
+  const today = new Date();
+  const begunMonths = Math.max(0, Math.min(12, (today.getFullYear() - currentYear) * 12 + today.getMonth() + 1));
+  const monthlyAmounts = Array(12).fill(0);
   expenses.forEach((item) => {
-    if (seasonOf(item.date) === currentYear) {
-      const m = parseInt(item.date.split('-')[1]);
-      if (m >= 1 && m <= 12) {
-        monthlyExpenseData[m - 1].amount += parseInt(item.amount || 0);
-      }
-    }
+    if (seasonOf(item.date) !== currentYear) return;
+    const m = parseInt(item.date.split('-')[1]);
+    if (m >= 1 && m <= 12) monthlyAmounts[m - 1] += parseInt(item.amount || 0);
   });
-  const maxMonthlyExpense = Math.max(...monthlyExpenseData.map((d) => d.amount), 1);
-  // Top padding in the 120px chart canvas so the max-value point's circle
-  // (radius 4) doesn't get clipped by the SVG's top edge.
-  const CHART_TOP_PAD = 8;
 
   // Month-specific list filtering
   const visibleExpenses = expenses.filter((item) => {
@@ -410,126 +399,18 @@ export default function WalletScreen({
             {/* Monthly spend chart */}
             <View style={[styles.card, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
               <Text style={[styles.cardTitle, { color: activeColors.brandNavy }]}>{currentYear}년 월별 지출</Text>
-              {(() => {
-                const getYTicks = () => {
-                  const ticks = [];
-                  const step = Math.ceil(maxMonthlyExpense / 4);
-                  for (let i = maxMonthlyExpense; i >= 0; i -= step) {
-                    ticks.push(Math.round(i));
-                  }
-                  if (ticks[ticks.length - 1] !== 0) ticks.push(0);
-                  return Array.from(new Set(ticks)).sort((a, b) => b - a);
-                };
-                const yTicks = getYTicks();
-                const accentColor = theme === 'dark' ? activeColors.brandRed : activeColors.brandNavy;
-                const dimTint = theme === 'dark' ? '#EE3224' : '#001C48';
-
-                return (
-                  <View style={styles.mChartWrapper}>
-                    <View style={{ flex: 1 }}>
-                      <View
-                        style={styles.mChartBarsArea}
-                        onLayout={(e) => setChartPlotWidth(e.nativeEvent.layout.width)}
-                      >
-                        {yTicks.map((tick) => (
-                          <View
-                            key={`grid-${tick}`}
-                            style={[
-                              styles.mChartGridLine,
-                              {
-                                borderTopColor: activeColors.dividerColor,
-                                bottom: maxMonthlyExpense > 0 ? `${(tick / maxMonthlyExpense) * 100}%` : 0,
-                              },
-                            ]}
-                          />
-                        ))}
-
-                        {/* Line/points drawn via an absolute SVG overlay (pointerEvents="none" so
-                            taps still reach the per-month touch columns below it), positioned in
-                            the same 120px-tall coordinate space the grid lines/columns use. */}
-                        {chartPlotWidth > 0 && (
-                          <Svg
-                            width={chartPlotWidth}
-                            height={120}
-                            style={{ position: 'absolute', left: 0, top: 0 }}
-                            pointerEvents="none"
-                          >
-                            <Polyline
-                              points={monthlyExpenseData.map((d, i) => {
-                                const x = (i + 0.5) * (chartPlotWidth / 12);
-                                const y = 120 - (maxMonthlyExpense > 0 ? (d.amount / maxMonthlyExpense) * (120 - CHART_TOP_PAD) : 0);
-                                return `${x},${y}`;
-                              }).join(' ')}
-                              fill="none"
-                              stroke={accentColor}
-                              strokeWidth={2}
-                            />
-                            {monthlyExpenseData.filter((d) => d.amount > 0).map((d) => {
-                              const i = d.month - 1;
-                              const x = (i + 0.5) * (chartPlotWidth / 12);
-                              const y = 120 - (maxMonthlyExpense > 0 ? (d.amount / maxMonthlyExpense) * (120 - CHART_TOP_PAD) : 0);
-                              const isCurrentMonth = d.month === currentMonthNum;
-                              return (
-                                <Circle
-                                  key={d.month}
-                                  cx={x}
-                                  cy={y}
-                                  r={4}
-                                  fill={isCurrentMonth ? accentColor : dimTint}
-                                />
-                              );
-                            })}
-                          </Svg>
-                        )}
-
-                        <View style={styles.mChartBarsRow}>
-                          {monthlyExpenseData.map((d) => {
-                            const pointHeight = maxMonthlyExpense > 0 ? (d.amount / maxMonthlyExpense) * (120 - CHART_TOP_PAD) : 0;
-                            const hasAmount = d.amount > 0;
-                            return (
-                              <TouchableOpacity
-                                key={d.month}
-                                style={styles.mPointCol}
-                                activeOpacity={hasAmount ? 0.6 : 1}
-                                disabled={!hasAmount}
-                                accessibilityRole="button"
-                                accessibilityLabel={`${d.month}월 지출 ${formatWon(d.amount)}`}
-                                onPress={() => setTappedMonth((prev) => (prev === d.month ? null : d.month))}
-                              >
-                                {/* Amount is hidden until tapped - no always-on label above the point. */}
-                                {hasAmount && tappedMonth === d.month && (
-                                  <View style={[styles.mTooltipChip, { backgroundColor: activeColors.brandNavy, bottom: pointHeight + 10 }]}>
-                                    <Text style={styles.mTooltipChipText} numberOfLines={1}>{formatWon(d.amount)}</Text>
-                                  </View>
-                                )}
-                              </TouchableOpacity>
-                            );
-                          })}
-                        </View>
-                      </View>
-
-                      <View style={styles.mMonthLabelsRow}>
-                        {monthlyExpenseData.map((d) => {
-                          const isCurrentMonth = d.month === currentMonthNum;
-                          return (
-                            <Text
-                              key={d.month}
-                              style={[
-                                styles.mMonthLabelText,
-                                { color: isCurrentMonth ? accentColor : activeColors.textMuted },
-                                isCurrentMonth && { fontWeight: '900' },
-                              ]}
-                            >
-                              {d.month}
-                              {isCurrentMonth ? ' ●' : ''}
-                            </Text>
-                          );
-                        })}
-                      </View>
-                    </View>
-                  </View>
-                );
-              })()}
+              <SpendChart
+                key={`${currentYear}-${currentMonth}`}
+                amounts={monthlyAmounts}
+                until={Math.max(begunMonths, monthlyAmounts.findLastIndex((n) => n > 0) + 1)}
+                initialMonth={currentMonth}
+                colors={{
+                  line: theme === 'dark' ? activeColors.brandRed : activeColors.brandNavy,
+                  grid: activeColors.dividerColor,
+                  label: activeColors.textMuted,
+                  card: activeColors.bgCard,
+                }}
+              />
             </View>
           </View>
         )}
@@ -911,62 +792,6 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     marginBottom: 15,
   },
-  mChartWrapper: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    marginTop: 10,
-    width: '100%',
-  },
-  mChartBarsArea: {
-    width: '100%',
-    height: 120,
-    position: 'relative',
-  },
-  mChartGridLine: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    borderTopWidth: 1,
-    borderStyle: 'dashed',
-    height: 20,
-  },
-  mChartBarsRow: {
-    flexDirection: 'row',
-    width: '100%',
-    height: 120,
-  },
-  mPointCol: {
-    flex: 1,
-    height: '100%',
-    position: 'relative',
-  },
-  mMonthLabelsRow: {
-    flexDirection: 'row',
-    width: '100%',
-    marginTop: 6,
-  },
-  mTooltipChip: {
-    position: 'absolute',
-    alignSelf: 'center',
-    flexShrink: 0,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
-    zIndex: 10,
-    elevation: 10,
-  },
-  mTooltipChipText: {
-    color: '#ffffff',
-    fontSize: 10,
-    fontWeight: '900',
-    flexShrink: 0,
-  },
-  mMonthLabelText: {
-    flex: 1,
-    textAlign: 'center',
-    fontSize: 9.5,
-    fontWeight: '800',
-  },
   thinCard: {
     borderWidth: 1,
     borderRadius: 18,
@@ -1097,6 +922,8 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1.5,
     minHeight: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   chipText: {
     fontSize: 11,

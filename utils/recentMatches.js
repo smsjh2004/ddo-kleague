@@ -49,15 +49,29 @@ export function matchesOn(schedule, day) {
     .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
 }
 
-// Home team of each diary day whose game is not on the schedule, by date, so the
-// calendar can still mark it. The first such log of a day wins.
-export function offScheduleHomeTeams(schedule, logs) {
-  const marks = new Map();
-  (logs || []).forEach((log) => {
-    if (!log.homeTeam || marks.has(log.date)) return;
-    if (!(schedule || []).some((m) => sameMatch(log, m))) marks.set(log.date, log.homeTeam);
+// Diary games that are not on the schedule (typed in by hand, or from a season
+// without one), shaped like schedule rows. `logId` marks them.
+export function offScheduleMatches(schedule, logs) {
+  const byDate = new Map();
+  (schedule || []).forEach((m) => {
+    if (!byDate.has(m.date)) byDate.set(m.date, []);
+    byDate.get(m.date).push(m);
   });
-  return marks;
+  const score = (value) => (value === '' || value === undefined ? null : value);
+  return (logs || [])
+    .filter((log) => log.date && log.homeTeam && !(byDate.get(log.date) || []).some((m) => sameMatch(log, m)))
+    .map((log) => ({
+      id: `log-${log.id}`,
+      logId: log.id,
+      date: log.date,
+      time: '',
+      league: '',
+      home: log.homeTeam,
+      away: log.awayTeam || '',
+      stadium: log.stadium || '',
+      homeScore: score(log.homeScore),
+      awayScore: score(log.awayScore),
+    }));
 }
 
 // What the write form needs from a schedule row.

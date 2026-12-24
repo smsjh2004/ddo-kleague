@@ -27,7 +27,7 @@ import CoachMarks from '../components/CoachMarks';
 import { busyMonth } from '../utils/coachMarks';
 import { Radius, statusColors } from '../constants/theme';
 import { storage } from '../utils/storage';
-import { offScheduleHomeTeams, recentUnloggedMatches, toAutofill } from '../utils/recentMatches';
+import { findLogForMatch, offScheduleMatches, recentUnloggedMatches, toAutofill } from '../utils/recentMatches';
 
 const NUDGE_DISMISSED_KEY = 'kleague_nudge_dismissed';
 
@@ -39,6 +39,16 @@ const DIVISION_OPTIONS = [
   { key: 'K2', label: 'K리그 2' },
   { key: '코리아컵', label: '코리아컵' },
 ];
+
+// The cup is not a league.
+const leagueLabel = (league) => (/^K\d$/.test(league) ? `${league}리그` : league);
+
+// K1, K2, 코리아컵, then the rest: the order of the filter's own tabs.
+const LEAGUE_ORDER = DIVISION_OPTIONS.slice(1).map((d) => d.key);
+const leagueRank = (league) => {
+  const i = LEAGUE_ORDER.indexOf(league);
+  return i < 0 ? LEAGUE_ORDER.length : i;
+};
 
 // The calendar unmounts when another tab opens. Its month, picked day and filters
 // are kept here so coming back shows the same view (until the app restarts).
@@ -131,16 +141,19 @@ export default function CalendarScreen({
   const hasSeasonSchedule = useMemo(() => matchesSource.some((m) => m.date.startsWith(`${year}-`)), [matchesSource, year]);
   const selectedDate = selectedDay ? `${monthStr}-${String(selectedDay).padStart(2, '0')}` : '';
 
+  // Games only the diary knows. They have no league, so picking one leaves them out.
+  const diaryMatches = useMemo(() => offScheduleMatches(matchesSource, logs), [matchesSource, logs]);
+
   // Filter matches of this visible month: "내 팀 경기만" narrows to favorite
-  // teams, "전체 일정 보기" shows everything (optionally narrowed by division
+  // teams and games the fan went to, "전체 일정 보기" shows everything (optionally narrowed by division
   // and/or a specific team, both picked from the filter bottom sheet)
-  const monthMatches = useMemo(() => matchesSource.filter((match) => {
+  const monthMatches = useMemo(() => [...matchesSource, ...diaryMatches].filter((match) => {
     if (!match.date.startsWith(monthStr)) return false;
-    if (viewMode === 'myteam') return isMatchOfSelectedTeams(match);
+    if (viewMode === 'myteam') return isMatchOfSelectedTeams(match) || !!match.logId || !!findLogForMatch(logs, match);
     if (divisionFilter !== 'all' && match.league !== divisionFilter) return false;
     if (teamFilter && match.home.trim() !== teamFilter && match.away.trim() !== teamFilter) return false;
     return true;
-  }), [matchesSource, monthStr, viewMode, divisionFilter, teamFilter, cleanMyTeam]);
+  }), [matchesSource, diaryMatches, logs, monthStr, viewMode, divisionFilter, teamFilter, cleanMyTeam]);
 
   // Team names selectable in the filter sheet, scoped to the currently chosen
   // division (코리아컵 rosters differ entirely from K1/K2, so re-narrowing
@@ -149,9 +162,13 @@ export default function CalendarScreen({
     const scoped = divisionFilter === 'all'
       ? matchesSource
       : matchesSource.filter((m) => m.league === divisionFilter);
-    const names = new Set();
-    scoped.forEach((m) => { names.add(m.home.trim()); names.add(m.away.trim()); });
-    return Array.from(names).sort((a, b) => a.localeCompare(b, 'ko'));
+    // A club goes with its division, not with the cup it also plays in.
+    const ranks = new Map();
+    scoped.forEach((m) => [m.home.trim(), m.away.trim()].forEach((name) => {
+      ranks.set(name, Math.min(ranks.get(name) ?? Infinity, leagueRank(m.league)));
+    }));
+    ranks.delete('미정');
+    return [...ranks.keys()].sort((a, b) => ranks.get(a) - ranks.get(b) || a.localeCompare(b, 'ko'));
   }, [matchesSource, divisionFilter]);
 
   // All of this month's matches grouped by date (unfiltered by viewMode/division)
@@ -168,8 +185,11 @@ export default function CalendarScreen({
     return map;
   }, [matchesSource, monthStr]);
 
-  const logDatesSet = useMemo(() => new Set(logs.map((l) => l.date)), [logs]);
-  const offScheduleMarks = useMemo(() => offScheduleHomeTeams(matchesSource, logs), [matchesSource, logs]);
+  // The day's game that has a diary, out of those listed below: the green circle
+  // follows the filters, so it never marks a day whose list is empty.
+  const loggedByDate = useMemo(() => new Map(
+    monthMatches.filter((m) => m.logId || findLogForMatch(logs, m)).map((m) => [m.date, m]).reverse(),
+  ), [monthMatches, logs]);
 
   // Filter visible list based on day click selection
   const dayFilteredMatches = selectedDay
@@ -179,13 +199,10 @@ export default function CalendarScreen({
       })
     : monthMatches;
 
-  // Chronological order (date, then kickoff time) - schedule.json isn't
-  // globally date-sorted across competitions (코리아컵 entries are appended
-  // as their own block after K1/K2), so without this a day mixing 코리아컵
-  // with K1/K2 matches rendered out of kickoff order. MyTeam's match on a
-  // shared date/time is a same-slot tiebreak only, not a full bubble-to-top.
+  // By date, then league, then kickoff. My team only breaks a tie.
   const displayedMatches = useMemo(() => [...dayFilteredMatches].sort((a, b) => {
     if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+    if (a.league !== b.league) return leagueRank(a.league) - leagueRank(b.league) || a.league.localeCompare(b.league);
     if (a.time !== b.time) return a.time < b.time ? -1 : 1;
     if (viewMode === 'all') {
       const aFav = isMatchOfSelectedTeams(a) ? 0 : 1;
@@ -228,6 +245,10 @@ export default function CalendarScreen({
   };
 
   const handleCardClick = (match) => {
+    if (match.logId) {
+      onViewDiaryDetail(match.logId);
+      return;
+    }
     const matchLog = logs.find((l) =>
       l.date === match.date &&
       ((l.homeTeam === match.home && l.awayTeam === match.away) ||
@@ -257,14 +278,6 @@ export default function CalendarScreen({
     for (let i = 1; i <= lastDate; i++) {
       const cellDayStr = `${monthStr}-${i.toString().padStart(2, '0')}`;
       const dayMatches = monthMatchesByDate.get(cellDayStr) || [];
-      const favMatch = dayMatches.find((m) => isMatchOfSelectedTeams(m));
-
-      // "내 팀 경기만" mode: H/A badge for the favorite team's match that day
-      let badgeType = ''; // 'H' or 'A'
-      if (viewMode === 'myteam' && favMatch) {
-        badgeType = favMatch.home.trim() === cleanMyTeam ? 'H' : 'A';
-      }
-
       // "전체 일정 보기" mode: a dot for any match that day matching the
       // current division/team filter, a glowing red dot instead if it's a
       // favorite team's match OR (dayMatchesInDivision is already scoped to
@@ -275,13 +288,22 @@ export default function CalendarScreen({
         if (teamFilter && m.home.trim() !== teamFilter && m.away.trim() !== teamFilter) return false;
         return true;
       });
+      const favMatch = (viewMode === 'all' ? dayMatchesInDivision : dayMatches).find((m) => isMatchOfSelectedTeams(m));
       const showAllModeDot = viewMode === 'all' && dayMatchesInDivision.length > 0;
       const showFavDot = showAllModeDot && (!!favMatch || !!teamFilter);
 
+      // "내 팀 경기만" mode: H/A badge for the favorite team's match that day
+      let badgeType = ''; // 'H' or 'A'
+      if (viewMode === 'myteam' && favMatch) {
+        badgeType = favMatch.home.trim() === cleanMyTeam ? 'H' : 'A';
+      }
+
       const isToday = cellDayStr === todayStr;
       const isSelected = selectedDay === i;
-      const dayHasLog = logDatesSet.has(cellDayStr);
-      const offScheduleHome = offScheduleMarks.get(cellDayStr);
+      const logged = loggedByDate.get(cellDayStr);
+      const dayHasLog = !!logged;
+      // Not my team's and without a dot of its own: show the home side.
+      const loggedHome = logged && (logged.logId || viewMode === 'myteam') ? logged.home : null;
 
       // Priority when a day is more than one thing at once: tapped selection
       // always wins (clearest, most immediate state), then "today", then a
@@ -296,7 +318,7 @@ export default function CalendarScreen({
           style={[styles.dayCellContainer, isSelected && { backgroundColor: activeColors.bgTag }]}
           onPress={() => handleCellClick(i, true)}
           activeOpacity={0.7}
-          accessibilityLabel={`${month + 1}월 ${i}일${favMatch ? `, ${opponent} ${badgeType === 'H' ? '홈' : '원정'} 경기` : ''}${offScheduleHome ? `, ${offScheduleHome} 홈 경기` : ''}${dayHasLog ? ', 직관 기록 있음' : ''}`}
+          accessibilityLabel={`${month + 1}월 ${i}일${favMatch ? `, ${opponent} ${badgeType === 'H' ? '홈' : '원정'} 경기` : ''}${loggedHome ? `, ${loggedHome} 홈 경기` : ''}${dayHasLog ? ', 직관 기록 있음' : ''}`}
           accessibilityState={{ selected: isSelected }}
         >
           <View style={[styles.dayCircle, dayHasLog && { backgroundColor: status.done.fg, borderRadius: 999 }, isToday && !dayHasLog && { backgroundColor: primaryBg, borderRadius: 999 }]}>
@@ -307,9 +329,8 @@ export default function CalendarScreen({
               <TeamBadge teamName={opponent} size={18} />
               <Text style={[styles.haText, { color: badgeType === 'H' ? inkColor : activeColors.textMuted }]}>{badgeType === 'H' ? '홈' : '원정'}</Text>
             </>
-          ) : offScheduleHome ? (
-            // A game the diary has but the schedule does not: show its home side.
-            <TeamBadge teamName={offScheduleHome} size={18} />
+          ) : loggedHome ? (
+            <TeamBadge teamName={loggedHome} size={18} />
           ) : showAllModeDot ? (
             <View style={[styles.dotIndicator, { backgroundColor: showFavDot ? activeColors.brandRed : activeColors.textMuted }]} />
           ) : null}
@@ -531,7 +552,7 @@ export default function CalendarScreen({
             // the button, and the right edge says what's left to do.
             <View style={[styles.listSheet, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
               {displayedMatches.map((match, idx) => {
-                const matchLog = logs.find((l) =>
+                const matchLog = match.logId || logs.find((l) =>
                   l.date === match.date &&
                   ((l.homeTeam === match.home && l.awayTeam === match.away) ||
                    (l.homeTeam === match.away && l.awayTeam === match.home))
@@ -579,14 +600,14 @@ export default function CalendarScreen({
                       <View style={styles.rowMain}>
                         <View style={styles.rowTitleLine}>
                           <Text style={[styles.rowTitle, { color: activeColors.textBody }]} numberOfLines={1}>
-                            {mine ? opponent : `${home} vs ${away}`}
+                            {mine ? opponent : [home, away].filter(Boolean).join(' vs ')}
                           </Text>
                           {mine && (
                             <Text style={[styles.rowHA, { color: isHome ? inkColor : activeColors.textMuted }]}>{isHome ? '홈' : '원정'}</Text>
                           )}
                         </View>
                         <Text style={[styles.rowMeta, { color: activeColors.textMuted }]} numberOfLines={1}>
-                          {viewMode === 'all' ? `${match.league}리그 · ` : ''}{match.stadium} · {match.time}
+                          {[viewMode === 'all' && leagueLabel(match.league), match.stadium, match.time].filter(Boolean).join(' · ')}
                         </Text>
                       </View>
                       <View style={styles.rowEnd}>
@@ -640,7 +661,7 @@ export default function CalendarScreen({
               <View style={styles.modalContent}>
                 <View style={styles.sheetHeaderRow}>
                   <Text style={[styles.sheetHeaderText, { color: activeColors.textMuted }]}>
-                    {activeMatch.league}리그 · {Number(activeMatch.date.substring(5, 7))}월 {Number(activeMatch.date.substring(8))}일 {activeMatch.time}
+                    {leagueLabel(activeMatch.league)} · {Number(activeMatch.date.substring(5, 7))}월 {Number(activeMatch.date.substring(8))}일 {activeMatch.time}
                   </Text>
                   <TouchableOpacity accessibilityRole="button" accessibilityLabel="닫기" onPress={() => setSheetVisible(false)} style={[styles.sheetCloseBtn, { backgroundColor: activeColors.bgTag }]}>
                     <Ionicons name="close" size={18} color={activeColors.textBody} />

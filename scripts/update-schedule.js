@@ -1,6 +1,7 @@
-// Adds one season's K League 1/2 fixtures to constants/schedule.json, or
-// refreshes them (moved dates, postponed games). Other seasons and cup games
-// stay as they are.
+// Adds one season's K League 1/2 fixtures to constants/schedule.json, with the
+// play-offs and the super cup, or refreshes them (moved dates, postponed games).
+// Other seasons and 코리아컵 games stay as they are. Run it again late in the
+// season: K League 1's last five rounds and the play-offs come out only then.
 //
 //   node scripts/update-schedule.js 2027
 //
@@ -25,6 +26,15 @@ const TEAM_ID_MAP = {
   K42: '용인 FC',
 };
 
+// Grounds a club borrowed. Every other game is at the home ground.
+const OTHER_GROUNDS = { 'Sangju Civic': '상주시민운동장', 'Suncheon Palma': '순천팔마종합운동장' };
+
+// The site files these two under a division number.
+function competitionOf(row) {
+  if (row.leagueId === 7) return '슈퍼컵';
+  return (row.meetName || '').includes('승강') ? '승강PO' : `K${row.leagueId}`;
+}
+
 async function fetchMonth(year, month, leagueId) {
   const response = await fetch(SCHEDULE_URL, {
     method: 'POST',
@@ -37,7 +47,7 @@ async function fetchMonth(year, month, leagueId) {
 
 // Pure merge, so it can be tested without the network.
 function mergeSeason(schedule, rows, year, stadiumOf) {
-  const inSeason = (m) => m.date.startsWith(`${year}-`) && (m.league === 'K1' || m.league === 'K2');
+  const inSeason = (m) => m.date.startsWith(`${year}-`) && m.league !== '코리아컵';
   // The same pairing is played at the same ground more than once a season, so
   // games are matched in date order within a pairing.
   const pairing = (m) => `${m.league}|${m.home}|${m.away}`;
@@ -51,13 +61,13 @@ function mergeSeason(schedule, rows, year, stadiumOf) {
     const home = TEAM_ID_MAP[r.homeTeam];
     const away = TEAM_ID_MAP[r.awayTeam];
     if (!home || !away) throw new Error(`Unknown club code: ${r.homeTeam} / ${r.awayTeam} (${r.gameDate})`);
-    return { date: r.gameDate.replace(/\./g, '-'), time: r.gameTime || '', league: `K${r.leagueId}`, home, away };
+    return { date: r.gameDate.replace(/\./g, '-'), time: r.gameTime || '', league: competitionOf(r), home, away, ground: OTHER_GROUNDS[r.fieldName] };
   }).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time) || a.home.localeCompare(b.home, 'ko'));
 
-  const season = fresh.map((m) => {
+  const season = fresh.map(({ ground, ...m }) => {
     const ids = oldIds.get(pairing(m));
     const id = ids?.length ? ids.shift() : nextId++;
-    return { id, ...m, stadium: stadiumOf(m.home, m.date) || '미정', homeScore: null, awayScore: null };
+    return { id, ...m, stadium: ground || stadiumOf(m.home, m.date) || '미정', homeScore: null, awayScore: null };
   });
   return [...schedule.filter((m) => !inSeason(m)), ...season];
 }

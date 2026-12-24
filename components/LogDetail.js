@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Animated, Image, StatusBar, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { Animated, Image, Pressable, StatusBar, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Colors } from '../constants/Colors';
@@ -8,6 +8,7 @@ import { calculateOutcome } from '../utils/achievements';
 import { photosOf } from '../utils/photoRefs';
 import TeamBadge from './TeamBadge';
 import LogFacts from './ui/LogFacts';
+import PhotoViewer from './ui/PhotoViewer';
 
 const NAVY = '#001C48';
 const BAR = 56;
@@ -45,6 +46,7 @@ export default function LogDetail({ theme = 'light', log, author, team, goods, e
   const window = useWindowDimensions();
   const [width, setWidth] = useState(window.width);
   const [page, setPage] = useState(0);
+  const [photoIndex, setPhotoIndex] = useState(null);
   const scroll = useRef(null);
   const scrollY = useRef(new Animated.Value(0)).current;
 
@@ -89,14 +91,14 @@ export default function LogDetail({ theme = 'light', log, author, team, goods, e
               onMomentumScrollEnd={onPage}
             >
               {photos.map((uri, i) => (
-                <Image
-                  key={i}
-                  source={{ uri }}
-                  fadeDuration={i === 0 ? 0 : undefined}
-                  onLoad={i === 0 ? transition.onTargetLoad : undefined}
-                  style={{ width, height }}
-                  accessibilityLabel={`사진 ${i + 1}/${photos.length}`}
-                />
+                <Pressable key={i} onPress={() => setPhotoIndex(i)} accessibilityRole="button" accessibilityLabel={`사진 ${i + 1}/${photos.length} 크게 보기`}>
+                  <Image
+                    source={{ uri }}
+                    fadeDuration={i === 0 ? 0 : undefined}
+                    onLoad={i === 0 ? transition.onTargetLoad : undefined}
+                    style={{ width, height }}
+                  />
+                </Pressable>
               ))}
             </Animated.ScrollView>
           )}
@@ -165,6 +167,7 @@ export default function LogDetail({ theme = 'light', log, author, team, goods, e
         </TouchableOpacity>
         {menu}
       </Animated.View>
+      <PhotoViewer photos={photos} index={photoIndex} onClose={() => setPhotoIndex(null)} />
     </View>
   );
 }

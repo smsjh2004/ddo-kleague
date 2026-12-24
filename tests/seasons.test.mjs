@@ -76,10 +76,29 @@ test('adding a season keeps old games and ids', () => {
   assert.throws(() => mergeSeason(old, [row('2027.03.01', 'K99', 'K09')], 2027, homeStadium), /K99/);
 });
 
+test('play-offs, the super cup and borrowed grounds keep their own names', () => {
+  const row = (leagueId, extra) => ({ gameDate: '2026.12.09', gameTime: '19:00', leagueId, homeTeam: 'K07', awayTeam: 'K22', ...extra });
+  const rows = [row(1, { meetName: '하나은행 K리그 승강 PO 2026' }), row(7), row(2, { fieldName: 'Suncheon Palma' })];
+  const cup = { id: 9, date: '2026-07-01', league: '코리아컵', home: 'x', away: 'y' };
+  const once = mergeSeason([cup], rows, 2026, homeStadium);
+  assert.deepEqual(once.map((m) => [m.league, m.stadium]), [['코리아컵', undefined], ['승강PO', '광양전용구장'], ['슈퍼컵', '광양전용구장'], ['K2', '순천팔마종합운동장']]);
+  assert.deepEqual(mergeSeason(once, rows, 2026, homeStadium), once);
+});
+
+test('the 2026 season is complete', async () => {
+  const { readFileSync } = await import('node:fs');
+  const schedule = JSON.parse(readFileSync(new URL('../constants/schedule.json', import.meta.url)));
+  assert.equal(new Set(schedule.map((m) => m.id)).size, schedule.length);
+  const k1 = schedule.filter((m) => m.league === 'K1' && seasonOf(m.date) === 2026);
+  SEASON_TEAMS[2026].K1.forEach((t) => assert.equal(k1.filter((m) => m.home === t || m.away === t).length, 38, t));
+});
+
 test('one ground has one name, however it was typed', async () => {
   const { readFileSync } = await import('node:fs');
   const schedule = JSON.parse(readFileSync(new URL('../constants/schedule.json', import.meta.url)));
-  schedule.filter((m) => m.league !== '코리아컵').forEach((m) => assert.equal(m.stadium, homeStadium(m.home, m.date)));
+  const borrowed = ['상주시민운동장', '순천팔마종합운동장'];
+  schedule.filter((m) => m.league !== '코리아컵' && !borrowed.includes(m.stadium))
+    .forEach((m) => assert.equal(m.stadium, homeStadium(m.home, m.date)));
   assert.equal(stadiumName('광양 전용 구장'), '광양전용구장');
   assert.equal(stadiumName('대구iM뱅크PARK'), '대구iM뱅크파크');
   assert.equal(stadiumName(' 동네 구장 '), '동네 구장');

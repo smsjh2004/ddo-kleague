@@ -767,6 +767,7 @@ export default function App() {
             logs={logs}
             goods={goods}
             goodsLogLinks={goodsLogLinks}
+            expenses={expenses}
             onLogout={handleLogout}
             onWithdraw={handleWithdraw}
             onSaveSettings={handleSaveSettings}

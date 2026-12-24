@@ -8,6 +8,7 @@ import GoodsDetailScreen from './GoodsDetailScreen';
 import useBack from '../hooks/useBack';
 import DetailLayer from '../components/ui/DetailLayer';
 import usePhotoTransition from '../hooks/usePhotoTransition';
+import LogDetailModal from '../components/LogDetailModal';
 import ScreenHeader, { headerAction } from '../components/ui/ScreenHeader';
 
 const PHOTO_CORNERS = { borderTopLeftRadius: 12, borderTopRightRadius: 12, borderBottomLeftRadius: 12, borderBottomRightRadius: 12 };
@@ -18,6 +19,8 @@ export default function GoodsScreen({
   goodsLogLinks = [],
   logs = [],
   myTeam,
+  expenses = [],
+  author,
   onBack,
   onSaveGoods,
   onDeleteGoods,
@@ -52,6 +55,10 @@ export default function GoodsScreen({
   const flightOf = (item) => ({ id: item.id, uri: item.photo_url, radii: PHOTO_CORNERS, targetRadius: 14 });
   const closeGoods = () => transition.close(viewingGoods?.photo_url ? flightOf(viewingGoods) : null);
   useBack(!!viewingGoods, closeGoods);
+
+  // A game the goods were worn to opens over the goods, so Back lands on them again.
+  const [viewingLog, setViewingLog] = useState(null);
+  const logTransition = usePhotoTransition({ onClosed: () => setViewingLog(null) });
 
   return (
     <View style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
@@ -124,6 +131,7 @@ export default function GoodsScreen({
             goodsLogLinks={goodsLogLinks}
             transition={transition}
             onBack={closeGoods}
+            onOpenLog={(log) => logTransition.open({ id: log.id }, () => setViewingLog(log))}
             onEdit={() => openEdit(viewingGoods)}
             onDelete={(goodsId) => {
               onDeleteGoods(goodsId);
@@ -132,6 +140,18 @@ export default function GoodsScreen({
           />
         </DetailLayer>
       )}
+
+      <LogDetailModal
+        theme={theme}
+        log={viewingLog}
+        author={author}
+        team={myTeam}
+        goods={goods}
+        goodsLogLinks={goodsLogLinks}
+        expenses={expenses}
+        transition={logTransition}
+        onBack={() => logTransition.close(null)}
+      />
 
       <GoodsModal
         visible={goodsModalVisible}

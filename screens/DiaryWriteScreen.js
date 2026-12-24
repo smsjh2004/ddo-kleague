@@ -1890,6 +1890,8 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1,
     minHeight: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   spendingChipText: {
     fontSize: 12,

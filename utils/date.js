@@ -19,3 +19,17 @@ export function buildMonthGrid(year, month) {
   const monthStr = `${year}-${(month + 1).toString().padStart(2, '0')}`;
   return { firstDayIndex, lastDate, prevLastDate, monthStr };
 }
+
+// How long ago a "YYYY-MM-DD" was, in as few words as a feed needs. Counts
+// calendar days, so yesterday evening is 어제 even a few hours later.
+export function daysAgoLabel(value, today = getTodayString()) {
+  const days = Math.round((Date.parse(today) - Date.parse(value)) / 86400000);
+  if (Number.isNaN(days)) return value || '';
+  const [year, month, day] = value.split('-').map(Number);
+  if (days < 0 || days >= 28) {
+    return year === Number(today.slice(0, 4)) ? `${month}월 ${day}일` : `${year}년 ${month}월 ${day}일`;
+  }
+  if (days === 0) return '오늘';
+  if (days === 1) return '어제';
+  return days < 7 ? `${days}일 전` : `${Math.floor(days / 7)}주 전`;
+}
