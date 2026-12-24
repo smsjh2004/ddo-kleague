@@ -1,10 +1,11 @@
 import { storage } from './storage';
 import { withTimeout } from './async';
+import { SITE_URL } from '../constants/site';
 import bundled from '../docs/notices.json';
 
 // docs/ is the public web page, so a pushed notice reaches every installed
 // app. The copy inside the app is shown when that page can't be reached.
-const NOTICES_URL = 'https://smsjh2004.github.io/ddo-kleague/notices.json';
+const NOTICES_URL = `${SITE_URL}/notices.json`;
 const READ_KEY = 'kleague_notice_read';
 
 export const BUNDLED_NOTICES = bundled;

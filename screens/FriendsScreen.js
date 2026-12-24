@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { Colors } from '../constants/Colors';
+import { SITE_URL } from '../constants/site';
 import useBack from '../hooks/useBack';
 import { sectionLabelBase } from '../constants/sharedStyles';
 import { showAlert } from '../utils/appAlert';
@@ -263,7 +264,7 @@ export default function FriendsScreen({
     // page that opens kleaguediary://friend/CODE (docs/friend.html).
     const link = Platform.OS === 'web' && typeof window !== 'undefined'
       ? `${window.location.origin}?friend=${myCode}`
-      : `https://smsjh2004.github.io/ddo-kleague/friend.html?friend=${myCode}`;
+      : `${SITE_URL}/friend?friend=${myCode}`;
     try {
       await Share.share({ message: `또직관에서 친구 추가하기!\n친구코드: ${myCode}\n${link}` });
     } catch {

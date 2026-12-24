@@ -3,12 +3,13 @@ import * as WebBrowser from 'expo-web-browser';
 import * as Linking from 'expo-linking';
 import { supabase, resetAuthClient } from './supabaseClient';
 import { withTimeout } from './async';
+import { SITE_URL } from '../constants/site';
 import { createCallbackConsumer, waitForNativeRedirect } from './oauthFlow';
 
 WebBrowser.maybeCompleteAuthSession();
 
 const NATIVE_REDIRECT_URL = 'kleaguediary://auth-callback';
-const BRIDGE_REDIRECT_URL = 'https://smsjh2004.github.io/ddo-kleague/auth.html';
+const BRIDGE_REDIRECT_URL = `${SITE_URL}/auth.html`;
 export { isAuthCallbackUrl } from './oauthFlow';
 export const consumeAuthCallbackUrl = createCallbackConsumer(() => supabase?.auth);
 let signInPromise = null;

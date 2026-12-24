@@ -84,9 +84,9 @@ npm test          # 테스트 실행
 
 ## 정책 문서
 
-- [개인정보 처리방침](https://smsjh2004.github.io/ddo-kleague/privacy.html)
-- [서비스 이용약관](https://smsjh2004.github.io/ddo-kleague/terms.html)
-- [계정 삭제 안내](https://smsjh2004.github.io/ddo-kleague/delete-account.html)
+- [개인정보 처리방침](https://ddojik.com/privacy.html)
+- [서비스 이용약관](https://ddojik.com/terms.html)
+- [계정 삭제 안내](https://ddojik.com/delete-account.html)
 
 ---
 
