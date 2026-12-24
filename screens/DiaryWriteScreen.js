@@ -34,12 +34,13 @@ import ToggleSwitch from '../components/ui/ToggleSwitch';
 import PressableScale from '../components/ui/PressableScale';
 import StarInput from '../components/ui/StarInput';
 import { MAX_MEMO, amountInput } from '../utils/expense';
+import { MAX_WEATHER, OTHER_WEATHER, WEATHERS, isOwnWeather, ownWeather } from '../utils/weather';
 import { companionName, restoreCompanions } from '../utils/companions';
 import { recentUnloggedMatches, matchesOn, findLogForMatch, toAutofill } from '../utils/recentMatches';
 
 
 // Stored weather values keep their emoji prefix for older records; the UI shows an icon.
-const WEATHER_ICONS = { '☀️맑음': 'sunny-outline', '☁️흐림': 'cloud-outline', '🌧️비': 'rainy-outline', '❄️눈': 'snow-outline' };
+const WEATHER_ICONS = { '☀️맑음': 'sunny-outline', '☁️흐림': 'cloud-outline', '🌧️비': 'rainy-outline', '❄️눈': 'snow-outline', [OTHER_WEATHER]: 'create-outline' };
 
 export default function DiaryWriteScreen({
   theme = 'light',
@@ -131,7 +132,8 @@ export default function DiaryWriteScreen({
   const removeCompanionSlot = (id) => {
     setCompanionSlots((prev) => prev.filter((s) => s.id !== id));
   };
-  const [weather, setWeather] = useState('☀️맑음');
+  const [weather, setWeather] = useState(WEATHERS[0]); // one of WEATHERS, or OTHER_WEATHER with the text below
+  const [weatherText, setWeatherText] = useState('');
   const [selectedGoodsIds, setSelectedGoodsIds] = useState([]);
   const [goodsPickerVisible, setGoodsPickerVisible] = useState(false);
   const [refereeScore, setRefereeScore] = useState(50);
@@ -160,7 +162,7 @@ export default function DiaryWriteScreen({
 
   // Step 3 (지출일지 기록) Integrated Expenses State - a flat list of entries
   // (not one-slot-per-category) so a category can hold multiple expenses.
-  const [expenseTrackingEnabled, setExpenseTrackingEnabled] = useState(false);
+  const [expenseTrackingEnabled, setExpenseTrackingEnabled] = useState(true);
   const [expenseEntries, setExpenseEntries] = useState([]); // { id, category, amount, memo }[]
 
   const EXPENSE_DEFAULT_MEMO = {
@@ -246,7 +248,9 @@ export default function DiaryWriteScreen({
         setCompanionSlots([]);
       }
 
-      setWeather(editLogData.weather || '☀️맑음');
+      const own = isOwnWeather(editLogData.weather);
+      setWeather(own ? OTHER_WEATHER : editLogData.weather || WEATHERS[0]);
+      setWeatherText(own && editLogData.weather !== OTHER_WEATHER ? editLogData.weather : '');
       setRefereeScore(editLogData.refereeScore !== undefined ? editLogData.refereeScore : 50);
       setSelectedGoodsIds(existingGoodsIds || []);
 
@@ -258,7 +262,6 @@ export default function DiaryWriteScreen({
           memo: exp.memo || '',
           goodsId: exp.goodsId || null,
         })));
-        setExpenseTrackingEnabled(true);
       }
     }
   // Deliberately keyed on editLogData alone (not existingExpenses/existingGoodsIds) -
@@ -402,7 +405,7 @@ export default function DiaryWriteScreen({
       review: review.trim(),
       companion: finalCompanion,
       companionFriendIds: companionChip === '친구' ? slotFriendIds : [],
-      weather,
+      weather: weather === OTHER_WEATHER ? ownWeather(weatherText) : weather,
       refereeScore,
     };
 
@@ -751,8 +754,8 @@ export default function DiaryWriteScreen({
             {/* Weather Selection */}
             <View style={styles.inputGroup}>
               <Text style={[styles.inputLabel, { color: activeColors.textBody, marginBottom: 8 }]}>날씨</Text>
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                {['☀️맑음', '☁️흐림', '🌧️비', '❄️눈'].map((wOpt) => {
+              <View style={{ flexDirection: 'row', gap: 6 }}>
+                {[...WEATHERS, OTHER_WEATHER].map((wOpt) => {
                   const isActive = weather === wOpt;
                   return (
                     <TouchableOpacity
@@ -788,6 +791,17 @@ export default function DiaryWriteScreen({
                   );
                 })}
               </View>
+              {weather === OTHER_WEATHER && (
+                <TextInput
+                  style={[styles.formInput, { marginTop: 10, backgroundColor: activeColors.bgInput, borderColor: activeColors.borderColor, color: activeColors.textBody }]}
+                  placeholder="날씨"
+                  placeholderTextColor={activeColors.textMuted}
+                  value={weatherText}
+                  onChangeText={setWeatherText}
+                  maxLength={MAX_WEATHER}
+                  accessibilityLabel="날씨 직접 입력"
+                />
+              )}
             </View>
 
             {/* Companion Chips Selection */}
@@ -1147,13 +1161,13 @@ export default function DiaryWriteScreen({
 
             {/* Master ON/OFF switch for expense tracking */}
             <View style={[styles.expenseToggleRow, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
-              <Text style={[styles.rowLabelText, { color: activeColors.textBody, marginBottom: 0 }]}>쓴 돈</Text>
+              <Text style={[styles.rowLabelText, { color: activeColors.textBody, marginBottom: 0 }]}>지출 기록</Text>
               <ToggleSwitch
                 value={expenseTrackingEnabled}
                 onChange={setExpenseTrackingEnabled}
                 color={isDark ? activeColors.brandRed : activeColors.brandNavy}
                 track={isDark ? '#3A4150' : '#D5DAE3'}
-                accessibilityLabel="쓴 돈 기록"
+                accessibilityLabel="지출 기록"
               />
             </View>
 

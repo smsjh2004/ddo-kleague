@@ -55,11 +55,14 @@ export default function RollingNumber({ children, style }) {
     const { textAlign, ...flat } = StyleSheet.flatten(style) || {};
     // Whole pixels, or the tenth digit drifts out of its window. Scaled here, so not again by Text.
     const fontSize = (flat.fontSize || 14) * PixelRatio.getFontScale();
-    const lineHeight = Math.ceil(PixelRatio.getPixelSizeForLayoutSize(fontSize * 1.3)) / PixelRatio.get();
+    const px = Math.ceil(PixelRatio.getPixelSizeForLayoutSize(fontSize * 1.3));
+    // Android rounds a line up to a whole pixel. Asking for exactly px can come back as
+    // px + 1, and then a 9 sits nine pixels lower than a 0; a hair less lands on px.
+    const lineHeight = (px - 0.05) / PixelRatio.get();
     const own = Object.fromEntries(TEXT_KEYS.filter((k) => flat[k] !== undefined).map((k) => [k, flat[k]]));
     const box = Object.fromEntries(Object.entries(flat).filter(([k]) => !TEXT_KEYS.includes(k) && k !== 'lineHeight'));
     return {
-      height: lineHeight,
+      height: px / PixelRatio.get(),
       textStyle: { ...own, fontSize, lineHeight, fontVariant: ['tabular-nums'], includeFontPadding: false },
       boxStyle: { justifyContent: JUSTIFY[textAlign], ...box },
     };

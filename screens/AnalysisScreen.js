@@ -3,18 +3,14 @@ import {
   StyleSheet,
   Text,
   View,
-  ScrollView,
-  Modal,
   TouchableOpacity,
-  Animated,
 } from 'react-native';
-import BottomInset from '../components/BottomInset';
 import { Colors } from '../constants/Colors';
 import RollingNumber, { RollGate, RollScroll } from '../components/ui/RollingNumber';
 import ProgressRing from '../components/ui/ProgressRing';
 import { Accent } from '../constants/theme';
-import { webContentWidth } from '../constants/sharedStyles';
 import TeamBadge from '../components/TeamBadge';
+import RankSheet from '../components/ui/RankSheet';
 import RefereeMeter from '../components/ui/RefereeMeter';
 import { companionRecords } from '../utils/companions';
 import { seasonOf, seasonsIn, stadiumName } from '../constants/TeamData';
@@ -22,7 +18,7 @@ import SeasonChips from '../components/ui/SeasonChips';
 import { getTodayString } from '../utils/date';
 import { storage } from '../utils/storage';
 import { calculateOutcome, WATCHED } from '../utils/achievements';
-import useSwipeDismissModal from '../hooks/useSwipeDismissModal';
+import { weatherCells } from '../utils/weather';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Segmented from '../components/ui/Segmented';
 
@@ -70,15 +66,6 @@ export default function AnalysisScreen({ theme = 'light', logs: allLogs = [], my
   const filteredLogs = statsFilter === 'my' && cleanMyTeamForFilter
     ? logs.filter((log) => log.homeTeam.trim() === cleanMyTeamForFilter || log.awayTeam.trim() === cleanMyTeamForFilter)
     : logs;
-
-  const { translateY: opponentTranslateY, panResponder: opponentPanResponder } =
-    useSwipeDismissModal(() => setOpponentModalVisible(false));
-
-  const { translateY: companionTranslateY, panResponder: companionPanResponder } =
-    useSwipeDismissModal(() => setCompanionModalVisible(false));
-
-  const { translateY: stadiumTranslateY, panResponder: stadiumPanResponder } =
-    useSwipeDismissModal(() => setStadiumModalVisible(false));
 
   // All match-outcome-derived stats below are recomputed from filteredLogs via
   // 7+ separate passes - memoized so opening a detail sheet doesn't re-run
@@ -474,7 +461,6 @@ export default function AnalysisScreen({ theme = 'light', logs: allLogs = [], my
       <Text style={[styles.mateAvatarText, { color: ink }]}>{item.name.charAt(0)}</Text>
     </View>
   );
-  const renderSheetRows = (list, leading) => list.map((item, idx) => renderRankRow(item, idx, leading, idx > 0));
 
   // Best and worst side by side; the worst only when it is a different entry.
   const renderHighlights = (list, [bestLabel, worstLabel]) => {
@@ -556,7 +542,7 @@ export default function AnalysisScreen({ theme = 'light', logs: allLogs = [], my
     <View key="weather" style={[styles.statsCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
       <Text style={[styles.cardTitle, { color: ink }]}>날씨별 승률</Text>
       <View style={styles.weatherRow}>
-        {weatherStatsList.slice(0, 4).map((w) => {
+        {weatherCells(weatherStatsList).map((w) => {
           const label = weatherLabel(w.name);
           const has = w.total > 0;
           return (
@@ -649,111 +635,30 @@ export default function AnalysisScreen({ theme = 'light', logs: allLogs = [], my
 
       </RollScroll>
 
-      {/* 1. Opponent Team Detailed Modal */}
-      <Modal
-        animationType="slide"
-        transparent={true}
+      <RankSheet
+        theme={theme}
+        title="상대 전적"
         visible={opponentModalVisible}
-        onRequestClose={() => setOpponentModalVisible(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <Animated.View style={[styles.modalContent, { backgroundColor: activeColors.bgCard, transform: [{ translateY: opponentTranslateY }] }]}>
-            {/* Drag Handle */}
-            <View style={{ width: '100%', height: 20, alignItems: 'center', justifyContent: 'center', marginTop: 6 }} {...opponentPanResponder.panHandlers}>
-              <View style={[styles.modalHeaderDrag, { marginBottom: 0 }]} />
-            </View>
-            {/* Header */}
-            <View style={[styles.modalHeader, { borderBottomColor: activeColors.borderColor }]}>
-              <Text style={[styles.modalTitle, { color: ink }]}>
-                상대 전적
-              </Text>
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel="닫기"
-                onPress={() => setOpponentModalVisible(false)}
-                style={{ padding: 4 }}
-              >
-                <Ionicons name="close" size={24} color={activeColors.textBody} />
-              </TouchableOpacity>
-            </View>
-
-            {/* List */}
-            <ScrollView contentContainerStyle={styles.sheetList}>
-              {renderSheetRows(leaderboard, leadTeam)}
-            </ScrollView>
-            <BottomInset />
-          </Animated.View>
-        </View>
-      </Modal>
-
-      {/* 2. Companion Detailed Modal */}
-      <Modal
-        animationType="slide"
-        transparent={true}
+        onClose={() => setOpponentModalVisible(false)}
+        list={leaderboard}
+        leading={leadTeam}
+      />
+      <RankSheet
+        theme={theme}
+        title="직관 메이트"
         visible={companionModalVisible}
-        onRequestClose={() => setCompanionModalVisible(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <Animated.View style={[styles.modalContent, { backgroundColor: activeColors.bgCard, transform: [{ translateY: companionTranslateY }] }]}>
-            {/* Drag Handle */}
-            <View style={{ width: '100%', height: 20, alignItems: 'center', justifyContent: 'center', marginTop: 6 }} {...companionPanResponder.panHandlers}>
-              <View style={[styles.modalHeaderDrag, { marginBottom: 0 }]} />
-            </View>
-            {/* Header */}
-            <View style={[styles.modalHeader, { borderBottomColor: activeColors.borderColor }]}>
-              <Text style={[styles.modalTitle, { color: ink }]}>
-                직관 메이트
-              </Text>
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel="닫기"
-                onPress={() => setCompanionModalVisible(false)}
-                style={{ padding: 4 }}
-              >
-                <Ionicons name="close" size={24} color={activeColors.textBody} />
-              </TouchableOpacity>
-            </View>
-
-            {/* List */}
-            <ScrollView contentContainerStyle={styles.sheetList}>
-              {renderSheetRows(companionRecord.mates, leadMate)}
-              {renderAlone()}
-            </ScrollView>
-            <BottomInset />
-          </Animated.View>
-        </View>
-      </Modal>
-
-      {/* 3. Stadium Detailed Modal */}
-      <Modal
-        animationType="slide"
-        transparent={true}
+        onClose={() => setCompanionModalVisible(false)}
+        list={companionRecord.mates}
+        last={companionRecord.alone}
+        leading={(item, idx) => (idx === null ? leadAlone() : leadMate(item))}
+      />
+      <RankSheet
+        theme={theme}
+        title="경기장별 승률"
         visible={stadiumModalVisible}
-        onRequestClose={() => setStadiumModalVisible(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <Animated.View style={[styles.modalContent, { backgroundColor: activeColors.bgCard, transform: [{ translateY: stadiumTranslateY }] }]}>
-            {/* Drag Handle */}
-            <View style={{ width: '100%', height: 20, alignItems: 'center', justifyContent: 'center', marginTop: 6 }} {...stadiumPanResponder.panHandlers}>
-              <View style={[styles.modalHeaderDrag, { marginBottom: 0 }]} />
-            </View>
-            {/* Header */}
-            <View style={[styles.modalHeader, { borderBottomColor: activeColors.borderColor }]}>
-              <Text style={[styles.modalTitle, { color: ink }]}>
-                경기장별 승률
-              </Text>
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel="닫기"
-                onPress={() => setStadiumModalVisible(false)}
-                style={{ padding: 4 }}
-              >
-                <Ionicons name="close" size={24} color={activeColors.textBody} />
-              </TouchableOpacity>
-            </View>
-
-            {/* List */}
-            <ScrollView contentContainerStyle={styles.sheetList}>
-              {renderSheetRows(stadiumStatsList, leadStadium)}
-            </ScrollView>
-            <BottomInset />
-          </Animated.View>
-        </View>
-      </Modal>
+        onClose={() => setStadiumModalVisible(false)}
+        list={stadiumStatsList}
+      />
     </View>
   );
 }
@@ -881,37 +786,6 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     marginTop: 6,
   },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
-    justifyContent: 'flex-end',
-  },
-  modalContent: {
-    ...webContentWidth,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    height: '80%',
-    width: '100%',
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 16,
-    borderBottomWidth: 1,
-  },
-  modalTitle: {
-    fontSize: 16,
-    fontWeight: '900',
-  },
-  modalHeaderDrag: {
-    width: 36,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: '#D0D5DD',
-    alignSelf: 'center',
-    marginTop: 8,
-  },
   summaryTop: { flexDirection: 'row', alignItems: 'center', gap: 18 },
   summaryCol: { flex: 1, gap: 6 },
   summaryEyebrow: { fontSize: 12, fontWeight: '600' },
@@ -940,7 +814,6 @@ const styles = StyleSheet.create({
   rankRight: { width: 64, alignItems: 'flex-end', gap: 6 },
   rankRate: { fontSize: 17, fontWeight: '900', fontVariant: ['tabular-nums'] },
   rankBar: { width: 64, height: 4, borderRadius: 2, overflow: 'hidden' },
-  sheetList: { paddingHorizontal: 20, paddingBottom: 32 },
   weatherRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
   weatherCell: { flex: 1, alignItems: 'center', borderRadius: 14, paddingVertical: 12, gap: 4 },
   mateHighlights: { flexDirection: 'row', gap: 8, marginTop: 6, marginBottom: 8 },

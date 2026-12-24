@@ -55,7 +55,7 @@ export default function ProfileEditScreen({
     setTempSelectedTeam(tempSelectedTeam === teamName ? '' : teamName);
   };
 
-  const handleSave = async () => {
+  const handleSave = () => {
     if (!localNickname.trim()) {
       showAlert('알림', '닉네임을 입력해 주세요.');
       return;
@@ -64,14 +64,23 @@ export default function ProfileEditScreen({
       showAlert('알림', '응원하는 마이팀을 선택해 주세요.');
       return;
     }
-    // 닉네임이나 마이팀을 실제로 바꿀 때만 전면광고 - 사진만 바꾸는 저장까지 광고를 끼우면 과함
-    const changedIdentity = localNickname.trim() !== (nickname || '') || tempSelectedTeam !== (myTeam || '');
-    if (changedIdentity) await showInterstitialAd();
-    onSave({
-      nickname: localNickname.trim(),
-      avatar: avatarUri,
-      myTeam: tempSelectedTeam,
-    });
+    const name = localNickname.trim();
+    const save = () => onSave({ nickname: name, avatar: avatarUri, myTeam: tempSelectedTeam });
+    // A new photo alone needs no question.
+    const changes = [
+      name !== (nickname || '') && ['닉네임', nickname, name],
+      tempSelectedTeam !== (myTeam || '') && ['마이팀', myTeam, tempSelectedTeam],
+    ].filter(Boolean);
+    if (changes.length === 0) { save(); return; }
+    showAlert(
+      `${changes.map(([what]) => what).join('과 ')}을 바꿀까요?`,
+      changes.map(([, from, to]) => (from ? `${from} → ${to}` : to)).join('\n'),
+      [
+        { text: '취소', style: 'cancel' },
+        // 닉네임이나 마이팀을 실제로 바꿀 때만 전면광고 - 사진만 바꾸는 저장까지 광고를 끼우면 과함
+        { text: '바꾸기', onPress: async () => { await showInterstitialAd(); save(); } },
+      ],
+    );
   };
 
   const renderTeamCard = (teamName) => {

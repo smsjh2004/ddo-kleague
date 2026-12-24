@@ -296,7 +296,7 @@ export default function DiaryListScreen({
                 >
                   {/* Left part: Date and Place */}
                   <View style={styles.simLeftCol}>
-                    <Text style={[styles.simDateText, { color: activeColors.brandNavy }]}>{cleanDate}</Text>
+                    <Text style={[styles.simDateText, { color: isDark ? '#FFFFFF' : activeColors.brandNavy }]}>{cleanDate}</Text>
                     {!!place && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, marginTop: 2 }}>
                       <Ionicons name="location" size={10} color={activeColors.brandRed} />
                       <Text style={[styles.simStadiumText, { color: activeColors.textMuted }]} numberOfLines={1}>

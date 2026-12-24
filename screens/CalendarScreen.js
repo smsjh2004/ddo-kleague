@@ -13,11 +13,12 @@ import {
 } from 'react-native';
 import BottomInset from '../components/BottomInset';
 import MOCK_SCHEDULE from '../constants/schedule.json';
-import { LATEST_SEASON } from '../constants/TeamData';
+import { LATEST_SEASON, regionName, teamsByLeague } from '../constants/TeamData';
 import SeasonMenu from '../components/ui/SeasonMenu';
 import { Colors } from '../constants/Colors';
 import { webContentWidth } from '../constants/sharedStyles';
 import TeamBadge from '../components/TeamBadge';
+import TeamFilterList, { hasTeamColors } from '../components/TeamFilterList';
 import { getTodayString, buildMonthGrid } from '../utils/date';
 import useSwipeDismissModal from '../hooks/useSwipeDismissModal';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -108,8 +109,13 @@ export default function CalendarScreen({
   const divisionLabel = DIVISION_OPTIONS.find((d) => d.key === divisionFilter)?.label;
   const filterActive = divisionFilter !== 'all' || !!teamFilter;
   const filterSummary = filterActive
-    ? [divisionFilter !== 'all' && divisionLabel, teamFilter].filter(Boolean).join(' · ')
-    : '모든 리그·팀';
+    ? [divisionFilter !== 'all' && divisionLabel, teamFilter && regionName(teamFilter)].filter(Boolean).join(' · ')
+    : '모든 팀';
+  const pickTeam = (name) => {
+    setTeamFilter(name);
+    setSelectedDay(null);
+    setFilterSheetVisible(false);
+  };
   const goToday = () => {
     const now = new Date();
     setCurrentDate(new Date(now.getFullYear(), now.getMonth(), 1));
@@ -155,21 +161,10 @@ export default function CalendarScreen({
     return true;
   }), [matchesSource, diaryMatches, logs, monthStr, viewMode, divisionFilter, teamFilter, cleanMyTeam]);
 
-  // Team names selectable in the filter sheet, scoped to the currently chosen
-  // division (코리아컵 rosters differ entirely from K1/K2, so re-narrowing
-  // avoids a huge combined list when a division is already picked)
-  const filterableTeams = useMemo(() => {
-    const scoped = divisionFilter === 'all'
-      ? matchesSource
-      : matchesSource.filter((m) => m.league === divisionFilter);
-    // A club goes with its division, not with the cup it also plays in.
-    const ranks = new Map();
-    scoped.forEach((m) => [m.home.trim(), m.away.trim()].forEach((name) => {
-      ranks.set(name, Math.min(ranks.get(name) ?? Infinity, leagueRank(m.league)));
-    }));
-    ranks.delete('미정');
-    return [...ranks.keys()].sort((a, b) => ranks.get(a) - ranks.get(b) || a.localeCompare(b, 'ko'));
-  }, [matchesSource, divisionFilter]);
+  // Clubs to pick in the filter sheet: those with a game in the chosen tab.
+  const teamGroups = useMemo(() => teamsByLeague(
+    divisionFilter === 'all' ? matchesSource : matchesSource.filter((m) => m.league === divisionFilter),
+  ), [matchesSource, divisionFilter]);
 
   // All of this month's matches grouped by date (unfiltered by viewMode/division)
   // for the day-cell grid, which needs every match on a day regardless of the
@@ -446,16 +441,14 @@ export default function CalendarScreen({
           {viewMode === 'all' ? (
             <TouchableOpacity
               onPress={() => setFilterSheetVisible(true)}
-              style={[styles.filterBtn, filterActive
-                ? { backgroundColor: activeColors.bgTag, borderColor: inkColor }
-                : { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}
+              style={[styles.filterBtn, { backgroundColor: activeColors.bgTag }]}
               activeOpacity={0.8}
               accessibilityRole="button"
               accessibilityLabel={`리그와 팀 필터, ${filterSummary}`}
             >
-              <Ionicons name="options-outline" size={16} color={filterActive ? inkColor : activeColors.textMuted} />
-              <Text style={[styles.filterBtnText, { color: filterActive ? inkColor : activeColors.textBody }]} numberOfLines={1}>{filterSummary}</Text>
-              <Ionicons name="chevron-down" size={14} color={activeColors.textMuted} />
+              {hasTeamColors(teamFilter) && <TeamBadge teamName={teamFilter} size={20} />}
+              <Text style={[styles.filterBtnText, { color: inkColor }]} numberOfLines={1}>{filterSummary}</Text>
+              <Ionicons name="chevron-down" size={15} color={inkColor} />
             </TouchableOpacity>
           ) : cleanMyTeam ? (
             <View style={styles.myTeamTag}>
@@ -798,44 +791,37 @@ export default function CalendarScreen({
                 })}
               </View>
 
-              <Text style={[styles.filterSectionLabel, { color: activeColors.textMuted, marginTop: 16 }]}>팀</Text>
-              <ScrollView style={styles.teamFilterScroll} showsVerticalScrollIndicator={false}>
-                <View style={styles.teamCardGrid}>
-                  <TouchableOpacity
-                    style={[
-                      styles.teamCard,
-                      { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor },
-                      !teamFilter && [styles.teamCardActive, { borderColor: activeColors.brandRed }],
-                    ]}
-                    onPress={() => { setTeamFilter(''); setSelectedDay(null); }}
-                    activeOpacity={0.7}
-                  >
-                    <Ionicons name="apps-outline" size={22} color={!teamFilter ? activeColors.brandRed : activeColors.textMuted} />
-                    <Text style={[styles.teamCardText, { color: activeColors.textBody }]} numberOfLines={1}>
-                      전체 팀
-                    </Text>
-                  </TouchableOpacity>
-                  {filterableTeams.map((name) => {
-                    const isActive = teamFilter === name;
-                    return (
-                      <TouchableOpacity
-                        key={name}
-                        style={[
-                          styles.teamCard,
-                          { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor },
-                          isActive && [styles.teamCardActive, { borderColor: activeColors.brandRed }],
-                        ]}
-                        onPress={() => { setTeamFilter(isActive ? '' : name); setSelectedDay(null); }}
-                        activeOpacity={0.7}
-                      >
-                        <TeamBadge teamName={name} size={22} />
-                        <Text style={[styles.teamCardText, { color: activeColors.textBody }]} numberOfLines={1}>
-                          {name}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
+              <ScrollView style={styles.teamFilterScroll} contentContainerStyle={styles.teamFilterContent} showsVerticalScrollIndicator={false}>
+                {divisionFilter === '코리아컵' ? (
+                  <TeamFilterList theme={theme} groups={teamGroups} value={teamFilter} onChange={pickTeam} />
+                ) : (
+                  <View style={styles.teamCardGrid}>
+                    {['', ...teamGroups.flatMap((g) => g.teams)].map((name) => {
+                      const isActive = teamFilter === name;
+                      return (
+                        <TouchableOpacity
+                          key={name || 'all'}
+                          style={[
+                            styles.teamCard,
+                            { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor },
+                            isActive && { borderColor: activeColors.brandRed, borderWidth: 2 },
+                          ]}
+                          onPress={() => pickTeam(name)}
+                          activeOpacity={0.7}
+                          accessibilityRole="radio"
+                          accessibilityState={{ selected: isActive }}
+                        >
+                          {name
+                            ? <TeamBadge teamName={name} size={22} />
+                            : <Ionicons name="apps-outline" size={22} color={isActive ? activeColors.brandRed : activeColors.textMuted} />}
+                          <Text style={[styles.teamCardText, { color: activeColors.textBody }]} numberOfLines={1}>{name || '전체 팀'}</Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                    {/* Fills the last row, so its cards stay on the left. */}
+                    <View style={styles.teamCardGap} />
+                  </View>
+                )}
               </ScrollView>
               <BottomInset />
             </Animated.View>
@@ -903,7 +889,7 @@ const styles = StyleSheet.create({
   divisionTabBar: {
     flexDirection: 'row',
     borderBottomWidth: 1,
-    marginBottom: 14,
+    marginBottom: 8,
   },
   divisionTabBtn: {
     flex: 1,
@@ -926,24 +912,15 @@ const styles = StyleSheet.create({
     ...webContentWidth,
     borderTopLeftRadius: Radius.sheet,
     borderTopRightRadius: Radius.sheet,
-    paddingHorizontal: 20,
-    paddingBottom: 30,
-    maxHeight: height * 0.75,
-  },
-  filterSectionLabel: {
-    fontSize: 11,
-    fontWeight: '800',
-    marginBottom: 8,
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    maxHeight: height * 0.8,
   },
   teamFilterScroll: {
-    maxHeight: height * 0.4,
+    maxHeight: height * 0.55,
   },
-  teamCardGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    paddingBottom: 10,
-  },
+  teamFilterContent: { paddingBottom: 12 },
+  teamCardGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', paddingTop: 8 },
   teamCard: {
     width: '31%',
     borderWidth: 1.5,
@@ -954,17 +931,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 8,
   },
-  teamCardActive: {
-    borderColor: '#EE3224',
-    borderWidth: 2,
-  },
-  teamCardText: {
-    fontSize: 9.5,
-    fontWeight: '800',
-    marginTop: 6,
-    textAlign: 'center',
-    width: '100%',
-  },
+  teamCardGap: { width: '31%' },
+  teamCardText: { fontSize: 9.5, fontWeight: '800', marginTop: 6, textAlign: 'center', width: '100%' },
   calendarCard: {
     borderWidth: 1,
     borderRadius: Radius.calendar,
@@ -1166,15 +1134,17 @@ const styles = StyleSheet.create({
   todayBtnText: { fontSize: 13, fontWeight: '700' },
   filterBar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4, paddingBottom: 12 },
   segment: { width: 156, height: 40 },
+  // As wide as its text, at the right edge where 내 팀 shows the club.
   filterBtn: {
-    flex: 1,
+    flexShrink: 1,
+    marginLeft: 'auto',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     height: 40,
-    paddingHorizontal: 14,
+    paddingLeft: 16,
+    paddingRight: 12,
     borderRadius: Radius.pill,
-    borderWidth: 1,
   },
   filterBtnText: { flexShrink: 1, fontSize: 13, fontWeight: '700' },
   myTeamTag: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 6, paddingHorizontal: 6 },
