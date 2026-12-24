@@ -3,20 +3,868 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>또직관 - 정책 안내</title>
+<title>또직관 - K리그 직관 일지</title>
+<meta name="description" content="K리그 팬들을 위한 직관기록 앱. 경기 일정, 직관 승률, 지출, 원정 구장 도장깨기까지 한곳에서 봐요.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ddojik.com/">
+<meta property="og:title" content="또직관 - K리그 직관 일지">
+<meta property="og:description" content="K리그 팬들을 위한 직관기록 앱">
+<meta property="og:image" content="https://ddojik.com/home/og.png">
+<meta name="theme-color" content="#03050C">
+<link rel="canonical" href="https://ddojik.com/">
+<link rel="icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gasoek+One&family=IBM+Plex+Sans+KR:wght@300;400;500;700&display=swap">
 <style>
-body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;max-width:480px;margin:80px auto;padding:0 20px;color:#1a1a1a}
-h1{font-size:1.4rem}
-ul{padding-left:1.2rem;line-height:2}
-a{color:#0B5FFF;text-decoration:none;font-weight:600}
+:root {
+  --navy: #0B1F45;
+  --yellow: #FFD23F;
+  --app: #F4F6FA;
+  --stamp: #D92D20;
+  --muted: #55617A;
+  --display: "Gasoek One", "Malgun Gothic", sans-serif;
+  --body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--app); color: var(--navy); font-family: var(--body); font-size: 18px; line-height: 1.6; word-break: keep-all; -webkit-text-size-adjust: 100%; }
+img { display: block; max-width: 100%; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid #2F7BFF; outline-offset: 4px; }
+
+/* ---------- Hero, and the way into the phone ---------- */
+.stage { position: relative; height: 700vh; background: #03050C; }
+.view { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; color: #fff; }
+.intro { position: absolute; left: 8vw; top: 50%; transform: translateY(-50%); }
+.name { font-size: clamp(72px, 10.5vw, 190px); font-weight: 700; line-height: 1; letter-spacing: -.065em; margin-left: -.04em; }
+.intro p { margin-top: .9em; font-size: clamp(21px, 2.1vw, 36px); font-weight: 300; line-height: 1.4; letter-spacing: -.03em; color: #C3CBDC; word-break: keep-all; }
+.intro .parts { font-weight: 500; color: #fff; }
+.intro .parts + p { margin-top: .25em; }
+.get { display: inline-flex; align-items: center; min-height: 54px; margin-top: 44px; padding: 0 28px; background: #fff; color: #03050C; font-size: 17px; font-weight: 500; text-decoration: none; border-radius: 27px; }
+.get:hover { background: #DDE2EC; }
+
+.flood { position: absolute; inset: 0; pointer-events: none; background: var(--app); opacity: var(--inside, 0); }
+.phone.gone { box-shadow: none; }
+.phone { position: absolute; left: 0; top: 0; width: 382px; height: 822px; padding: 11px; background: color-mix(in srgb, #1A2238, var(--app) calc(var(--inside, 0) * 100%)); border-radius: 54px; transform-origin: 0 0; box-shadow: 0 0 0 1.5px #3B4766 inset; }
+.screen { position: relative; width: 360px; height: 800px; overflow: hidden; --card: #fff; --line: #DDE3EC; --ink: #001C48; --soft: #475467; background: var(--app); color: var(--ink); border-radius: 43px; line-height: 1.25; }
+.cam { position: absolute; left: 50%; top: 13px; width: 13px; height: 13px; margin-left: -6.5px; border-radius: 50%; background: #0B0C0E; }
+.bar { height: 96px; padding: 58px 18px 0; background: var(--card); border-bottom: 1px solid var(--line); font-size: 18px; font-weight: 700; }
+.month { display: flex; justify-content: space-between; align-items: baseline; padding: 20px 18px 8px; font-size: 15px; font-weight: 700; }
+.month small { font-size: 11px; font-weight: 500; color: var(--soft); }
+.ticket { position: relative; display: flex; align-items: stretch; height: 90px; margin: 0 15px 8px; background: var(--card); border: 1px solid var(--line); border-radius: 13px; overflow: hidden; }
+.day { width: 51px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-right: 1.5px dashed var(--line); font-size: 19px; font-weight: 700; }
+.day small { font-size: 10px; font-weight: 500; color: var(--soft); }
+.info { flex: 1; padding: 12px 0 0 12px; font-size: 13px; font-weight: 700; }
+.info b { display: block; margin: 3px 0; font-size: 18px; }
+.info small { display: block; font-size: 10px; font-weight: 500; color: var(--soft); }
+.mark { width: 64px; padding: 12px 9px 0 0; display: flex; flex-direction: column; align-items: flex-end; gap: 9px; color: #F5B301; font-size: 10.5px; letter-spacing: -.5px; }
+.mark i { padding: 3px 7px; border-radius: 6px; background: var(--ink); color: var(--card); font-style: normal; font-weight: 700; letter-spacing: 0; }
+.mark i.off { background: #EDF0F5; color: var(--soft); }
+.ticket img { width: 64px; height: 100%; object-fit: cover; }
+.tabs { position: absolute; left: 0; right: 0; bottom: 0; height: 74px; padding-top: 14px; display: flex; background: var(--card); border-top: 1px solid var(--line); font-size: 12px; font-weight: 500; color: var(--soft); }
+.tabs span { flex: 1; text-align: center; }
+.tabs .on { color: var(--ink); font-weight: 700; box-shadow: 0 -15px 0 -12px var(--ink); }
+
+.arrived { position: absolute; left: 0; right: 0; padding: 0 24px; text-align: center; color: var(--navy); opacity: 0; pointer-events: none; }
+.arrived h2 { font-size: clamp(30px, 4.6vw, 72px); }
+.arrived p { max-width: 30em; text-wrap: balance; margin: 0 auto; color: var(--muted); font-size: clamp(17px, 1.5vw, 22px); }
+
+.photo { position: absolute; left: 0; top: 0; overflow: hidden; visibility: hidden; }
+.photo img { width: 100%; height: 100%; object-fit: cover; }
+.detail { visibility: hidden; background: #1A2238; }
+.shot { position: relative; height: 540px; color: #fff; }
+.shot img { width: 100%; height: 100%; object-fit: cover; }
+.shot::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(0, 12, 32, .5), transparent 22%, transparent 52%, rgba(0, 12, 32, .88)); }
+.score { position: absolute; z-index: 1; left: 20px; right: 20px; bottom: 18px; display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 0 12px; font-size: 15px; font-weight: 700; }
+.score small { grid-column: 1 / -1; margin-bottom: 10px; font-size: 13px; }
+.score div span { display: flex; align-items: center; gap: 9px; font-size: 18px; line-height: 31px; }
+.score div span::before { content: ""; width: 22px; height: 22px; border: 1px solid #fff; border-radius: 50%; background: linear-gradient(90deg, var(--l) 50%, var(--r) 50%); }
+.score b { font-size: 46px; line-height: 1; letter-spacing: -1px; }
+.wrote { padding: 16px 20px; font-size: 15px; line-height: 1.6; }
+.wrote div { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-weight: 700; }
+.wrote div img { width: 36px; height: 36px; border-radius: 50%; }
+.wrote div span { margin-left: auto; color: #F5B301; letter-spacing: 1px; }
+.wrote b { display: block; margin: 10px 0 14px; color: #2E5AAC; font-size: 14px; font-weight: 500; }
+.wrote small { font-size: 14px; font-weight: 500; color: var(--soft); }
+.about { position: absolute; left: 50vw; right: 7vw; top: 50%; transform: translateY(-50%); color: var(--navy); opacity: 0; visibility: hidden; }
+.about dl { margin-top: 44px; max-width: 27em; }
+.about dt { margin-top: 26px; font-size: 21px; font-weight: 700; }
+.about dd { margin: 4px 0 0; color: var(--muted); }
+
+.when { padding: 18px 18px 12px; font-size: 25px; font-weight: 700; line-height: 1; }
+.when small { font-size: 14px; font-weight: 500; color: var(--soft); }
+.days { display: grid; grid-template-columns: repeat(7, 1fr); grid-auto-rows: 59px; margin: 0 14px; padding: 12px 8px 0; background: #fff; border: 1px solid var(--line); border-radius: 18px; font-size: 9px; font-weight: 500; text-align: center; color: var(--soft); }
+.days { grid-template-rows: 24px; }
+.days u { text-decoration: none; font-size: 10px; }
+.days b { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin: 0 auto 2px; border-radius: 50%; font-size: 12px; font-weight: 700; color: #101828; }
+.days span:nth-child(7n + 1) b, .days u:first-child { color: #D92D20; }
+.days span:nth-child(7n) b, .days u:nth-child(7) { color: #2563EB; }
+.days .went.went b { background: #087547; color: #fff; }
+.screen em { display: block; width: 14px; height: 14px; margin: 0 auto 1px; border-radius: 50%; background: linear-gradient(90deg, var(--l) 50%, var(--r) 50%); }
+.list { padding: 20px 18px 10px; font-size: 15px; font-weight: 700; }
+.games { margin: 0 14px; background: #fff; border: 1px solid var(--line); border-radius: 18px; }
+.game { display: flex; align-items: center; gap: 12px; height: 62px; padding: 0 14px; font-size: 13px; line-height: 1.4; }
+.game + .game { border-top: 1px solid var(--line); }
+.game div { width: 22px; text-align: center; font-size: 15px; font-weight: 700; line-height: 1.2; }
+.game small { font-size: 10px; font-weight: 500; color: var(--soft); }
+.game div small { display: block; }
+.game em { width: 22px; height: 22px; margin: 0; }
+.game p { flex: 1; font-weight: 700; }
+.game strong { font-size: 10px; color: #087547; }
+.card { width: 332px; margin: 0 14px 10px; padding: 15px 16px; background: #fff; border: 1px solid var(--line); border-radius: 20px; font-size: 10.5px; font-weight: 500; color: var(--soft); }
+.card b { color: #001C48; font-weight: 700; }
+.card strong { font-size: 13px; color: #101828; }
+.card.core { --line: #DDE3EC; --soft: #475467; line-height: 1.25; position: absolute; left: 0; top: 0; margin: 0; transform-origin: 0 0; visibility: hidden; }
+.pick { display: flex; width: 136px; margin: 14px 14px 12px; padding: 3px; background: #E9EDF3; border-radius: 18px; font-size: 12px; font-weight: 700; text-align: center; line-height: 28px; }
+.pick > * { flex: 1; }
+.pick b { background: #001C48; color: #fff; border-radius: 15px; }
+.rate { display: flex; align-items: center; gap: 16px; }
+.rate svg { flex: none; width: 92px; height: 92px; }
+.rate > div { flex: 1; }
+.rate b { display: block; margin: 5px 0 6px; font-size: 20px; line-height: 1; }
+.rate p { display: flex; gap: 2px; height: 7px; margin-bottom: 7px; border-radius: 4px; overflow: hidden; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin: 15px 0 14px; padding-bottom: 14px; border-bottom: 1px solid #EDF0F3; font-size: 10px; }
+.tiles div { height: 66px; padding: 9px 11px; background: #F4F6FA; border-radius: 10px; }
+.tiles b { display: block; font-size: 15px; line-height: 1.45; }
+.tiles small { font-size: 9px; }
+.best { display: flex; height: 29px; align-items: center; font-size: 12px; font-weight: 700; color: #101828; }
+.best span { width: 120px; font-weight: 500; color: var(--soft); }
+.best b { margin-left: auto; font-size: 13px; }
+.recent { display: flex; gap: 4px; margin-top: 10px; }
+.recent i { flex: 1; line-height: 26px; border-radius: 7px; background: #EDF0F5; font-size: 10.5px; font-style: normal; font-weight: 700; text-align: center; }
+.recent .w { background: #001C48; color: #fff; }
+.recent .l { background: #FDECEA; color: #B42318; }
+.bars { display: flex; align-items: flex-end; justify-content: space-between; height: 76px; }
+.bars i { width: 11px; border-radius: 6px; background: #001C48; }
+.gate { position: absolute; left: 0; top: 0; width: 200px; height: 200px; border: 9px solid #001C48; border-radius: 50%; transform-origin: 0 0; visibility: hidden; }
+.phone.fan { box-shadow: 0 0 0 1.5px #3B4766 inset, -14px 10px 44px rgba(8, 20, 52, .2); }
+.steps { display: flex; gap: 8px; padding: 18px 14px 0; font-size: 13px; font-weight: 700; color: var(--soft); }
+.steps div { flex: 1; }
+.steps i { display: block; height: 4px; margin-bottom: 9px; border-radius: 2px; background: linear-gradient(90deg, #001C48 calc(var(--on, 0) * 100%), #E1E6EE 0); }
+.page { position: absolute; left: 14px; right: 14px; top: 158px; font-size: 13px; font-weight: 500; color: #101828; }
+.page label { display: block; margin: 17px 0 8px; font-size: 12.5px; font-weight: 700; }
+.board1 { display: flex; align-items: center; justify-content: space-between; height: 146px; padding: 0 16px; background: #fff; border: 1px solid var(--line); border-radius: 18px; font-size: 24px; font-weight: 700; color: #001C48; }
+.board1 p { display: flex; align-items: center; justify-content: center; gap: 7px; width: 126px; height: 48px; margin-bottom: 12px; background: #EEF1F5; border-radius: 14px; font-size: 12.5px; }
+.board1 em { width: 26px; height: 26px; margin: 0; }
+.board1 span { display: block; width: 60px; margin: 0 auto; border: 1.5px solid var(--line); border-radius: 14px; font-size: 18px; line-height: 45px; text-align: center; color: var(--soft); }
+.field { height: 48px; padding: 0 16px; background: #fff; border: 1.5px solid var(--line); border-radius: 14px; font-size: 13.5px; line-height: 45px; }
+.field.tall { height: 140px; }
+.stars { padding: 14px 0 6px; font-size: 38px; line-height: 1; letter-spacing: 11px; text-indent: 11px; text-align: center; color: #F5B301; }
+.shotbox { display: grid; place-items: center; height: 120px; background: #fff; border: 1.5px dashed #C6CEDB; border-radius: 18px; color: var(--soft); }
+.shotbox svg { width: 30px; }
+.opts { display: flex; gap: 8px; }
+.opts > * { flex: 1; display: flex; align-items: center; justify-content: center; gap: 4px; height: 42px; background: #EEF1F5; border: 1.5px solid var(--line); border-radius: 8px; font-weight: 700; }
+.opts b { background: #F0F2F5; border-color: #001C48; color: #001C48; }
+.opts svg { width: 16px; }
+.wear { padding: 11px; background: #fff; border: 1.5px solid var(--line); border-radius: 10px; }
+.wear span { display: block; border: 1.5px dashed #C6CEDB; border-radius: 10px; background: #EEF1F5; line-height: 40px; text-align: center; font-weight: 700; color: #001C48; }
+.slide { height: 6px; margin: 16px 12px 14px; border-radius: 3px; background: linear-gradient(90deg, #001C48 80%, #E1E6EE 0); }
+.slide i { display: block; position: relative; left: 80%; top: -9px; width: 24px; height: 24px; margin-left: -12px; border: 3px solid #001C48; border-radius: 50%; background: #fff; }
+.ends { display: flex; justify-content: space-between; font-size: 10px; font-weight: 700; color: var(--soft); }
+.spent { display: flex; justify-content: space-between; align-items: center; height: 50px; margin-top: 16px; padding: 0 14px; background: #fff; border: 1.5px solid var(--line); border-radius: 10px; font-weight: 700; }
+.spent i { width: 44px; height: 26px; border-radius: 13px; background: radial-gradient(circle at 13px 50%, #fff 10px, #D5DAE3 10.5px); }
+.foot { display: flex; gap: 12px; margin-top: 26px; line-height: 52px; text-align: center; font-weight: 700; }
+.foot span { flex: 1; background: #E8ECF2; border-radius: 14px; }
+.foot b { flex: 2; background: #001C48; color: #fff; border-radius: 14px; }
+.foot .save { background: #E02D1F; }
+.about.why { left: auto; right: auto; }
+.about.why p { margin-top: 14px; color: var(--muted); max-width: 26em; }
+.about.early { left: 8vw; right: 52vw; }
+.about.early p { margin-top: 18px; color: var(--muted); max-width: 24em; }
+
+/* ---------- Inside the app, one window at a time ---------- */
+html.touch { scroll-snap-type: y mandatory; }
+.marks i, .block { scroll-snap-align: start; scroll-snap-stop: always; }
+.marks i { position: absolute; left: 0; width: 1px; height: 1px; }
+.block { display: flex; flex-direction: column; justify-content: center; min-height: 100vh; min-height: 100svh; }
+h2 { font-weight: 700; line-height: 1.28; letter-spacing: -.035em; font-size: clamp(31px, 3.7vw, 56px); text-wrap: balance; }
+p { text-wrap: pretty; }
+.wrap { width: min(1160px, 100% - 48px); margin: 0 auto; }
+.season .wrap { display: grid; grid-template-columns: 1fr minmax(0, 1.15fr); gap: clamp(40px, 7vw, 110px); align-items: center; }
+.season img { order: 1; }
+.season p, .away p, .crew p { margin: 14px 0 0; color: var(--muted); max-width: 26em; }
+.season img { width: 100%; height: auto; max-height: 76vh; object-fit: contain; }
+
+.away { overflow: hidden; background: #fff; padding: 40px 0; }
+.away .wrap { display: grid; grid-template-columns: 1fr min(600px, 50vw, 82vh); gap: clamp(40px, 7vw, 100px); align-items: center; }
+.count { margin-top: 40px; font-family: var(--display); font-size: clamp(80px, 11vw, 168px); line-height: .9; color: var(--stamp); }
+.count small { font-size: .3em; margin-left: .15em; }
+.board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.cell { position: relative; display: flex; align-items: flex-start; aspect-ratio: 1; padding: 9% 10%; text-align: left; font: 700 clamp(17px, 2vw, 25px)/1.2 var(--body); color: var(--navy); background: var(--app); border: 0; border-radius: 6px; cursor: pointer; }
+.cell::before { content: ""; position: absolute; right: 9%; bottom: 9%; width: 54%; aspect-ratio: 1; border: 2px dashed #C6CEDB; border-radius: 50%; }
+.cell svg { position: absolute; right: 6%; bottom: 6%; width: 60%; opacity: 0; transform: rotate(-14deg) scale(2.2); }
+.cell[aria-pressed="true"] { background: #FDECEA; }
+.cell[aria-pressed="true"]::before { opacity: 0; }
+.cell[aria-pressed="true"] svg { opacity: 1; transform: rotate(-14deg); transition: transform .22s cubic-bezier(.5, 0, .9, .6), opacity .1s; }
+
+.crew { background: var(--yellow); padding: 40px 0 0; overflow: hidden; }
+.crew p { color: #3B3A2A; }
+.row { display: flex; align-items: flex-end; justify-content: center; margin: 48px auto 0; padding: 0 12px; }
+.row button { flex: 0 1 190px; min-width: 0; margin: 0 -8px; padding: 0; border: 0; background: none; cursor: pointer; perspective: 700px; }
+.flip { display: grid; transition: transform .5s cubic-bezier(.3, .8, .3, 1); transform-style: preserve-3d; }
+.flip img { grid-area: 1 / 1; width: 100%; height: auto; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.flip img + img, button[aria-pressed="true"] .flip { transform: rotateY(180deg); }
+
+@media (max-width: 900px) {
+  .intro { left: 24px; right: 24px; top: 9%; transform: none; }
+  .name { font-size: min(23vw, 150px); }
+  .intro p { margin-top: .6em; font-size: min(5vw, 32px); }
+  .get { margin-top: 22px; min-height: 50px; padding: 0 22px; font-size: 16px; }
+  .about { left: 24px; right: 24px; top: 6%; transform: none; text-align: center; }
+  .about dl { display: none; }
+  .about.early { left: 24px; right: 24px; }
+  .about.early p { margin: 10px auto 0; font-size: 16px; }
+  .about.why { left: 24px; right: 24px; text-align: left; }
+  .season .wrap { display: flex; flex-direction: column; align-items: stretch; gap: 32px; }
+  .away .wrap { display: block; }
+  .count { margin: 24px 0 28px; }
+  .board { gap: 7px; }
+  .crew { padding-top: 32px; }
+  .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 0; width: min(100%, 52vh); margin-top: 20px; padding-bottom: 16px; }
+  .row button { margin: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cell svg, .flip { transition: none !important; }
+}
 </style>
+<link rel="stylesheet" href="home/guide.css">
 </head>
 <body>
-<h1>또직관 정책 안내</h1>
-<ul>
-<li><a href="./privacy.html">개인정보 처리방침</a></li>
-<li><a href="./terms.html">서비스 이용약관</a></li>
-<li><a href="./delete-account.html">계정 및 데이터 삭제</a></li>
-</ul>
+
+<header class="stage" id="stage">
+  <div class="view" id="view">
+    <div class="intro" data-leave>
+      <h1 class="name">또직관</h1>
+      <p class="parts">직관일지 - 승률분석 - 원정 도장깨기까지!</p>
+      <p>K리그 팬들을 위한 직관기록 앱</p>
+      <a class="get" href="https://play.google.com/store/apps/details?id=com.kleaguediary.app">Google Play</a>
+    </div>
+    <div class="flood"></div>
+    <div class="phone" id="phone" role="img" aria-label="또직관 앱의 직관 일지 화면">
+      <div class="screen" aria-hidden="true">
+        <div class="rest bar">직관 일지</div>
+        <div class="rest month">8월 <small>1승</small></div>
+        <div class="rest ticket"><div class="day">29<small>토</small></div><div class="info">화성 vs 청주<b>2 : 1</b><small>화성종합경기타운</small></div><div class="mark"><i>승</i>★★★★★</div><img src="home/t1.webp" alt=""></div>
+        <div class="rest month">7월 <small>2승 1무 1패</small></div>
+        <div class="ticket" id="ticket"><div class="day">29<small>수</small></div><div class="info">제주 vs 화성<b>3 : 3</b><small>제주월드컵경기장</small></div><div class="mark"><i class="off">무</i>★★★★★</div><img src="home/t2.webp" alt=""></div>
+        <div class="rest ticket"><div class="day">25<small>토</small></div><div class="info">화성 vs 아산<b>3 : 2</b><small>화성종합경기타운</small></div><div class="mark"><i>승</i>★★★★★</div><img src="home/t3.webp" alt=""></div>
+        <div class="rest ticket"><div class="day">15<small>수</small></div><div class="info">화성 vs 양평<b>4 : 3</b><small>화성종합경기타운</small></div><div class="mark"><i>승</i>★★★★★</div><img src="home/t4.webp" alt=""></div>
+        <div class="rest ticket"><div class="day">11<small>토</small></div><div class="info">화성 vs 파주<b>1 : 2</b><small>화성종합경기타운</small></div><div class="mark"><i class="off">패</i>★</div><img src="home/t5.webp" alt=""></div>
+        <div class="rest tabs"><span>일정</span><span class="on">일지</span><span>분석</span><span>지출</span><span>마이</span></div>
+        <div class="rest cam"></div>
+      </div>
+    </div>
+
+    <div class="arrived" id="above"><h2>다녀온 경기가 티켓 한 장이 돼요</h2></div>
+    <div class="arrived" id="below"><p>일정에서 경기를 고르면 날짜와 상대, 구장이 채워져요. 스코어와 별점, 사진, 소감만 남기면 끝이에요.</p></div>
+
+    <div class="phone detail" id="detail" role="img" aria-label="또직관 앱의 직관 일지 상세 화면">
+      <div class="screen" aria-hidden="true">
+        <div class="shot"><img src="home/jeju.webp" alt="">
+          <div class="score"><small>2026.07.<span id="date29">29</span> (수) · 제주월드컵경기장</small><div><span style="--l:#FF6600;--r:#E30613">제주 SK FC</span><span style="--l:#F26522;--r:#000080">화성 FC</span></div>무승부<b>3:3</b></div>
+        </div>
+        <div class="wrote">
+          <div><img src="home/t5.webp" alt="">또직관<span>★★★★★</span></div>
+          26년도에 가장 재밌게 봤던 경기<br>비록 승부차기 끝에 졌지만 너무 재밌었다
+          <b>#제주SK #화성 #원정 #제주월드컵경기장</b>
+          <small>더보기</small>
+        </div>
+      </div>
+    </div>
+    <div class="photo" id="photo"><img src="home/jeju.webp" alt=""></div>
+    <div class="about" id="about">
+      <h2>티켓을 누르면<br>그날이 다시 펼쳐져요</h2>
+      <dl>
+        <dt>경기</dt><dd>날짜와 구장, 스코어가 사진 위에 새겨져요.</dd>
+        <dt>소감</dt><dd>별점과 함께 그날의 기분을 적어요.</dd>
+        <dt>더보기</dt><dd>같이 간 사람과 날씨, 쓴 돈까지 그날의 기록을 모아 봐요.</dd>
+      </dl>
+    </div>
+
+    <div class="phone detail" id="month" role="img" aria-label="다녀온 경기 날짜가 초록색으로 표시된 7월 경기 일정 화면">
+      <div class="screen" aria-hidden="true">
+        <div class="bar">경기 일정</div>
+        <div class="when">7월 <small>2026</small></div>
+        <div class="days"><u>일</u><u>월</u><u>화</u><u>수</u><u>목</u><u>금</u><u>토</u><i></i><i></i><i></i><span><b>1</b></span><span><b>2</b></span><span><b>3</b></span><span><b>4</b></span><span><b>5</b></span><span><b>6</b></span><span><b>7</b></span><span><b>8</b></span><span><b>9</b></span><span><b>10</b></span><span class="went"><b>11</b><em style="--l:#243C96;--r:#EE92B8"></em>홈</span><span><b>12</b></span><span><b>13</b></span><span><b>14</b></span><span class="went"><b>15</b><em style="--l:#C9CDD3;--r:#7A7F87"></em>홈</span><span><b>16</b></span><span><b>17</b></span><span><b>18</b></span><span><b id="day19">19</b><em style="--l:#A5063A;--r:#5BC2E7"></em>원정</span><span><b>20</b></span><span><b>21</b></span><span><b>22</b></span><span><b>23</b></span><span><b>24</b></span><span class="went"><b>25</b><em style="--l:#FFD400;--r:#061C3F"></em>홈</span><span><b>26</b></span><span><b>27</b></span><span><b>28</b></span><span class="went"><b id="day29">29</b><em style="--l:#FF6600;--r:#E30613"></em>원정</span><span><b>30</b></span><span><b>31</b></span></div>
+        <div class="list">7월 일정</div>
+        <div class="games"><div class="game"><div>11<small>토</small></div><em style="--l:#243C96;--r:#EE92B8"></em><p>파주 프런티어 FC <small>홈</small><br><small>화성종합경기타운 · 19:30</small></p><strong>기록 완료</strong></div><div class="game"><div>15<small>수</small></div><em style="--l:#C9CDD3;--r:#7A7F87"></em><p>양평 FC <small>홈</small><br><small>화성종합경기타운 · 19:00</small></p><strong>기록 완료</strong></div><div class="game"><div>25<small>토</small></div><em style="--l:#FFD400;--r:#061C3F"></em><p>충남아산 FC <small>홈</small><br><small>화성종합경기타운 · 19:30</small></p><strong>기록 완료</strong></div></div>
+        <div class="tabs"><span class="on">일정</span><span>일지</span><span>분석</span><span>지출</span><span>마이</span></div>
+        <div class="cam"></div>
+      </div>
+    </div>
+    <div class="about early" id="plan">
+      <h2>내 팀 경기를<br>달력에서 확인해요</h2>
+      <p>K리그1, K리그2와 코리아컵 일정이 들어 있어요.<br>캘린더를 눌러 기록할 수 있어요.</p>
+    </div>
+
+    <div class="gate" id="gate"></div>
+    <div class="phone detail" id="write" role="img" aria-label="경기, 직관, 그날 기록 세 단계로 나뉜 직관 일지 등록 화면">
+      <div class="screen" aria-hidden="true">
+        <div class="bar">직관 일지</div>
+        <div class="steps"><div><i></i>경기</div><div><i></i>직관</div><div><i></i>그날 기록</div></div>
+        <div class="page">
+          <div class="board1"><div><p><em style="--l:#A6093D;--r:#5BC2E7"></em>용인 FC</p><span>-</span></div>:<div><p><em style="--l:#F26522;--r:#000080"></em>화성 FC</p><span>-</span></div></div>
+          <label>날짜</label><div class="field">2026-07-19</div>
+          <label>경기장</label><div class="field">용인미르스타디움</div>
+          <div class="foot"><span>취소</span><b>다음</b></div>
+        </div>
+        <div class="page">
+          <div class="stars">★★★★★</div>
+          <label>사진 0/1</label><div class="shotbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3.500l1.500-3h6l1.500 3H20a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.500" r="3.500"/></svg></div>
+          <label>소감</label><div class="field tall">처음 가 본 용인 원정!</div>
+          <div class="foot"><span>이전</span><b>다음</b></div>
+        </div>
+        <div class="page">
+          <label>날씨</label><div class="opts"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5"/></svg>맑음</b><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16a4 4 0 0 1 .5-8 5.5 5.5 0 0 1 10.4 1.6A3.3 3.3 0 0 1 17.5 16z"/></svg>흐림</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16a4 4 0 0 1 .5-8 5.5 5.5 0 0 1 10.4 1.6A3.3 3.3 0 0 1 17.5 16z"/><path d="M9 19l-1 2M13 19l-1 2M17 19l-1 2"/></svg>비</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M3.300 7l17.400 10M3.300 17l17.400-10"/></svg>눈</span></div>
+          <label>함께 간 사람</label><div class="opts"><span>혼관</span><b>친구</b><span>가족</span><span>연인</span><span>기타</span></div>
+          <label>착용한 굿즈</label><div class="wear"><span>+ 굿즈 선택</span></div>
+          <label>심판 판정 80점</label><div class="slide"><i></i></div><div class="ends"><span>최악</span><span>보통</span><span>최고</span></div>
+          <div class="spent">쓴 돈<i></i></div>
+          <div class="foot"><span>이전</span><b class="save">저장</b></div>
+        </div>
+        <div class="cam"></div>
+      </div>
+    </div>
+    <div class="about early" id="three">
+      <h2>직관일지를<br>등록해요</h2>
+      <p>그날의 기분이 어땠는지 적어 봐요.</p>
+    </div>
+
+    <div class="phone detail" id="stats" role="img" aria-label="직관 30경기 승률 46%와 홈, 원정 승률이 나온 직관 분석 화면">
+      <div class="screen" aria-hidden="true">
+        <div class="bar">직관 분석</div>
+        <div class="pick"><b>전체</b><span>내 팀</span></div>
+        <div class="card" id="card">
+          <div class="rate"><svg viewBox="0 0 92 92" fill="none" stroke-width="10"><circle cx="46" cy="46" r="41" stroke="#EDF0F3"/><circle cx="46" cy="46" r="41" stroke="#001C48" stroke-linecap="round" stroke-dasharray="118.5 257.6" transform="rotate(-90 46 46)"/><circle class="hole" cx="46" cy="46" r="36.5" fill="var(--app)" opacity="0"/><text x="46" y="52" fill="#001C48" stroke="none" font-size="17" font-weight="700" text-anchor="middle">46%</text></svg>
+            <div>직관 승률<b>30경기</b><p><i style="flex:12;background:#001C48"></i><i style="flex:8;background:#98A2B3"></i><i style="flex:6;background:#E02B20"></i></p>12승 · 8무 · 6패 · 관전 4</div></div>
+          <div class="tiles"><div>홈<b>69%</b><small>9승 2무 2패</small></div><div>원정<b>23%</b><small>3승 6무 4패</small></div><div>방문 구장<b>13곳</b></div></div>
+          <div class="best"><span>승리 메이트</span>연인<b>100%</b></div>
+          <div class="best"><span>승률 높은 날씨</span>맑음<b>50%</b></div>
+        </div>
+        <div class="card"><strong>최근 10경기</strong><div class="recent"><i class="w">승</i><i class="d">무</i><i class="d">무</i><i class="l">패</i><i class="l">패</i><i class="d">무</i><i class="l">패</i><i class="w">승</i><i class="w">승</i><i class="d">무</i></div></div>
+        <div class="card"><strong>월별 직관 횟수</strong><div class="bars"><i style="height:45px"></i><i style="height:30px"></i><i style="height:60px"></i><i style="height:15px"></i><i style="height:60px"></i><i style="height:45px"></i><i style="height:30px"></i><i style="height:60px"></i><i style="height:30px"></i><i style="height:15px"></i></div></div>
+        <div class="tabs"><span>일정</span><span>일지</span><span class="on">분석</span><span>지출</span><span>마이</span></div>
+        <div class="cam"></div>
+      </div>
+    </div>
+    <div class="card core" id="core" aria-hidden="true"></div>
+    <div class="about early" id="ask">
+      <h2>나의 직관 승률은?</h2>
+      <p>직관일지를 등록하고 통계를 확인해 보세요.</p>
+    </div>
+    <div class="about why" id="why">
+      <h2>누구랑 가야<br>이길까?</h2>
+      <p>함께 간 사람부터 날씨, 구장, 상대 팀까지<br>다양한 통계를 한눈에 확인해요.</p>
+    </div>
+  </div>
+  <div class="marks" id="marks"></div>
+</header>
+
+<main>
+  <section class="block season">
+    <div class="wrap">
+      <img src="home/expense.webp" width="1002" height="684" loading="lazy" alt="이번 달 직관 지출 34,000원을 항목별로 나눈 화면">
+      <div>
+        <h2>직관에<br>얼마 썼을까?</h2>
+        <p>시즌 동안 얼마나 썼는지<br>기록하고 확인할 수 있어요.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block away">
+    <div class="wrap">
+      <div>
+        <h2>원정 구장을<br>도장으로 채워요</h2>
+        <p>일지를 쓰면 그 구장에 도장이 찍혀요.<br>빈칸을 눌러 빙고를 완성해 보세요.</p>
+        <div class="count" aria-live="polite"><span id="lines">0</span><small>빙고</small></div>
+      </div>
+      <div class="board" id="board"></div>
+    </div>
+  </section>
+
+  <section class="block crew">
+    <div class="wrap">
+      <h2>같이 응원할 캐릭터를 골라요</h2>
+      <p>직관을 기록하면 포인트가 쌓이고,<br>유니폼과 머플러를 사서 입힐 수 있어요.<br>누르면 등번호를 보여줘요.</p>
+    </div>
+    <div class="row" id="crew"></div>
+  </section>
+</main>
+
+<div class="top" id="top">
+  <div class="wrap">
+    <b>또직관</b>
+    <div class="sections" role="tablist" aria-label="기능 설명">
+      <button type="button" role="tab" data-tab="cal" aria-controls="lesson">일정</button>
+      <button type="button" role="tab" data-tab="log" aria-controls="lesson">일지</button>
+      <button type="button" role="tab" data-tab="ana" aria-controls="lesson">분석</button>
+      <button type="button" role="tab" data-tab="wal" aria-controls="lesson">지출</button>
+      <button type="button" role="tab" data-tab="my" aria-controls="lesson">마이</button>
+    </div>
+    <a href="https://play.google.com/store/apps/details?id=com.kleaguediary.app">Google Play</a>
+  </div>
+</div>
+
+<div class="block guide" id="guide">
+  <section class="wrap lesson" id="lesson" role="tabpanel" aria-label="기능 설명">
+    <div class="say">
+      <h2></h2>
+      <div class="points"></div>
+    </div>
+    <div class="play"><div class="phone"><div class="screen"></div></div></div>
+  </section>
+  <footer>
+    <div class="wrap">
+      <div class="line1">
+        <b><img src="icon.png" alt="" width="32" height="32">또직관</b>
+        <nav aria-label="기능">
+          <button type="button" data-tab="cal">일정</button>
+          <button type="button" data-tab="log">일지</button>
+          <button type="button" data-tab="ana">분석</button>
+          <button type="button" data-tab="wal">지출</button>
+          <button type="button" data-tab="my">마이</button>
+        </nav>
+        <nav class="end" aria-label="문의와 앱 받기">
+          <a href="mailto:saminyong2004@gmail.com">문의하기</a>
+          <a class="store" href="https://play.google.com/store/apps/details?id=com.kleaguediary.app">Google Play</a>
+        </nav>
+      </div>
+      <div class="line2">
+        <nav aria-label="정책">
+          <a href="./terms.html">서비스 이용약관</a>
+          <a href="./privacy.html">개인정보 처리방침</a>
+          <a href="./delete-account.html">계정 및 데이터 삭제</a>
+        </nav>
+        <p>한국프로축구연맹(K리그) 및 각 구단과 관련 없는 비공식 팬 앱이에요.<br>© 2026 삼인용스튜디오</p>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<script>
+// ---------- Into the phone ----------
+// The phone grows around one ticket until its screen covers the window and only
+// that ticket is left. Its photo then opens over the window and draws back into
+// the top of the detail screen. Last, the 29 in that screen's date fills the
+// window and turns into the 29 of the July calendar. A ring around the 19
+// opens on the form for a new diary, whose three steps
+// spread out side by side.
+// The last one changes to the analysis tab, and the window dives through the ring on it: the
+// card with the words is waiting inside.
+(function () {
+  var stage = document.getElementById('stage');
+  var view = document.getElementById('view');
+  var phone = document.getElementById('phone');
+  var ticket = document.getElementById('ticket');
+  var above = document.getElementById('above');
+  var below = document.getElementById('below');
+  var rest = phone.querySelectorAll('.rest');
+  var words = view.querySelectorAll('[data-leave]');
+  var picture = ticket.querySelector('img');
+  var photo = document.getElementById('photo');
+  var detail = document.getElementById('detail');
+  var about = document.getElementById('about');
+  var month = document.getElementById('month');
+  var plan = document.getElementById('plan');
+  var dateA = document.getElementById('date29');
+  var dateB = document.getElementById('day29');
+  var day = document.getElementById('day19');
+  var gate = document.getElementById('gate');
+  var write = document.getElementById('write');
+  var three = document.getElementById('three');
+  // One phone for each step of the form, the last one in front.
+  var fan = [0, 1, 2].map(function (n) {
+    var el = n < 2 ? write.cloneNode(true) : write;
+    if (n < 2) { el.removeAttribute('id'); el.removeAttribute('role'); el.removeAttribute('aria-label'); view.insertBefore(el, write); }
+    el.classList.add('fan');
+    return el;
+  });
+  fan.forEach(function (el, n) {
+    el.querySelectorAll('.page').forEach(function (page, i) { if (i !== n) page.remove(); });
+    el.querySelectorAll('.steps i').forEach(function (bar, i) { bar.style.setProperty('--on', i <= n ? 1 : 0); });
+  });
+  var stats = document.getElementById('stats');
+  var card = document.getElementById('card');
+  var core = document.getElementById('core');
+  var ask = document.getElementById('ask');
+  var why = document.getElementById('why');
+  var hole = card.querySelector('.hole');
+  var rate = card.querySelector('text');
+  core.innerHTML = card.innerHTML;
+  var still = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var touch = window.matchMedia('(pointer: coarse)');
+  var m;
+
+  function between(p, a, b) { return Math.min(1, Math.max(0, (p - a) / (b - a))); }
+  function mix(a, b, t) { return a + (b - a) * t; }
+  function place(el, x, y, s) { el.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + s + ')'; }
+  function show(el, t) { el.style.opacity = t; el.style.visibility = t > 0 ? 'visible' : 'hidden'; }
+  function smooth(t) { return t * t * (3 - 2 * t); }
+  // Up to 1 halfway and back to 0, without lingering at the top.
+  function peak(t) { return 1 - Math.pow(Math.abs(2 * t - 1), 1.5); }
+
+  // Middle of an element, in the pixels of the phone it is in.
+  function middle(el, root) {
+    var x = el.offsetWidth / 2, y = el.offsetHeight / 2;
+    while (el !== root) {
+      x += el.offsetLeft; y += el.offsetTop;
+      el = el.offsetParent;
+      if (el !== root) { x += el.clientLeft; y += el.clientTop; }
+    }
+    return { x: x, y: y };
+  }
+
+  function measure() {
+    var w = view.clientWidth, h = view.clientHeight, small = window.innerWidth <= 900;
+    // Middle of the ticket, in the phone's own pixels.
+    var fx = 191, fy = 11 + ticket.offsetTop + ticket.offsetHeight / 2;
+    // At first the phone stands to the right, taller than the window; on a
+    // small screen it stands under the words.
+    var s0 = small ? Math.min(h * 0.8 / 822, w * 0.74 / 382) : Math.min(h * 1.12 / 822, w * 0.28 / 382);
+    var x0 = small ? w - 191 * s0 - 24 : w * 0.75;
+    var top0 = small ? document.querySelector('.intro').offsetTop + document.querySelector('.intro').offsetHeight + 36 : h * 0.14;
+    // The screen must reach every edge of the window with the ticket in one
+    // piece, so on a tall phone the ticket stops a little above the middle.
+    var s1 = Math.max(w * 1.04 / 360, h * 1.01 / 796);
+    var endY = Math.min(Math.max(h * 0.5, h - (809 - fy) * s1), (fy - 13) * s1);
+    m = { w: w, h: h, fx: fx, fy: fy, s0: s0, s1: s1, x0: x0, y0: top0 + fy * s0, y1: endY };
+    // The ticket's photo, in the phone's pixels and then in the window's.
+    m.px = 11 + ticket.offsetLeft + ticket.clientLeft + picture.offsetLeft;
+    m.py = 11 + ticket.offsetTop + ticket.clientTop + picture.offsetTop;
+    m.from = { x: w / 2 + (m.px - fx) * s1, y: endY + (m.py - fy) * s1, w: picture.offsetWidth * s1, h: picture.offsetHeight * s1, r: 12 * s1 };
+    // Where the detail screen comes to rest, and the photo at the top of it.
+    var top = small ? about.offsetTop + about.offsetHeight + 24 : h * 0.06;
+    var sd = Math.min((h - top - (small ? 20 : h * 0.06)) / 822, w * (small ? 0.84 : 0.32) / 382);
+    m.to = { x: w * (small ? 0.5 : 0.28) - 180 * sd, y: (small ? top : (h - 822 * sd) / 2) + 11 * sd, w: 360 * sd, h: 540 * sd, r: 43 * sd };
+    var half = ticket.offsetHeight * s1 / 2;
+    above.style.bottom = (h - endY + half + h * 0.05) + 'px';
+    below.style.top = (endY + half + h * 0.045) + 'px';
+    // The same 29 on both screens, and the size at which it fills the window.
+    m.sd = sd;
+    m.a = middle(dateA, detail);
+    m.b = middle(dateB, month);
+    m.home = { x: m.to.x - 11 * sd, y: m.to.y - 11 * sd };
+    m.big = Math.min(h * 0.5, w * 0.55) / 13;
+    var top2 = small ? plan.offsetTop + plan.offsetHeight + 24 : 0;
+    m.sm = small ? Math.min((h - top2 - 20) / 822, w * 0.84 / 382) : sd;
+    m.end = { x: w * (small ? 0.5 : 0.72) - 191 * m.sm, y: small ? top2 : (h - 822 * m.sm) / 2 };
+    // The ring starts around the 19 and ends outside the window, with the form
+    // in the middle of it all the way.
+    m.c = middle(day, month);
+    m.r0 = 14 * m.sm;
+    // The three phones overlap by about half; gx and gy are the steps between them.
+    var top4 = small ? three.offsetTop + three.offsetHeight + 24 : h * 0.05, low = small ? 20 : h * 0.05;
+    m.gx = small ? 165 : 200;
+    m.gy = small ? 60 : 34;
+    m.sg = Math.min((h - top4 - low) / (822 + 2 * m.gy), w * (small ? 0.94 : 0.52) / (382 + 2 * m.gx));
+    m.mc = { x: w * (small ? 0.5 : 0.7), y: (top4 + h - low) / 2 };
+    m.f = { x: m.mc.x + (m.gx - 191) * m.sg, y: m.mc.y + (m.gy - 411) * m.sg };
+    m.r1 = 1.2 * Math.hypot(Math.max(m.mc.x, w - m.mc.x), Math.max(m.mc.y, h - m.mc.y));
+    // The analysis screen stands closer, so the window cuts its lower end off.
+    var top3 = small ? ask.offsetTop + ask.offsetHeight + 28 : h * 0.1;
+    m.s3 = small ? Math.min(w * 0.9, 460) / 382 : Math.min(h * 1.3 / 822, w * 0.4 / 382);
+    m.mid = { x: w * (small ? 0.5 : 0.72) - 191 * m.s3, y: small ? top3 : Math.max(top3, (h - 822 * m.s3) / 2) };
+    // Then its card alone, beside the words or under them.
+    var wide = Math.min(1160, w - 48), gap = Math.min(110, Math.max(40, w * 0.07));
+    var cw = small ? Math.min(wide, 460) : Math.min((wide - gap) * 1.15 / 2.15, h * 0.76 * 332 / card.offsetHeight);
+    var ch = card.offsetHeight * cw / 332, cx = small ? (w - cw) / 2 : (w - wide) / 2;
+    if (!small) { why.style.left = cx + (wide - gap) * 1.15 / 2.15 + gap + 'px'; why.style.width = (wide - gap) / 2.15 + 'px'; why.style.top = ''; }
+    else { why.style.left = why.style.width = ''; why.style.top = (h - ch - 32 - why.offsetHeight) / 2 + 'px'; }
+    var cy = small ? (h + why.offsetHeight + 32 - ch) / 2 : (h - ch) / 2;
+    m.ring = { x: 11 + card.offsetLeft + card.clientLeft + 62, y: 11 + card.offsetTop + card.clientTop + 61 };
+    m.s5 = cw / 332;
+    // Big enough for the hole in the ring (36 px) to clear the whole window.
+    m.in = { x: cx + cw / 2, y: cy + ch / 2, w: cw, h: ch };
+    m.s4 = 1.25 * Math.hypot(Math.max(m.in.x, w - m.in.x), Math.max(m.in.y, h - m.in.y)) / 36;
+    track();
+  }
+
+  // The photo's rectangle on its way between a small one and the whole window.
+  function opened(box, k) {
+    var bw = box.w * Math.pow(m.w / box.w, k), bh = box.h * Math.pow(m.h / box.h, k);
+    var kx = m.w === box.w ? k : (bw - box.w) / (m.w - box.w), ky = m.h === box.h ? k : (bh - box.h) / (m.h - box.h);
+    return { x: mix(box.x, 0, kx), y: mix(box.y, 0, ky), w: bw, h: bh, r: box.r * (1 - k) };
+  }
+
+  // u is the place in the story: 0.95 the ticket, 2.1 the detail screen, 3.22
+  // the calendar, 4.2 the form, 7.2 the analysis screen,
+  // 8.4 its card.
+  function draw(u) {
+    var s = m.s0 * Math.pow(m.s1 / m.s0, smooth(between(u, 0.01, 0.7)));
+    var t = (s - m.s0) / (m.s1 - m.s0);
+    var y = mix(m.y0, m.y1, t);
+    var out = between(u, 0.02, 0.22);
+    words.forEach(function (el) {
+      el.style.opacity = 1 - out;
+      el.style.visibility = out === 1 ? 'hidden' : '';
+    });
+    var gone = between(u, 0.6, 0.76);
+    view.style.setProperty('--inside', gone);
+    phone.classList.toggle('gone', gone > 0);
+    rest.forEach(function (el) { el.style.opacity = 1 - gone; });
+    above.style.opacity = below.style.opacity = between(u, 0.72, 0.82) - between(u, 1.05, 1.15);
+
+    // The photo grows to the window and lands in the detail screen in one move.
+    var fly = smooth(between(u, 1.05, 1.98)), full = peak(fly), landing = fly >= 0.5;
+    var box = opened(landing ? m.to : m.from, full);
+    if (fly > 0) place(phone, box.x - m.px * m.s1 * box.h / m.from.h, box.y - m.py * m.s1 * box.h / m.from.h, m.s1 * box.h / m.from.h);
+    else place(phone, mix(m.x0, m.w / 2, Math.sqrt(t)) - m.fx * s, y - m.fy * s, s);
+    phone.style.visibility = landing ? 'hidden' : '';
+
+    var shown = 1 - between(u, 2.0, 2.1);
+    photo.style.visibility = fly > 0 && shown > 0 ? 'visible' : 'hidden';
+    photo.style.opacity = shown;
+    photo.style.width = box.w + 'px';
+    photo.style.height = box.h + 'px';
+    photo.style.transform = 'translate(' + box.x + 'px,' + box.y + 'px)';
+    photo.style.borderRadius = landing ? box.r + 'px ' + box.r + 'px 0 0' : '0 ' + box.r + 'px ' + box.r + 'px 0';
+    photo.firstElementChild.style.transform = 'scale(' + (1 + 0.18 * full) + ')';
+
+    // The detail screen shows up around the photo as it lands.
+    var sd = Math.min(box.h / 540, box.w / 360);
+    detail.style.visibility = landing ? 'visible' : 'hidden';
+    detail.style.opacity = between(u, 1.88, 2.0);
+    if (landing) place(detail, box.x + box.w / 2 - 191 * sd, box.y + box.h - 551 * sd, sd);
+    var into = between(u, 2.32, 2.8), from = between(u, 2.74, 3.2);
+    if (into > 0) {
+      var sa = sd * Math.pow(m.big / m.sd, Math.pow(into, 1.5)), go = smooth(Math.min(1, into * 1.25));
+      place(detail, mix(m.home.x + m.a.x * m.sd, m.w / 2, go) - m.a.x * sa, mix(m.home.y + m.a.y * m.sd, m.h / 2, go) - m.a.y * sa, sa);
+      detail.style.opacity = 1 - between(u, 2.74, 2.8);
+      if (into === 1) detail.style.visibility = 'hidden';
+    }
+    month.style.visibility = from > 0 ? 'visible' : 'hidden';
+    month.style.opacity = between(u, 2.74, 2.78);
+    var over = smooth(between(u, 6.5, 7.2));
+    if (from > 0) {
+      var out29 = 1 - Math.pow(1 - from, 2.2), big = m.big * 13 / 12;
+      var sb = big * Math.pow(m.sm / big, out29), back29 = smooth(from);
+      place(month, mix(m.w / 2, m.end.x + m.b.x * m.sm, back29) - m.b.x * sb, mix(m.h / 2, m.end.y + m.b.y * m.sm, back29) - m.b.y * sb, sb);
+    }
+    // The 19 is picked, and its ring opens on the form.
+    var into19 = smooth(between(u, 3.6, 4.2)), ringed = between(u, 3.5, 3.58);
+    var r = m.r0 * Math.pow(m.r1 / m.r0, into19);
+    var cx = mix(m.end.x + m.c.x * m.sm, m.mc.x, into19), cy = mix(m.end.y + m.c.y * m.sm, m.mc.y, into19);
+    show(gate, into19 < 1 ? ringed : 0);
+    gate.style.backgroundColor = 'rgba(244,246,250,' + between(into19, 0.02, 0.14) + ')';
+    place(gate, cx - r, cy - r, r / 100);
+    if (into19 > 0) {
+      var sc19 = m.sm * Math.pow(r / m.r0, 0.7);
+      place(month, cx - m.c.x * sc19, cy - m.c.y * sc19, sc19);
+      if (into19 === 1) month.style.visibility = 'hidden';
+    }
+    // The phones come in as one pile and spread out as they arrive.
+    var sw = m.sg * r / m.r1, spread = smooth(between(into19, 0.6, 1)), seen = between(into19, 0.08, 0.22);
+    fan.forEach(function (el, n) {
+      if (n === 2) {
+        show(el, over < 1 ? seen : 0);
+        if (over > 0) return place(el, mix(m.f.x, m.mid.x, over), mix(m.f.y, m.mid.y, over), mix(m.sg, m.s3, over));
+      } else show(el, seen - between(u, 6.5, 6.75));
+      place(el, cx + ((n - 1) * m.gx * spread - 191) * sw, cy + ((n - 1) * m.gy * spread - 411) * sw, sw);
+    });
+    show(three, between(u, 4.13, 4.2) - between(u, 6.5, 6.6));
+    var dive = smooth(between(u, 7.5, 8.36));
+    // The new tab wipes across the old one: two faded screens would be a blur.
+    var wipe = smooth(between(u, 6.87, 7.16));
+    stats.style.visibility = wipe > 0 && dive < 1 ? 'visible' : 'hidden';
+    stats.style.clipPath = wipe < 1 ? 'inset(0 0 0 ' + (1 - wipe) * 100 + '%)' : 'none';
+    // Only ever inwards: the card sits in the ring and grows along with it.
+    var s5 = m.s3 * Math.pow(m.s4 / m.s3, dive), sc = m.s5 * s5 / m.s4;
+    var rx = mix(m.mid.x + m.ring.x * m.s3, m.in.x, dive), ry = mix(m.mid.y + m.ring.y * m.s3, m.in.y, dive);
+    if (dive > 0) place(stats, rx - m.ring.x * s5, ry - m.ring.y * s5, s5);
+    else place(stats, mix(m.f.x, m.mid.x, over), mix(m.f.y, m.mid.y, over), mix(m.sg, m.s3, over));
+    rate.style.opacity = 1 - between(dive, 0.08, 0.3);
+    hole.style.opacity = between(dive, 0.08, 0.3);
+    show(core, between(dive, 0.2, 0.42));
+    place(core, rx - m.in.w / 2 * s5 / m.s4, ry - m.in.h / 2 * s5 / m.s4, sc);
+    show(ask, between(u, 7.02, 7.16) - between(u, 7.52, 7.62));
+    show(why, between(u, 8.26, 8.38));
+
+    var planned = between(u, 3.08, 3.22) - between(u, 3.5, 3.6);
+    show(plan, planned);
+
+    var told = between(u, 1.92, 2.06) - between(u, 2.32, 2.42);
+    show(about, told);
+  }
+
+  // ---- Moving through the scenes ----
+  // One turn of the wheel plays one scene. The picture follows the scroll
+  // position on a damped spring with a top speed, so a hard spin plays the same
+  // as a slow one.
+  // A scene is its first and last u.
+  var SCENE = 200, SPEED = 120, EASE = 0.42, REST = 450;
+  var scenes = [[0, 0.95], [1.03, 2.1], [2.31, 3.22], [3.5, 4.2], [6.5, 7.2], [7.5, 8.4]];
+  var arrive, total;
+  var pos = 0, target = 0, speed = 0, wheeling = false, last = 0, landed = 0, busy = 0, before = 0, frame = 0;
+  var blocks = Array.prototype.slice.call(document.querySelectorAll('.block'));
+
+  function track() {
+    var length = touch.matches ? m.h * 0.9 : SCENE;
+    var ratio = total ? pos / total : -1;
+    arrive = [0];
+    scenes.forEach(function (u, i) { arrive.push(Math.round(length * (i + 1))); });
+    total = arrive[scenes.length];
+    stage.style.height = m.h + total + 'px';
+    document.documentElement.classList.toggle('touch', touch.matches);
+    document.getElementById('marks').innerHTML = arrive.map(function (top) { return '<i style="top:' + top + 'px"></i>'; }).join('');
+    // Stay in the same scene when the window changes size.
+    if (ratio >= 0 && window.scrollY <= total && wheeling) { pos = target = ratio * total; window.scrollTo(0, pos); }
+    else pos = target = Math.min(window.scrollY, total);
+    speed = 0;
+    render();
+  }
+
+  function render() {
+    var i = 0;
+    while (i < scenes.length - 1 && pos >= arrive[i + 1]) i++;
+    var t = (pos - arrive[i]) / (arrive[i + 1] - arrive[i]);
+    if (still.matches) t = Math.round(t);
+    var u = mix(scenes[i][0], scenes[i][1], t);
+    draw(u);
+  }
+
+  function step(dt) {
+    var top = touch.matches ? m.h * 0.75 : wheeling ? SPEED : Math.max(SPEED, Math.abs(target - pos) * 2);
+    var w = 2 / EASE, x = w * dt, fade = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+    var far = Math.max(-top * EASE, Math.min(top * EASE, pos - target));
+    var aim = pos - far, push = (speed + w * far) * dt;
+    speed = (speed - w * push) * fade;
+    var next = aim + (far + push) * fade;
+    if ((target > pos) === (next > target)) { next = target; speed = 0; }
+    pos = next;
+  }
+
+  function tick(now) {
+    var gap = before ? Math.min(0.25, Math.max(0, now - before) / 1000) : 0.016;
+    before = now;
+    var far = Math.abs(target - pos) > 2;
+    if (still.matches) { pos = target; speed = 0; }
+    // Small steps, so that a slow device takes the same time as a fast one.
+    for (var n = Math.ceil(gap * 60), i = 0; i < n && pos !== target; i++) step(gap / n);
+    if (Math.abs(target - pos) < 0.05 && Math.abs(speed) < 1) { pos = target; speed = 0; }
+    if (far && Math.abs(target - pos) <= 2) landed = Date.now();
+    if (wheeling && Math.abs(window.scrollY - pos) >= 1) window.scrollTo(0, Math.round(pos));
+    render();
+    frame = pos === target ? 0 : requestAnimationFrame(tick);
+  }
+  function run() { if (!frame) { before = 0; frame = requestAnimationFrame(tick); } }
+
+  // Scrollbar, keys such as End, and touch: follow wherever the page went.
+  window.addEventListener('scroll', function () {
+    if (wheeling && Math.abs(window.scrollY - pos) < 3) return;
+    if (window.scrollY > total) { wheeling = false; if (target === total && pos === total) return; }
+    wheeling = false;
+    target = Math.min(window.scrollY, total);
+    run();
+  }, { passive: true });
+
+  // Past the phone, one turn moves one block.
+  function stops() { return [total].concat(blocks.map(function (el) { return el.offsetTop; })); }
+  function block(down) {
+    var y = window.scrollY, tops = stops(), here = 0;
+    tops.forEach(function (top, i) { if (top <= y + 2) here = i; });
+    var bottom = here ? tops[here] + blocks[here - 1].offsetHeight : 0;
+    // A block taller than the window scrolls to its end first.
+    if (down && (here === tops.length - 1 || bottom > y + window.innerHeight + 4)) return false;
+    if (Date.now() < busy) return true;
+    busy = Date.now() + 750;
+    wheeling = false;
+    window.scrollTo({ top: down ? tops[here + 1] : y > tops[here] + 2 ? tops[here] : tops[here - 1], behavior: still.matches ? 'auto' : 'smooth' });
+    return true;
+  }
+
+  // Plays the next or the previous scene, and turns back halfway if asked to.
+  function scene(down) {
+    var next = down ? arrive.filter(function (y) { return y > pos + 3; })[0] : arrive.filter(function (y) { return y < pos - 3; }).pop();
+    if (next === undefined) return;
+    target = next;
+    wheeling = true;
+    run();
+  }
+  function moving() { return Math.abs(target - pos) > 2; }
+  function past(down) { return window.scrollY > total + 2 || (down && target === total && !moving()); }
+
+  // Something under the pointer, such as the phone in the manual, that can still scroll.
+  function inner(el, down) {
+    for (; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+      if (el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY) && (down ? el.scrollTop + el.clientHeight < el.scrollHeight - 1 : el.scrollTop > 0)) return true;
+    }
+    return false;
+  }
+
+  window.addEventListener('wheel', function (e) {
+    if (e.ctrlKey || !e.deltaY) return;
+    if (inner(e.target, e.deltaY > 0)) return;
+    var down = e.deltaY > 0, now = Date.now(), paused = now - last > 160;
+    var size = Math.abs(e.deltaY) * (e.deltaMode ? 33 : 1);
+    last = now;
+    var after = past(down);
+    // The rest of a spin or a trackpad's glide does not count as another turn.
+    var ready = now >= busy && (paused || now > Math.max(landed, busy) + REST);
+    if (after && ready) { if (block(down)) e.preventDefault(); return; }
+    e.preventDefault();
+    if (after || size < 4) return;
+    if (moving() ? down !== target > pos && (paused || size >= 50) : ready) scene(down);
+  }, { passive: false });
+
+  window.addEventListener('keydown', function (e) {
+    var down = e.key === 'ArrowDown' || e.key === 'PageDown' || (e.key === ' ' && !e.shiftKey);
+    var up = e.key === 'ArrowUp' || e.key === 'PageUp' || (e.key === ' ' && e.shiftKey);
+    if ((!down && !up) || e.ctrlKey || e.metaKey || e.altKey || (e.key === ' ' && /^(A|BUTTON)$/.test(e.target.tagName))) return;
+    if (past(down)) { if (block(down)) e.preventDefault(); return; }
+    e.preventDefault();
+    if (!moving()) scene(down);
+  });
+
+  window.addEventListener('resize', measure);
+  still.addEventListener('change', measure);
+  touch.addEventListener('change', measure);
+  if (document.fonts) document.fonts.ready.then(measure);
+  measure();
+})();
+
+// ---------- Away grounds ----------
+(function () {
+  var names = ['부산', '목동', '제주', '아산', '천안', '성남', '경남', '파주', '용인'];
+  var visited = [0, 1, 2, 4, 5, 6, 7];
+  var rows = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  var board = document.getElementById('board');
+  var lines = document.getElementById('lines');
+  var stamp = '<svg viewBox="0 0 100 100" fill="none" stroke="#D92D20" aria-hidden="true"><circle cx="50" cy="50" r="46" stroke-width="5"/><circle cx="50" cy="50" r="37" stroke-width="2.5"/><g fill="#D92D20" stroke="none" font-size="22" font-weight="700" text-anchor="middle"><text x="50" y="47">직관</text><text x="50" y="70">완료</text></g></svg>';
+  var cells = names.map(function (name) {
+    var cell = document.createElement('button');
+    cell.type = 'button';
+    cell.className = 'cell';
+    cell.innerHTML = name + stamp;
+    cell.setAttribute('aria-label', name + ' 구장 도장');
+    cell.addEventListener('click', function () { set(cell, !on(cell)); });
+    board.appendChild(cell);
+    return cell;
+  });
+  function on(cell) { return cell.getAttribute('aria-pressed') === 'true'; }
+  function set(cell, value) {
+    cell.setAttribute('aria-pressed', value);
+    lines.textContent = rows.filter(function (row) { return row.every(function (i) { return on(cells[i]); }); }).length;
+  }
+  cells.forEach(function (cell) { set(cell, false); });
+  var seen = new IntersectionObserver(function (entries) {
+    if (!entries[0].isIntersecting) return;
+    seen.disconnect();
+    visited.forEach(function (i, n) { setTimeout(function () { set(cells[i], true); }, 200 + n * 170); });
+  }, { threshold: 0.45 });
+  seen.observe(board);
+})();
+
+// ---------- Characters ----------
+[['leopard', '표범'], ['squirrel', '다람쥐'], ['eagle', '독수리'], ['bear', '반달곰'], ['tiger', '호랑이'], ['dragon', '용'], ['magpie', '까치'], ['hedgehog', '고슴도치'], ['seal', '물범']].forEach(function (c) {
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.setAttribute('aria-pressed', 'false');
+  b.setAttribute('aria-label', c[1] + ' 등번호 보기');
+  b.innerHTML = '<span class="flip"><img src="home/' + c[0] + '.svg" alt="" width="200" height="222"><img src="home/' + c[0] + '-back.svg" alt="" width="200" height="222"></span>';
+  b.addEventListener('click', function () { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); });
+  document.getElementById('crew').appendChild(b);
+});
+</script>
+<script src="home/guide.js"></script>
 </body>
 </html>
