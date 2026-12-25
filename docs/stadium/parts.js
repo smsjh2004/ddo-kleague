@@ -1,0 +1,499 @@
+// What every stadium is furnished with: seats, the people in them, section names,
+// benches, gates, rails and lamps. The numbers of one stadium are passed in.
+import * as THREE from './three.js';
+import { canvas, tubes } from './shape.js';
+import { CHEER, distant, dress, sitter } from './people.js';
+
+const { lerp } = THREE.MathUtils;
+const FACE = '"IBM Plex Sans KR", sans-serif';
+
+// A picture that is drawn again once the typeface has arrived.
+export function print(w, h, draw) {
+  const map = canvas(w, h, draw);
+  map.anisotropy = 16;
+  document.fonts?.load(`700 90px ${FACE}`, '또직관 HWASEONG').then(() => { draw(map.image.getContext('2d'), w, h); map.needsUpdate = true; }, () => {});
+  return map;
+}
+// A folding seat: rounded back, pan with a lip, and a bracket. `rough` keeps only
+// what still shows from far away. Vertex colours darken the parts light can't reach.
+export function seatGeometry(rough) {
+  const w = 0.2;
+  const quads = [];
+  const quad = (a, b, c, d, low, high = low) => quads.push([[a, b, c, d], [low, low, high, high]]);
+  quad([-w, 0.43, 0.2], [w, 0.43, 0.2], [w, 0.41, -0.18], [-w, 0.41, -0.18], 1, 0.6);
+  quad([-w, 0.3, 0.16], [w, 0.3, 0.16], [w, 0.43, 0.2], [-w, 0.43, 0.2], 0.45, 0.85);
+  if (rough) {
+    quad([-w, 0.42, -0.18], [w, 0.42, -0.18], [w * 0.9, 0.84, -0.27], [-w * 0.9, 0.84, -0.27], 0.6, 1);
+    quad([w, 0.36, -0.2], [-w, 0.36, -0.2], [-w * 0.9, 0.84, -0.3], [w * 0.9, 0.84, -0.3], 0.4, 0.8);
+  } else {
+    // The back in three bent panels and two heights, so its edge reads as round.
+    const xs = [-1, -0.45, 0.45, 1];
+    const front = (x, y) => [x * w * (y > 0.8 ? 0.86 : 1), y - (y > 0.8 && Math.abs(x) === 1 ? 0.05 : 0), -0.18 - (y - 0.42) * 0.22 + (Math.abs(x) === 1 ? 0.045 : 0)];
+    for (let i = 0; i < 3; i++) {
+      for (const [y0, y1, a, b] of [[0.42, 0.66, 0.6, 0.95], [0.66, 0.85, 0.95, 1.05]]) {
+        const [p0, p1, p2, p3] = [front(xs[i], y0), front(xs[i + 1], y0), front(xs[i + 1], y1), front(xs[i], y1)];
+        quad(p0, p1, p2, p3, a, b);
+        const rear = ([x, y, z]) => [x, y, z - 0.03];
+        quad(rear(p1), rear(p0), rear(p3), rear(p2), a * 0.6, b * 0.75);
+      }
+    }
+    quad([-w, 0.41, -0.18], [-w, 0.3, 0.12], [-w, 0.43, 0.2], [-w, 0.43, 0], 0.5, 0.8);
+    quad([w, 0.3, 0.12], [w, 0.41, -0.18], [w, 0.43, 0], [w, 0.43, 0.2], 0.5, 0.8);
+    quad([-0.05, 0, -0.16], [0.05, 0, -0.16], [0.05, 0.4, -0.08], [-0.05, 0.4, -0.08], 0.2, 0.35);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(quads.flatMap(([v]) => v.flat()), 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(quads.flatMap(([, c]) => c.flatMap((k) => [k, k, k])), 3));
+  g.setIndex(quads.flatMap((_, i) => [0, 1, 2, 0, 2, 3].map((k) => k + i * 4)));
+  g.computeVertexNormals();
+  return g;
+}
+
+// Seats are drawn in chunks; near chunks swap to the detailed shape.
+const dim = new THREE.Color('#333A49');
+export function instancedSeats(seats, group, { seatColor, tint }) {
+  const shapes = [seatGeometry(true), seatGeometry(false)];
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0 });
+  const chunks = new Map();
+  seats.forEach((s, i) => {
+    const key = `${s.patch ?? `${s.level}${s.back}`}-${Math.floor(((s.t / (2 * Math.PI) + 1) % 1) * 18)}`;
+    if (!chunks.has(key)) chunks.set(key, []);
+    chunks.get(key).push(i);
+  });
+  const m = new THREE.Matrix4();
+  const color = new THREE.Color();
+  const pairs = [...chunks.values()].map((list) => {
+    const far = new THREE.InstancedMesh(shapes[0], material, list.length);
+    list.forEach((i, k) => {
+      const s = seats[i];
+      far.setMatrixAt(k, m.makeRotationY(s.ry).setPosition(s.x, s.y, s.z));
+      far.setColorAt(k, seatColor(s, i, color));
+    });
+    far.computeBoundingSphere();
+    const near = new THREE.InstancedMesh(shapes[1], material, list.length);
+    near.instanceMatrix = far.instanceMatrix;
+    near.instanceColor = far.instanceColor;
+    near.boundingSphere = far.boundingSphere;
+    near.visible = false;
+    far.receiveShadow = true;
+    near.receiveShadow = true;
+    group.add(far, near);
+    return [far, near];
+  });
+  const lists = [...chunks.values()];
+  const places = new Map();
+  lists.forEach((list, n) => list.forEach((i, k) => places.set(seats[i], [pairs[n], k])));
+  let marked = null;
+  const tone = new THREE.Color();
+  const set = (seat, value) => {
+    const [[far, near], k] = places.get(seat);
+    far.setColorAt(k, value);
+    far.instanceColor.needsUpdate = true;
+    near.instanceColor = far.instanceColor;
+  };
+  return {
+    detail: (eye) => pairs.forEach(([far, near]) => {
+      near.visible = far.boundingSphere.distanceToPoint(eye) < 22;
+      far.visible = !near.visible;
+    }),
+    // One section in its own colour and all others dark; without a section, as built.
+    // The seat under the pointer turns white.
+    mark(seat) {
+      if (seat === marked) return;
+      if (marked) set(marked, tone);
+      marked = seat;
+      if (!seat) return;
+      const [[far], k] = places.get(seat);
+      far.getColorAt(k, tone);
+      set(seat, color.set('#FFFFFF'));
+    },
+    // At night everything else goes black; by day it only steps back.
+    spotlight(chosen, dark = 1) {
+      marked = null;
+      lists.forEach((list, n) => {
+        const [far, near] = pairs[n];
+        list.forEach((i, k) => {
+          const s = seats[i];
+          if (!chosen) seatColor(s, i, color);
+          else if (chosen.has(s)) color.set(s.section ? tint[s.zone] : '#8E9BB5').multiplyScalar(0.75);
+          else seatColor(s, i, color).multiplyScalar(0.72).lerp(dim, 0.25 + 0.75 * dark);
+          far.setColorAt(k, color);
+        });
+        far.instanceColor.needsUpdate = true;
+        near.instanceColor = far.instanceColor;
+      });
+    },
+  };
+}
+
+// Section names, in the colours of the club's own map.
+export function sectionLabels(labels, tint, dark = '') {
+  const group = new THREE.Group();
+  labels.forEach(({ text, zone, section, at: position }) => {
+    const map = canvas(192, 96, (c) => {
+      c.fillStyle = tint[zone];
+      c.beginPath();
+      c.roundRect(4, 8, 184, 80, 26);
+      c.fill();
+      c.fillStyle = zone === dark ? '#1B1B1B' : '#FFFFFF';
+      c.font = '700 58px "IBM Plex Sans KR", sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.font = `700 ${Math.min(58, (58 * 164) / c.measureText(text).width)}px "IBM Plex Sans KR", sans-serif`;
+      c.fillText(text, 96, 51);
+    });
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, toneMapped: false, fog: false }));
+    sprite.position.copy(position);
+    sprite.scale.set(5.2, 2.6, 1);
+    sprite.userData = { zone, section };
+    group.add(sprite);
+  });
+  return group;
+}
+
+// People sit in a shuffled list of seats, so showing the first n of them fills
+// the stands evenly. The vertex shader makes them bounce.
+// `queues` lists who comes: [which seats, how many of them fill, share of all people].
+// `side` is 1 on seats of home supporters, -1 with the away side, else 0; `loyal` is the
+// share of people in team colours on those three kinds of seats. `light` draws the far
+// crowd with fewer faces and `full` keeps the drawn-in-full places for whoever sits nearest
+// to the viewer; both are for stands with hardly an empty seat.
+export function crowd(seats, limit, { pool, queues: kinds, side, first, loyal: colours, light = false, full = false }) {
+  const order = seats.map((_, i) => i).filter((i) => kinds.some(([test]) => test(seats[i])));
+  let seed = 7;
+  const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  // Seats in the order they fill: the middle of every stand first.
+  const wish = new Map(order.map((i) => [i, random() + first(seats[i])]));
+  const line = (test, share = 1) => {
+    const all = order.filter((i) => test(seats[i])).sort((p, q) => wish.get(p) - wish.get(q));
+    return all.slice(0, Math.floor(all.length * share));
+  };
+  const queues = kinds.map(([test, full, share]) => ({ list: line(test, full), share, used: 0 }));
+  const people = [];
+  while (people.length < limit) {
+    const left = queues.filter((q) => q.used < q.list.length);
+    if (!left.length) break;
+    const next = left.reduce((p, q) => (p.used / p.share <= q.used / q.share ? p : q));
+    people.push(next.list[next.used]);
+    next.used += 1;
+  }
+  let present = people.length;
+  let busy = new Set();
+  const uniforms = { time: { value: 0 }, night: { value: 0 } };
+  const person = () => dress({
+    uniforms,
+    head: `attribute vec2 mood; uniform float time; uniform float night;\n${pool}`,
+    color: `float pick = fract(mood.x * 1.73) * 4.0;
+  cloth = pick < 1.6 ? vec3(0.03, 0.04, 0.075) : pick < 2.7 ? vec3(0.02, 0.02, 0.024) : pick < 3.4 ? vec3(0.13, 0.14, 0.16) : vec3(0.36, 0.29, 0.2);
+  float shine = mix(1.0, pool(instanceMatrix[3].xz), night);
+  vColor.rgb *= shine; cloth *= shine;`,
+    move: '// Supporters bounce to the song; everyone else only shifts a little.\ntransformed.y += max(0.0, sin(time * 5.0 + mood.x * 0.25)) * mood.y * 0.16 + sin(time * 1.4 + mood.x * 3.0) * 0.012;',
+  });
+  const { body, head } = distant(light);
+  const mood = new Float32Array(people.length * 2);
+  people.forEach((i, k) => { mood[k * 2] = random() * 6.28; mood[k * 2 + 1] = seats[i].home || seats[i].away ? 1 : 0; });
+  const meshes = [body, head].map((g) => {
+    g.setAttribute('mood', new THREE.InstancedBufferAttribute(mood, 2));
+    const mesh = new THREE.InstancedMesh(g, person(), people.length);
+    mesh.frustumCulled = false;
+    return mesh;
+  });
+  // Everyone within a few metres of the viewer is drawn in full, the next rows a little simpler.
+  const rings = [[4.5, full ? 90 : 70, true], [15, full ? 700 : 480, false]].map(([reach, room, fine]) => {
+    const set = sitter(fine);
+    const mesh = (g) => {
+      g.setAttribute('mood', new THREE.InstancedBufferAttribute(new Float32Array(room * 2), 2));
+      const one = new THREE.InstancedMesh(g, person(), room);
+      one.frustumCulled = false;
+      one.count = 0;
+      return one;
+    };
+    return { reach, room, n: 0, bodies: set.bodies.map(mesh), hands: set.hands.map(mesh), face: mesh(set.face), hairs: set.hairs.map(mesh), scarf: mesh(set.scarf) };
+  });
+  rings.forEach((r) => { r.meshes = [...r.bodies, ...r.hands, r.face, ...r.hairs, r.scarf]; });
+  const close = rings.flatMap((r) => r.meshes);
+  const m = new THREE.Matrix4();
+  const color = new THREE.Color();
+  const skins = ['#F0C4A4', '#E8B998', '#DDA582', '#F4CDB0'];
+  people.forEach((i, k) => {
+    const s = seats[i];
+    m.makeRotationY(s.ry + (random() - 0.5) * 0.5).setPosition(s.x, s.y, s.z);
+    meshes.forEach((mesh) => mesh.setMatrixAt(k, m));
+    meshes[1].setColorAt(k, color.set(skins[Math.floor(random() * skins.length)]));
+  });
+  const loyal = [];
+  const casual = ['#F1F2F4', '#2B2F38', '#5C6675', '#D8CDBB', '#1C2333', '#8892A0'];
+  const paint = (homeColor, awayColor) => {
+    let n = 1;
+    const next = () => { n = (n * 48271) % 2147483647; return n / 2147483647; };
+    people.forEach((i, k) => {
+      const team = side(seats[i]);
+      const fan = colours[team + 1];
+      const pick = next();
+      loyal[k] = pick < fan;
+      const shade = 0.82 + next() * 0.3;
+      color.set(pick < fan ? (team < 0 ? awayColor : homeColor) : casual[Math.floor(next() * casual.length)]).multiplyScalar(shade);
+      meshes[0].setColorAt(k, color);
+    });
+    meshes[0].instanceColor.needsUpdate = true;
+  };
+  return {
+    meshes: [...meshes, ...close],
+    uniforms,
+    paint,
+    most: people.length,
+    // Call `clear` afterwards, so the people near the viewer follow.
+    fill(n) {
+      present = Math.min(n, people.length);
+      meshes.forEach((mesh) => { mesh.count = present; });
+    },
+    show(on) { [...meshes, ...close].forEach((mesh) => { mesh.visible = on; }); },
+    // Seats whose people are drawn elsewhere. Call `clear` afterwards.
+    spare(set) { busy = set; },
+    // The viewer's own seat is empty, and everyone within a few metres is drawn in full.
+    clear(seat) {
+      rings.forEach((r) => { r.n = 0; r.meshes.forEach((mesh) => { mesh.count = 0; }); });
+      const put = (mesh, k, c) => {
+        const n = mesh.count;
+        mesh.count += 1;
+        mesh.setMatrixAt(n, m);
+        mesh.setColorAt(n, c);
+        mesh.geometry.attributes.mood.setXY(n, mood[k * 2], mood[k * 2 + 1]);
+      };
+      const away = (k) => { const s = seats[people[k]]; return (s.x - seat.x) ** 2 + (s.y - seat.y) ** 2 + (s.z - seat.z) ** 2; };
+      const turns = people.map((_, k) => k);
+      if (full && seat) { const far = turns.map(away); turns.sort((a, b) => far[a] - far[b]); }
+      turns.forEach((k) => {
+        const s = seats[people[k]];
+        const gap = seat ? Math.hypot(s.x - seat.x, s.y - seat.y, s.z - seat.z) : 99;
+        const gone = gap <= 0.3 || busy.has(s);
+        const ring = k < present && !gone && rings.find((r) => gap < r.reach && r.n < r.room);
+        if (ring) {
+          const turn = ((k * 0.618) % 1) * 0.6 - 0.3;
+          const size = 0.93 + ((k * 0.37) % 1) * 0.12;
+          m.makeRotationY(s.ry + turn).scale(new THREE.Vector3(size, size, size)).setPosition(s.x, s.y, s.z);
+          const supports = mood[k * 2 + 1] > 0;
+          const pose = supports ? [1, CHEER, 0, CHEER, 1][k % 5] : [0, 0, 1, 0, 2, 0, 0][k % 7];
+          const style = (k * 5 + Math.floor(k / 9)) % 9;
+          meshes[1].getColorAt(k, color);
+          put(ring.hands[pose], k, color);
+          put(ring.face, k, color);
+          meshes[0].getColorAt(k, color);
+          put(ring.bodies[pose], k, color);
+          const fan = loyal[k];
+          if (fan && k % (supports ? 2 : 3) === 0) put(ring.scarf, k, color);
+          const hair = style < 3 ? 0 : style < 5 ? 1 : style < 8 ? 2 : 3;
+          if (hair < 3 || !fan) color.set(hair < 3 ? ['#2A2321', '#3A2921', '#1F1C1D', '#53392A', '#77726D', '#2E2624'][(k * 7) % 6] : '#20252F');
+          put(ring.hairs[hair], k, color);
+          ring.n += 1;
+        }
+        m.makeRotationY(s.ry).setPosition(s.x, ring || gone ? -50 : s.y, s.z);
+        meshes.forEach((mesh) => mesh.setMatrixAt(k, m));
+      });
+      meshes.forEach((mesh) => { mesh.instanceMatrix.needsUpdate = true; });
+      close.forEach((mesh) => {
+        if (!mesh.instanceColor) return;
+        mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = mesh.geometry.attributes.mood.needsUpdate = true;
+      });
+    },
+  };
+}
+
+// Team benches: white ribs bent over clear panes, a white strip along the back, a row
+// of bucket seats, and between them the fourth official's small one with a table.
+// `x` is where their backs stand, `rows` the benches and `table` the middle of the table.
+export function dugouts(group, { x: X, rows, table }) {
+  const white = new THREE.MeshLambertMaterial({ color: '#F1F3F5' });
+  const glass = new THREE.MeshStandardMaterial({ color: '#CFE3EC', transparent: true, opacity: 0.28, roughness: 0.12, metalness: 0.1, side: THREE.DoubleSide, depthWrite: false });
+  const profile = [[0, 0.12], [0, 0.95], [0.03, 1.45], [0.2, 1.85], [0.55, 2.12], [1, 2.25], [1.65, 2.3]];
+  const [bars, thin] = [[], []];
+  const put = (mesh, x, y, z) => { mesh.position.set(x, y, z); mesh.castShadow = true; group.add(mesh); return mesh; };
+  const strip = (name) => new THREE.MeshLambertMaterial({ map: canvas(2048, 80, (c) => {
+    c.fillStyle = '#FBFBFB';
+    c.fillRect(0, 0, 2048, 80);
+    c.fillStyle = '#17191E';
+    c.font = '700 44px "IBM Plex Sans KR", sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    for (let i = 0; i < 8; i++) c.fillText(name, 128 + i * 256, 42);
+  }) });
+  const plain = new THREE.MeshLambertMaterial({ color: '#F4F4F4', side: THREE.BackSide });
+  const people = [];
+  const seats = [];
+  for (const { z, long, seat, bib, sign } of rows) {
+    const from = z - long / 2;
+    const spot = ([x, y], at) => new THREE.Vector3(X + x, y, at);
+    for (let i = 0; i <= long; i++) {
+      for (let k = 1; k < profile.length; k++) bars.push([spot(profile[k - 1], from + i), spot(profile[k], from + i)]);
+      thin.push([spot([0, 0.12], from + i), spot([1.65, 0.12], from + i)]);
+      if (i === 0 || i === long) bars.push([spot([1.65, 0.05], from + i), spot([1.65, 2.3], from + i)]);
+    }
+    for (const p of [[0, 0.12], [0, 0.95], [0.03, 1.45], [0.55, 2.12], [1.65, 2.3], [1.65, 0.12]]) thin.push([spot(p, from), spot(p, from + long)]);
+    // Panes follow the ribs; the strip with the name fills the third bay.
+    const pane = (a, b, material) => {
+      const g = new THREE.PlaneGeometry(1, 1, 1, 1);
+      const v = g.attributes.position;
+      [[b, 0], [b, 1], [a, 0], [a, 1]].forEach(([p, e], i) => v.setXYZ(i, X + p[0], p[1], from + e * long));
+      g.computeVertexNormals();
+      group.add(new THREE.Mesh(g, material));
+    };
+    for (let k = 1; k < profile.length; k++) {
+      pane(profile[k - 1], profile[k], k === 2 ? strip(sign) : glass);
+      if (k === 2) pane(profile[1], profile[2], plain);
+    }
+    for (const end of [from, from + long]) {
+      const side = new THREE.Shape([...profile, [1.65, 2.3], [1.1, 1.5], [0.75, 0.12]].map(([x, y]) => new THREE.Vector2(x, y)));
+      group.add(new THREE.Mesh(new THREE.ShapeGeometry(side).translate(X, 0, end), glass));
+    }
+    put(new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.1, long), new THREE.MeshLambertMaterial({ color: '#8C939B' })), X + 0.82, 0.09, z);
+    const n = Math.floor(long / 0.62);
+    for (let i = 0; i < n; i++) {
+      const at = z + (i - (n - 1) / 2) * 0.62;
+      seats.push([X + 0.5, at, seat]);
+      if ((i * 7) % 10 < 7) people.push([X + 0.5, at, bib]);
+    }
+  }
+  group.add(tubes(bars, 0.032, white), tubes(thin, 0.02, white));
+  const q = new THREE.Matrix4();
+  const color = new THREE.Color();
+  const face = Math.PI / 2;
+  const chairs = new THREE.InstancedMesh(seatGeometry(false), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4 }), seats.length);
+  seats.forEach(([x, z, c], i) => {
+    chairs.setMatrixAt(i, q.makeRotationY(face).scale(new THREE.Vector3(1.25, 1.1, 1.1)).setPosition(x, 0.14, z));
+    chairs.setColorAt(i, color.set(c));
+  });
+  group.add(chairs);
+  // Two officials sit at the table, next to the small bench.
+  const crew = [...people, [X + 0.6, table - 0.4, '#2F3D55'], [X + 0.6, table + 0.4, '#E9EBEE']];
+  const figure = sitter(true);
+  const suit = dress();
+  [figure.bodies[0], figure.hands[0], figure.face, figure.hairs[0]].forEach((g, j) => {
+    const mesh = new THREE.InstancedMesh(g, suit, crew.length);
+    crew.forEach(([x, z, c], i) => {
+      mesh.setMatrixAt(i, q.makeRotationY(face + Math.sin(i * 5) * 0.25).setPosition(x + 0.05, 0.14, z));
+      mesh.setColorAt(i, color.set(j === 0 ? c : j < 3 ? ['#F0C4A4', '#DDA582', '#E8B998'][i % 3] : ['#2E2825', '#443026', '#332C2A'][i % 3]));
+    });
+    mesh.castShadow = true;
+    group.add(mesh);
+  });
+  put(new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.78, 2), new THREE.MeshLambertMaterial({ color: '#1B2742' })), X + 1.55, 0.4, table);
+  for (const z of [table - 0.4, table + 0.4]) put(new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.5, 0.46), new THREE.MeshLambertMaterial({ color: '#8B7B66' })), X + 0.55, 0.28, z);
+}
+
+export function gateBoxes(gates, group, { at, facing }, colors) {
+  const dark = new THREE.MeshBasicMaterial({ color: '#14171D' });
+  const wall = new THREE.MeshLambertMaterial({ color: '#94979A' });
+  for (const g of gates) {
+    const off = g.tier.off + g.row * g.tier.tread;
+    const y = g.tier.y + g.row * g.tier.rise;
+    const depth = 5 * g.tier.tread;
+    const box = new THREE.Group();
+    const color = colors[g.zone];
+    const paint = new THREE.MeshLambertMaterial({ color });
+    const top = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.14, depth), wall);
+    top.position.set(0, 2.05, -depth / 2);
+    box.add(top);
+    for (const s of [-1, 1]) {
+      const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2, depth), wall);
+      cheek.position.set(s * 1.62, 1, -depth / 2);
+      box.add(cheek);
+    }
+    const hole = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 1.5), dark);
+    hole.position.set(0, 0.75, -0.5);
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.72, 0.5), paint);
+    lintel.position.set(0, 1.72, -0.24);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 0.72), new THREE.MeshLambertMaterial({
+      map: canvas(330, 72, (c) => {
+        c.fillStyle = color;
+        c.fillRect(0, 0, 330, 72);
+        c.fillStyle = '#fff';
+        c.textBaseline = 'middle';
+        c.font = '500 27px "IBM Plex Sans KR", sans-serif';
+        // Some grounds number their gates; elsewhere the plate has the letter of the section.
+        const letter = typeof g.number === 'string';
+        if (!letter) c.fillText('GATE', 78, 43);
+        c.font = `700 ${letter ? 66 : 56}px "IBM Plex Sans KR", sans-serif`;
+        c.fillText(String(g.number), letter ? 148 : 166, 39);
+      }),
+    }));
+    sign.position.set(0, 1.72, 0.03);
+    sign.visible = g.number !== undefined;
+    box.add(hole, lintel, sign);
+    at(g.t, off, y, box.position);
+    box.rotation.y = facing(g.t);
+    group.add(box);
+  }
+}
+
+// A metal handrail on a low wall: posts two metres apart and four bars.
+export function handrail({ at }, bars, t0, t1, y) {
+  const off = 0.05;
+  const n = Math.max(1, Math.round((at(t0, off).distanceTo(at(lerp(t0, t1, 0.5), off)) + at(lerp(t0, t1, 0.5), off).distanceTo(at(t1, off))) / 2));
+  for (let i = 0; i <= n; i++) {
+    const t = lerp(t0, t1, i / n);
+    bars.push([at(t, off, y), at(t, off, y + 0.84)]);
+    if (i < n) for (const h of [0.21, 0.42, 0.63, 0.84]) bars.push([at(t, off, y + h), at(lerp(t0, t1, (i + 1) / n), off, y + h)]);
+  }
+}
+
+// Stained concrete, laid over everything that people walk on.
+export function concreteMap() {
+  const grain = canvas(512, 512, (c) => {
+    c.fillStyle = '#E4E3E0';
+    c.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 26000; i++) {
+      const k = 150 + Math.random() * 90;
+      c.fillStyle = `rgba(${k},${k},${k - 6},.22)`;
+      c.fillRect(Math.random() * 512, Math.random() * 512, 1 + Math.random() * 3, 1 + Math.random() * 2);
+    }
+    for (let i = 0; i < 34; i++) {
+      const x = Math.random() * 512;
+      const g = c.createLinearGradient(x, 0, x + 18, 0);
+      g.addColorStop(0, 'rgba(80,78,72,0)');
+      g.addColorStop(0.5, 'rgba(80,78,72,.13)');
+      g.addColorStop(1, 'rgba(80,78,72,0)');
+      c.fillStyle = g;
+      c.fillRect(x, 0, 18, 512);
+    }
+  });
+  grain.wrapS = THREE.RepeatWrapping;
+  grain.wrapT = THREE.RepeatWrapping;
+  return grain;
+}
+
+// Blades of grass and grit of the track, too fine for the painted picture.
+export function fineMap() {
+  const fine = canvas(256, 256, (c) => {
+    c.fillStyle = '#808080';
+    c.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 9000; i++) { c.fillStyle = `rgba(${Math.random() > 0.5 ? '255,255,255' : '0,0,0'},.2)`; c.fillRect(Math.random() * 256, Math.random() * 256, 1.4, 2 + Math.random() * 5); }
+  });
+  fine.colorSpace = THREE.NoColorSpace;
+  fine.wrapS = THREE.RepeatWrapping;
+  fine.wrapT = THREE.RepeatWrapping;
+  return fine;
+}
+
+// Printed cloth for seat covers: a hem with eyelets, and the soft shade of the rows underneath.
+export function coverCloth(wide, h, base, ink, draw) {
+  const map = print(wide, h, (c) => {
+    c.fillStyle = base;
+    c.fillRect(0, 0, wide, h);
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillStyle = ink;
+    draw(c, h);
+    c.strokeStyle = 'rgba(255,255,255,.35)';
+    c.lineWidth = 5;
+    c.strokeRect(22, 22, wide - 44, h - 44);
+    c.fillStyle = 'rgba(255,255,255,.8)';
+    for (let x = 11; x < wide; x += 84.75) for (const y of [11, h - 11]) { c.beginPath(); c.arc(x, y, 5, 0, 7); c.fill(); }
+    c.fillStyle = 'rgba(0,0,0,.05)';
+    for (let y = 0; y < h; y += 114) c.fillRect(0, y, wide, 26);
+  });
+  return new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide, emissive: '#FFFFFF', emissiveMap: map, emissiveIntensity: 0.07 });
+}

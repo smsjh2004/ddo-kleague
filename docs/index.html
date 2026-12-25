@@ -29,7 +29,6 @@
 <style>
 :root {
   --navy: #0B1F45;
-  --yellow: #FFD23F;
   --app: #F4F6FA;
   --stamp: #D92D20;
   --muted: #55617A;
@@ -43,7 +42,7 @@ a { color: inherit; }
 :focus-visible { outline: 3px solid #2F7BFF; outline-offset: 4px; }
 
 /* ---------- Hero, and the way into the phone ---------- */
-.stage { position: relative; height: 700vh; background: #03050C; }
+.stage { position: relative; height: 370vh; background: #03050C; }
 .view { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; color: #fff; }
 .intro { position: absolute; left: 8vw; top: 50%; transform: translateY(-50%); }
 .name { font-size: clamp(72px, 10.5vw, 190px); font-weight: 700; line-height: 1; letter-spacing: -.065em; margin-left: -.04em; }
@@ -52,6 +51,15 @@ a { color: inherit; }
 .intro .parts + p { margin-top: .25em; }
 .get { display: inline-flex; align-items: center; min-height: 54px; margin-top: 44px; padding: 0 28px; background: #fff; color: #03050C; font-size: 17px; font-weight: 500; text-decoration: none; border-radius: 27px; }
 .get:hover { background: #DDE2EC; }
+
+#up { min-height: 44px; padding: 0; background: none; border: 0; color: #fff; font: inherit; letter-spacing: inherit; cursor: pointer; }
+.onward { position: absolute; left: 0; right: 0; bottom: max(24px, env(safe-area-inset-bottom)); display: flex; justify-content: center; pointer-events: none; }
+.onward button { pointer-events: auto; min-height: 44px; padding: 0 16px; background: none; border: 0; color: #fff; font: 500 14px/1 var(--body); cursor: pointer; animation: blink 2s ease-in-out infinite; }
+.onward span { display: flex; align-items: center; gap: 6px; }
+.onward svg { width: 16px; animation: nudge 2s ease-in-out infinite; }
+.onward button:hover, .onward button:focus-visible { animation: none; }
+@keyframes blink { 50% { opacity: .45; } }
+@keyframes nudge { 50% { transform: translateY(4px); } }
 
 .flood { position: absolute; inset: 0; pointer-events: none; background: var(--app); opacity: var(--inside, 0); }
 .phone.gone { box-shadow: none; }
@@ -146,8 +154,6 @@ a { color: inherit; }
 .recent .l { background: #FDECEA; color: #B42318; }
 .bars { display: flex; align-items: flex-end; justify-content: space-between; height: 76px; }
 .bars i { width: 11px; border-radius: 6px; background: #001C48; }
-.gate { position: absolute; left: 0; top: 0; width: 200px; height: 200px; border: 9px solid #001C48; border-radius: 50%; transform-origin: 0 0; visibility: hidden; }
-.phone.fan { box-shadow: 0 0 0 1.5px #3B4766 inset, -14px 10px 44px rgba(8, 20, 52, .2); }
 .steps { display: flex; gap: 8px; padding: 18px 14px 0; font-size: 13px; font-weight: 700; color: var(--soft); }
 .steps div { flex: 1; }
 .steps i { display: block; height: 4px; margin-bottom: 9px; border-radius: 2px; background: linear-gradient(90deg, #001C48 calc(var(--on, 0) * 100%), #E1E6EE 0); }
@@ -166,21 +172,9 @@ a { color: inherit; }
 .opts > * { flex: 1; display: flex; align-items: center; justify-content: center; gap: 4px; height: 42px; background: #EEF1F5; border: 1.5px solid var(--line); border-radius: 8px; font-weight: 700; }
 .opts b { background: #F0F2F5; border-color: #001C48; color: #001C48; }
 .opts svg { width: 16px; }
-.wear { padding: 11px; background: #fff; border: 1.5px solid var(--line); border-radius: 10px; }
-.wear span { display: block; border: 1.5px dashed #C6CEDB; border-radius: 10px; background: #EEF1F5; line-height: 40px; text-align: center; font-weight: 700; color: #001C48; }
-.slide { height: 6px; margin: 16px 12px 14px; border-radius: 3px; background: linear-gradient(90deg, #001C48 80%, #E1E6EE 0); }
-.slide i { display: block; position: relative; left: 80%; top: -9px; width: 24px; height: 24px; margin-left: -12px; border: 3px solid #001C48; border-radius: 50%; background: #fff; }
 .ends { display: flex; justify-content: space-between; font-size: 10px; font-weight: 700; color: var(--soft); }
-.spent { display: flex; justify-content: space-between; align-items: center; height: 50px; margin-top: 16px; padding: 0 14px; background: #fff; border: 1.5px solid var(--line); border-radius: 10px; font-weight: 700; }
-.spent i { width: 44px; height: 26px; border-radius: 13px; background: radial-gradient(circle at 13px 50%, #fff 10px, #D5DAE3 10.5px); }
-.foot { display: flex; gap: 12px; margin-top: 26px; line-height: 52px; text-align: center; font-weight: 700; }
-.foot span { flex: 1; background: #E8ECF2; border-radius: 14px; }
-.foot b { flex: 2; background: #001C48; color: #fff; border-radius: 14px; }
-.foot .save { background: #E02D1F; }
 .about.why { left: auto; right: auto; }
 .about.why p { margin-top: 14px; color: var(--muted); max-width: 26em; }
-.about.early { left: 8vw; right: 52vw; }
-.about.early p { margin-top: 18px; color: var(--muted); max-width: 24em; }
 
 /* ---------- Inside the app, one window at a time ---------- */
 html.touch { scroll-snap-type: y mandatory; }
@@ -192,7 +186,7 @@ p { text-wrap: pretty; }
 .wrap { width: min(1160px, 100% - 48px); margin: 0 auto; }
 .season .wrap { display: grid; grid-template-columns: 1fr minmax(0, 1.15fr); gap: clamp(40px, 7vw, 110px); align-items: center; }
 .season img { order: 1; }
-.season p, .away p, .crew p { margin: 14px 0 0; color: var(--muted); max-width: 26em; }
+.season p, .away p { margin: 14px 0 0; color: var(--muted); max-width: 26em; }
 .season img { width: 100%; height: auto; max-height: 76vh; object-fit: contain; }
 
 .away { overflow: hidden; background: #fff; padding: 40px 0; }
@@ -207,34 +201,24 @@ p { text-wrap: pretty; }
 .cell[aria-pressed="true"]::before { opacity: 0; }
 .cell[aria-pressed="true"] svg { opacity: 1; transform: rotate(-14deg); transition: transform .22s cubic-bezier(.5, 0, .9, .6), opacity .1s; }
 
-.crew { background: var(--yellow); padding: 40px 0 0; overflow: hidden; }
-.crew p { color: #3B3A2A; }
-.row { display: flex; align-items: flex-end; justify-content: center; margin: 48px auto 0; padding: 0 12px; }
-.row button { flex: 0 1 190px; min-width: 0; margin: 0 -8px; padding: 0; border: 0; background: none; cursor: pointer; perspective: 700px; }
-.flip { display: grid; transition: transform .5s cubic-bezier(.3, .8, .3, 1); transform-style: preserve-3d; }
-.flip img { grid-area: 1 / 1; width: 100%; height: auto; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-.flip img + img, button[aria-pressed="true"] .flip { transform: rotateY(180deg); }
-
 @media (max-width: 900px) {
+  /* The phone's white screen lies behind the words here. */
+  .onward { bottom: 0; padding: 72px 0 max(12px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, #03050C 62%); }
   .intro { left: 24px; right: 24px; top: 9%; transform: none; }
   .name { font-size: min(23vw, 150px); }
   .intro p { margin-top: .6em; font-size: min(5vw, 32px); }
   .get { margin-top: 22px; min-height: 50px; padding: 0 22px; font-size: 16px; }
   .about { left: 24px; right: 24px; top: 6%; transform: none; text-align: center; }
   .about dl { display: none; }
-  .about.early { left: 24px; right: 24px; }
-  .about.early p { margin: 10px auto 0; font-size: 16px; }
   .about.why { left: 24px; right: 24px; text-align: left; }
   .season .wrap { display: flex; flex-direction: column; align-items: stretch; gap: 32px; }
   .away .wrap { display: block; }
   .count { margin: 24px 0 28px; }
   .board { gap: 7px; }
-  .crew { padding-top: 32px; }
-  .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 0; width: min(100%, 52vh); margin-top: 20px; padding-bottom: 16px; }
-  .row button { margin: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cell svg, .flip { transition: none !important; }
+  .cell svg { transition: none !important; }
+  .onward button, .onward svg { animation: none; }
 }
 </style>
 <link rel="stylesheet" href="home/guide.css">
@@ -265,13 +249,17 @@ p { text-wrap: pretty; }
       </div>
     </div>
 
+    <div class="onward" data-leave>
+      <button type="button" id="onward"><span>앱 개요로 넘어가기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v15M5.500 12.500L12 19l6.500-6.500"/></svg></span></button>
+    </div>
+
     <div class="arrived" id="above"><h2>다녀온 경기가 티켓 한 장이 돼요</h2></div>
     <div class="arrived" id="below"><p>일정에서 경기를 고르면 날짜와 상대, 구장이 채워져요. 스코어와 별점, 사진, 소감만 남기면 끝이에요.</p></div>
 
     <div class="phone detail" id="detail" role="img" aria-label="또직관 앱의 직관 일지 상세 화면">
       <div class="screen" aria-hidden="true">
         <div class="shot"><img src="home/jeju.webp" alt="">
-          <div class="score"><small>2026.07.<span id="date29">29</span> (수) · 제주월드컵경기장</small><div><span style="--l:#FF6600;--r:#E30613">제주 SK FC</span><span style="--l:#F26522;--r:#000080">화성 FC</span></div>무승부<b>3:3</b></div>
+          <div class="score"><small>2026.07.29 (수) · 제주월드컵경기장</small><div><span style="--l:#FF6600;--r:#E30613">제주 SK FC</span><span style="--l:#F26522;--r:#000080">화성 FC</span></div>무승부<b>3:3</b></div>
         </div>
         <div class="wrote">
           <div><img src="home/t5.webp" alt="">또직관<span>★★★★★</span></div>
@@ -289,55 +277,6 @@ p { text-wrap: pretty; }
         <dt>소감</dt><dd>별점과 함께 그날의 기분을 적어요.</dd>
         <dt>더보기</dt><dd>같이 간 사람과 날씨, 쓴 돈까지 그날의 기록을 모아 봐요.</dd>
       </dl>
-    </div>
-
-    <div class="phone detail" id="month" role="img" aria-label="다녀온 경기 날짜가 초록색으로 표시된 7월 경기 일정 화면">
-      <div class="screen" aria-hidden="true">
-        <div class="bar">경기 일정</div>
-        <div class="when">7월 <small>2026</small></div>
-        <div class="days"><u>일</u><u>월</u><u>화</u><u>수</u><u>목</u><u>금</u><u>토</u><i></i><i></i><i></i><span><b>1</b></span><span><b>2</b></span><span><b>3</b></span><span><b>4</b></span><span><b>5</b></span><span><b>6</b></span><span><b>7</b></span><span><b>8</b></span><span><b>9</b></span><span><b>10</b></span><span class="went"><b>11</b><em style="--l:#243C96;--r:#EE92B8"></em>홈</span><span><b>12</b></span><span><b>13</b></span><span><b>14</b></span><span class="went"><b>15</b><em style="--l:#C9CDD3;--r:#7A7F87"></em>홈</span><span><b>16</b></span><span><b>17</b></span><span><b>18</b></span><span><b id="day19">19</b><em style="--l:#A5063A;--r:#5BC2E7"></em>원정</span><span><b>20</b></span><span><b>21</b></span><span><b>22</b></span><span><b>23</b></span><span><b>24</b></span><span class="went"><b>25</b><em style="--l:#FFD400;--r:#061C3F"></em>홈</span><span><b>26</b></span><span><b>27</b></span><span><b>28</b></span><span class="went"><b id="day29">29</b><em style="--l:#FF6600;--r:#E30613"></em>원정</span><span><b>30</b></span><span><b>31</b></span></div>
-        <div class="list">7월 일정</div>
-        <div class="games"><div class="game"><div>11<small>토</small></div><em style="--l:#243C96;--r:#EE92B8"></em><p>파주 프런티어 FC <small>홈</small><br><small>화성종합경기타운 · 19:30</small></p><strong>기록 완료</strong></div><div class="game"><div>15<small>수</small></div><em style="--l:#C9CDD3;--r:#7A7F87"></em><p>양평 FC <small>홈</small><br><small>화성종합경기타운 · 19:00</small></p><strong>기록 완료</strong></div><div class="game"><div>25<small>토</small></div><em style="--l:#FFD400;--r:#061C3F"></em><p>충남아산 FC <small>홈</small><br><small>화성종합경기타운 · 19:30</small></p><strong>기록 완료</strong></div></div>
-        <div class="tabs"><span class="on">일정</span><span>일지</span><span>분석</span><span>지출</span><span>마이</span></div>
-        <div class="cam"></div>
-      </div>
-    </div>
-    <div class="about early" id="plan">
-      <h2>내 팀 경기를<br>달력에서 확인해요</h2>
-      <p>K리그1, K리그2와 코리아컵 일정이 들어 있어요.<br>캘린더를 눌러 기록할 수 있어요.</p>
-    </div>
-
-    <div class="gate" id="gate"></div>
-    <div class="phone detail" id="write" role="img" aria-label="경기, 직관, 그날 기록 세 단계로 나뉜 직관 일지 등록 화면">
-      <div class="screen" aria-hidden="true">
-        <div class="bar">직관 일지</div>
-        <div class="steps"><div><i></i>경기</div><div><i></i>직관</div><div><i></i>그날 기록</div></div>
-        <div class="page">
-          <div class="board1"><div><p><em style="--l:#A6093D;--r:#5BC2E7"></em>용인 FC</p><span>-</span></div>:<div><p><em style="--l:#F26522;--r:#000080"></em>화성 FC</p><span>-</span></div></div>
-          <label>날짜</label><div class="field">2026-07-19</div>
-          <label>경기장</label><div class="field">용인미르스타디움</div>
-          <div class="foot"><span>취소</span><b>다음</b></div>
-        </div>
-        <div class="page">
-          <div class="stars">★★★★★</div>
-          <label>사진 0/1</label><div class="shotbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3.500l1.500-3h6l1.500 3H20a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.500" r="3.500"/></svg></div>
-          <label>소감</label><div class="field tall">처음 가 본 용인 원정!</div>
-          <div class="foot"><span>이전</span><b>다음</b></div>
-        </div>
-        <div class="page">
-          <label>날씨</label><div class="opts"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5"/></svg>맑음</b><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16a4 4 0 0 1 .5-8 5.5 5.5 0 0 1 10.4 1.6A3.3 3.3 0 0 1 17.5 16z"/></svg>흐림</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16a4 4 0 0 1 .5-8 5.5 5.5 0 0 1 10.4 1.6A3.3 3.3 0 0 1 17.5 16z"/><path d="M9 19l-1 2M13 19l-1 2M17 19l-1 2"/></svg>비</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M3.300 7l17.400 10M3.300 17l17.400-10"/></svg>눈</span></div>
-          <label>함께 간 사람</label><div class="opts"><span>혼관</span><b>친구</b><span>가족</span><span>연인</span><span>기타</span></div>
-          <label>착용한 굿즈</label><div class="wear"><span>+ 굿즈 선택</span></div>
-          <label>심판 판정 80점</label><div class="slide"><i></i></div><div class="ends"><span>최악</span><span>보통</span><span>최고</span></div>
-          <div class="spent">쓴 돈<i></i></div>
-          <div class="foot"><span>이전</span><b class="save">저장</b></div>
-        </div>
-        <div class="cam"></div>
-      </div>
-    </div>
-    <div class="about early" id="three">
-      <h2>직관일지를<br>등록해요</h2>
-      <p>그날의 기분이 어땠는지 적어 봐요.</p>
     </div>
 
     <div class="phone detail" id="stats" role="img" aria-label="직관 30경기 승률 46%와 홈, 원정 승률이 나온 직관 분석 화면">
@@ -358,10 +297,6 @@ p { text-wrap: pretty; }
       </div>
     </div>
     <div class="card core" id="core" aria-hidden="true"></div>
-    <div class="about early" id="ask">
-      <h2>나의 직관 승률은?</h2>
-      <p>직관일지를 등록하고 통계를 확인해 보세요.</p>
-    </div>
     <div class="about why" id="why">
       <h2>누구랑 가야<br>이길까?</h2>
       <p>함께 간 사람부터 날씨, 구장, 상대 팀까지<br>다양한 통계를 한눈에 확인해요.</p>
@@ -391,19 +326,11 @@ p { text-wrap: pretty; }
       <div class="board" id="board"></div>
     </div>
   </section>
-
-  <section class="block crew">
-    <div class="wrap">
-      <h2>같이 응원할 캐릭터를 골라요</h2>
-      <p>직관을 기록하면 포인트가 쌓이고,<br>유니폼과 머플러를 사서 입힐 수 있어요.<br>누르면 등번호를 보여줘요.</p>
-    </div>
-    <div class="row" id="crew"></div>
-  </section>
 </main>
 
 <div class="top" id="top">
   <div class="wrap">
-    <b>또직관</b>
+    <b><button type="button" id="up" aria-label="또직관, 맨 위로">또직관</button></b>
     <div class="sections" role="tablist" aria-label="기능 설명">
       <button type="button" role="tab" data-tab="cal" aria-controls="lesson">일정</button>
       <button type="button" role="tab" data-tab="log" aria-controls="lesson">일지</button>
@@ -411,7 +338,7 @@ p { text-wrap: pretty; }
       <button type="button" role="tab" data-tab="wal" aria-controls="lesson">지출</button>
       <button type="button" role="tab" data-tab="my" aria-controls="lesson">마이</button>
     </div>
-    <a href="https://play.google.com/store/apps/details?id=com.kleaguediary.app">Google Play</a>
+    <nav class="links"><a href="stadium/">스타디움</a><a class="store" href="https://play.google.com/store/apps/details?id=com.kleaguediary.app">Google Play</a></nav>
   </div>
 </div>
 
@@ -455,12 +382,9 @@ p { text-wrap: pretty; }
 // ---------- Into the phone ----------
 // The phone grows around one ticket until its screen covers the window and only
 // that ticket is left. Its photo then opens over the window and draws back into
-// the top of the detail screen. Last, the 29 in that screen's date fills the
-// window and turns into the 29 of the July calendar. A ring around the 19
-// opens on the form for a new diary, whose three steps
-// spread out side by side.
-// The last one changes to the analysis tab, and the window dives through the ring on it: the
-// card with the words is waiting inside.
+// the top of the detail screen. Last, that screen changes to the analysis tab,
+// and the window dives through the ring on it: the card with the words is
+// waiting inside.
 (function () {
   var stage = document.getElementById('stage');
   var view = document.getElementById('view');
@@ -474,29 +398,9 @@ p { text-wrap: pretty; }
   var photo = document.getElementById('photo');
   var detail = document.getElementById('detail');
   var about = document.getElementById('about');
-  var month = document.getElementById('month');
-  var plan = document.getElementById('plan');
-  var dateA = document.getElementById('date29');
-  var dateB = document.getElementById('day29');
-  var day = document.getElementById('day19');
-  var gate = document.getElementById('gate');
-  var write = document.getElementById('write');
-  var three = document.getElementById('three');
-  // One phone for each step of the form, the last one in front.
-  var fan = [0, 1, 2].map(function (n) {
-    var el = n < 2 ? write.cloneNode(true) : write;
-    if (n < 2) { el.removeAttribute('id'); el.removeAttribute('role'); el.removeAttribute('aria-label'); view.insertBefore(el, write); }
-    el.classList.add('fan');
-    return el;
-  });
-  fan.forEach(function (el, n) {
-    el.querySelectorAll('.page').forEach(function (page, i) { if (i !== n) page.remove(); });
-    el.querySelectorAll('.steps i').forEach(function (bar, i) { bar.style.setProperty('--on', i <= n ? 1 : 0); });
-  });
   var stats = document.getElementById('stats');
   var card = document.getElementById('card');
   var core = document.getElementById('core');
-  var ask = document.getElementById('ask');
   var why = document.getElementById('why');
   var hole = card.querySelector('.hole');
   var rate = card.querySelector('text');
@@ -512,17 +416,6 @@ p { text-wrap: pretty; }
   function smooth(t) { return t * t * (3 - 2 * t); }
   // Up to 1 halfway and back to 0, without lingering at the top.
   function peak(t) { return 1 - Math.pow(Math.abs(2 * t - 1), 1.5); }
-
-  // Middle of an element, in the pixels of the phone it is in.
-  function middle(el, root) {
-    var x = el.offsetWidth / 2, y = el.offsetHeight / 2;
-    while (el !== root) {
-      x += el.offsetLeft; y += el.offsetTop;
-      el = el.offsetParent;
-      if (el !== root) { x += el.clientLeft; y += el.clientTop; }
-    }
-    return { x: x, y: y };
-  }
 
   function measure() {
     var w = view.clientWidth, h = view.clientHeight, small = window.innerWidth <= 900;
@@ -549,31 +442,8 @@ p { text-wrap: pretty; }
     var half = ticket.offsetHeight * s1 / 2;
     above.style.bottom = (h - endY + half + h * 0.05) + 'px';
     below.style.top = (endY + half + h * 0.045) + 'px';
-    // The same 29 on both screens, and the size at which it fills the window.
     m.sd = sd;
-    m.a = middle(dateA, detail);
-    m.b = middle(dateB, month);
     m.home = { x: m.to.x - 11 * sd, y: m.to.y - 11 * sd };
-    m.big = Math.min(h * 0.5, w * 0.55) / 13;
-    var top2 = small ? plan.offsetTop + plan.offsetHeight + 24 : 0;
-    m.sm = small ? Math.min((h - top2 - 20) / 822, w * 0.84 / 382) : sd;
-    m.end = { x: w * (small ? 0.5 : 0.72) - 191 * m.sm, y: small ? top2 : (h - 822 * m.sm) / 2 };
-    // The ring starts around the 19 and ends outside the window, with the form
-    // in the middle of it all the way.
-    m.c = middle(day, month);
-    m.r0 = 14 * m.sm;
-    // The three phones overlap by about half; gx and gy are the steps between them.
-    var top4 = small ? three.offsetTop + three.offsetHeight + 24 : h * 0.05, low = small ? 20 : h * 0.05;
-    m.gx = small ? 165 : 200;
-    m.gy = small ? 60 : 34;
-    m.sg = Math.min((h - top4 - low) / (822 + 2 * m.gy), w * (small ? 0.94 : 0.52) / (382 + 2 * m.gx));
-    m.mc = { x: w * (small ? 0.5 : 0.7), y: (top4 + h - low) / 2 };
-    m.f = { x: m.mc.x + (m.gx - 191) * m.sg, y: m.mc.y + (m.gy - 411) * m.sg };
-    m.r1 = 1.2 * Math.hypot(Math.max(m.mc.x, w - m.mc.x), Math.max(m.mc.y, h - m.mc.y));
-    // The analysis screen stands closer, so the window cuts its lower end off.
-    var top3 = small ? ask.offsetTop + ask.offsetHeight + 28 : h * 0.1;
-    m.s3 = small ? Math.min(w * 0.9, 460) / 382 : Math.min(h * 1.3 / 822, w * 0.4 / 382);
-    m.mid = { x: w * (small ? 0.5 : 0.72) - 191 * m.s3, y: small ? top3 : Math.max(top3, (h - 822 * m.s3) / 2) };
     // Then its card alone, beside the words or under them.
     var wide = Math.min(1160, w - 48), gap = Math.min(110, Math.max(40, w * 0.07));
     var cw = small ? Math.min(wide, 460) : Math.min((wide - gap) * 1.15 / 2.15, h * 0.76 * 332 / card.offsetHeight);
@@ -596,9 +466,8 @@ p { text-wrap: pretty; }
     return { x: mix(box.x, 0, kx), y: mix(box.y, 0, ky), w: bw, h: bh, r: box.r * (1 - k) };
   }
 
-  // u is the place in the story: 0.95 the ticket, 2.1 the detail screen, 3.22
-  // the calendar, 4.2 the form, 7.2 the analysis screen,
-  // 8.4 its card.
+  // u is the place in the story: 0.95 the ticket, 2.1 the detail screen, 3.6
+  // the card of the analysis screen.
   function draw(u) {
     var s = m.s0 * Math.pow(m.s1 / m.s0, smooth(between(u, 0.01, 0.7)));
     var t = (s - m.s0) / (m.s1 - m.s0);
@@ -635,62 +504,20 @@ p { text-wrap: pretty; }
     detail.style.visibility = landing ? 'visible' : 'hidden';
     detail.style.opacity = between(u, 1.88, 2.0);
     if (landing) place(detail, box.x + box.w / 2 - 191 * sd, box.y + box.h - 551 * sd, sd);
-    var into = between(u, 2.32, 2.8), from = between(u, 2.74, 3.2);
-    if (into > 0) {
-      var sa = sd * Math.pow(m.big / m.sd, Math.pow(into, 1.5)), go = smooth(Math.min(1, into * 1.25));
-      place(detail, mix(m.home.x + m.a.x * m.sd, m.w / 2, go) - m.a.x * sa, mix(m.home.y + m.a.y * m.sd, m.h / 2, go) - m.a.y * sa, sa);
-      detail.style.opacity = 1 - between(u, 2.74, 2.8);
-      if (into === 1) detail.style.visibility = 'hidden';
-    }
-    month.style.visibility = from > 0 ? 'visible' : 'hidden';
-    month.style.opacity = between(u, 2.74, 2.78);
-    var over = smooth(between(u, 6.5, 7.2));
-    if (from > 0) {
-      var out29 = 1 - Math.pow(1 - from, 2.2), big = m.big * 13 / 12;
-      var sb = big * Math.pow(m.sm / big, out29), back29 = smooth(from);
-      place(month, mix(m.w / 2, m.end.x + m.b.x * m.sm, back29) - m.b.x * sb, mix(m.h / 2, m.end.y + m.b.y * m.sm, back29) - m.b.y * sb, sb);
-    }
-    // The 19 is picked, and its ring opens on the form.
-    var into19 = smooth(between(u, 3.6, 4.2)), ringed = between(u, 3.5, 3.58);
-    var r = m.r0 * Math.pow(m.r1 / m.r0, into19);
-    var cx = mix(m.end.x + m.c.x * m.sm, m.mc.x, into19), cy = mix(m.end.y + m.c.y * m.sm, m.mc.y, into19);
-    show(gate, into19 < 1 ? ringed : 0);
-    gate.style.backgroundColor = 'rgba(244,246,250,' + between(into19, 0.02, 0.14) + ')';
-    place(gate, cx - r, cy - r, r / 100);
-    if (into19 > 0) {
-      var sc19 = m.sm * Math.pow(r / m.r0, 0.7);
-      place(month, cx - m.c.x * sc19, cy - m.c.y * sc19, sc19);
-      if (into19 === 1) month.style.visibility = 'hidden';
-    }
-    // The phones come in as one pile and spread out as they arrive.
-    var sw = m.sg * r / m.r1, spread = smooth(between(into19, 0.6, 1)), seen = between(into19, 0.08, 0.22);
-    fan.forEach(function (el, n) {
-      if (n === 2) {
-        show(el, over < 1 ? seen : 0);
-        if (over > 0) return place(el, mix(m.f.x, m.mid.x, over), mix(m.f.y, m.mid.y, over), mix(m.sg, m.s3, over));
-      } else show(el, seen - between(u, 6.5, 6.75));
-      place(el, cx + ((n - 1) * m.gx * spread - 191) * sw, cy + ((n - 1) * m.gy * spread - 411) * sw, sw);
-    });
-    show(three, between(u, 4.13, 4.2) - between(u, 6.5, 6.6));
-    var dive = smooth(between(u, 7.5, 8.36));
-    // The new tab wipes across the old one: two faded screens would be a blur.
-    var wipe = smooth(between(u, 6.87, 7.16));
+    // The analysis tab wipes across the detail screen: two faded screens would be a blur.
+    var wipe = smooth(between(u, 2.4, 2.75)), dive = smooth(between(u, 2.8, 3.56));
+    if (wipe === 1) detail.style.visibility = 'hidden';
     stats.style.visibility = wipe > 0 && dive < 1 ? 'visible' : 'hidden';
     stats.style.clipPath = wipe < 1 ? 'inset(0 0 0 ' + (1 - wipe) * 100 + '%)' : 'none';
     // Only ever inwards: the card sits in the ring and grows along with it.
-    var s5 = m.s3 * Math.pow(m.s4 / m.s3, dive), sc = m.s5 * s5 / m.s4;
-    var rx = mix(m.mid.x + m.ring.x * m.s3, m.in.x, dive), ry = mix(m.mid.y + m.ring.y * m.s3, m.in.y, dive);
-    if (dive > 0) place(stats, rx - m.ring.x * s5, ry - m.ring.y * s5, s5);
-    else place(stats, mix(m.f.x, m.mid.x, over), mix(m.f.y, m.mid.y, over), mix(m.sg, m.s3, over));
+    var s5 = m.sd * Math.pow(m.s4 / m.sd, dive), sc = m.s5 * s5 / m.s4;
+    var rx = mix(m.home.x + m.ring.x * m.sd, m.in.x, dive), ry = mix(m.home.y + m.ring.y * m.sd, m.in.y, dive);
+    place(stats, rx - m.ring.x * s5, ry - m.ring.y * s5, s5);
     rate.style.opacity = 1 - between(dive, 0.08, 0.3);
     hole.style.opacity = between(dive, 0.08, 0.3);
     show(core, between(dive, 0.2, 0.42));
     place(core, rx - m.in.w / 2 * s5 / m.s4, ry - m.in.h / 2 * s5 / m.s4, sc);
-    show(ask, between(u, 7.02, 7.16) - between(u, 7.52, 7.62));
-    show(why, between(u, 8.26, 8.38));
-
-    var planned = between(u, 3.08, 3.22) - between(u, 3.5, 3.6);
-    show(plan, planned);
+    show(why, between(u, 3.46, 3.58));
 
     var told = between(u, 1.92, 2.06) - between(u, 2.32, 2.42);
     show(about, told);
@@ -702,7 +529,7 @@ p { text-wrap: pretty; }
   // as a slow one.
   // A scene is its first and last u.
   var SCENE = 200, SPEED = 120, EASE = 0.42, REST = 450;
-  var scenes = [[0, 0.95], [1.03, 2.1], [2.31, 3.22], [3.5, 4.2], [6.5, 7.2], [7.5, 8.4]];
+  var scenes = [[0, 0.95], [1.03, 2.1], [2.31, 3.6]];
   var arrive, total;
   var pos = 0, target = 0, speed = 0, wheeling = false, last = 0, landed = 0, busy = 0, before = 0, frame = 0;
   var blocks = Array.prototype.slice.call(document.querySelectorAll('.block'));
@@ -733,7 +560,9 @@ p { text-wrap: pretty; }
   }
 
   function step(dt) {
-    var top = touch.matches ? m.h * 0.75 : wheeling ? SPEED : Math.max(SPEED, Math.abs(target - pos) * 2);
+    // The last scene holds two moves, so it takes longer.
+    var slow = pos > arrive[2] ? 0.65 : 1;
+    var top = touch.matches ? m.h * 0.75 * slow : wheeling ? SPEED * slow : Math.max(SPEED, Math.abs(target - pos) * 2);
     var w = 2 / EASE, x = w * dt, fade = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
     var far = Math.max(-top * EASE, Math.min(top * EASE, pos - target));
     var aim = pos - far, push = (speed + w * far) * dt;
@@ -760,12 +589,39 @@ p { text-wrap: pretty; }
 
   // Scrollbar, keys such as End, and touch: follow wherever the page went.
   window.addEventListener('scroll', function () {
+    if (ride !== null) { if (Math.abs(window.scrollY - ride) < 1) settle(); return; }
     if (wheeling && Math.abs(window.scrollY - pos) < 3) return;
     if (window.scrollY > total) { wheeling = false; if (target === total && pos === total) return; }
     wheeling = false;
     target = Math.min(window.scrollY, total);
     run();
   }, { passive: true });
+
+  // Two buttons ride past the scenes without playing them: the name in the bar goes
+  // to the first screen, and the button on that screen to what the app does. The
+  // first screen stays in the phone's window all the way.
+  var ride = null;
+  function settle() {
+    ride = null;
+    pos = target = Math.min(window.scrollY, total);
+    render();
+  }
+  function go(top) {
+    if (Math.abs(window.scrollY - top) < 1) return;
+    ride = top;
+    wheeling = false;
+    pos = target = speed = 0;
+    render();
+    // The window stands still up to here, so nobody sees this part.
+    if (top > total) window.scrollTo(0, total);
+    window.scrollTo({ top: top, behavior: still.matches ? 'auto' : 'smooth' });
+  }
+  document.getElementById('up').addEventListener('click', function () { go(0); });
+  document.getElementById('onward').addEventListener('click', function () { go(document.getElementById('guide').offsetTop); });
+  // A hand on the page stops the ride, and the scenes follow the scroll again.
+  ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(function (name) {
+    window.addEventListener(name, function () { if (ride !== null) settle(); }, { passive: true, capture: true });
+  });
 
   // Past the phone, one turn moves one block.
   function stops() { return [total].concat(blocks.map(function (el) { return el.offsetTop; })); }
@@ -864,16 +720,6 @@ p { text-wrap: pretty; }
   seen.observe(board);
 })();
 
-// ---------- Characters ----------
-[['leopard', '표범'], ['squirrel', '다람쥐'], ['eagle', '독수리'], ['bear', '반달곰'], ['tiger', '호랑이'], ['dragon', '용'], ['magpie', '까치'], ['hedgehog', '고슴도치'], ['seal', '물범']].forEach(function (c) {
-  var b = document.createElement('button');
-  b.type = 'button';
-  b.setAttribute('aria-pressed', 'false');
-  b.setAttribute('aria-label', c[1] + ' 등번호 보기');
-  b.innerHTML = '<span class="flip"><img src="home/' + c[0] + '.svg" alt="" width="200" height="222"><img src="home/' + c[0] + '-back.svg" alt="" width="200" height="222"></span>';
-  b.addEventListener('click', function () { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); });
-  document.getElementById('crew').appendChild(b);
-});
 </script>
 <script src="home/guide.js"></script>
 </body>

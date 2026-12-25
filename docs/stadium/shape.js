@@ -1,0 +1,89 @@
+// Measurements and mesh helpers shared by the stadium and what stands around it.
+// x is east, z is south, y is up. Everything around the pitch is laid out along one
+// line around it: at(t, off) is the point `off` metres outside it at angle t
+// (0 east, 90° south, 180° west, 270° north). Every stadium has its own line.
+import * as THREE from './three.js';
+
+export const DEG = Math.PI / 180;
+const { lerp } = THREE.MathUtils;
+
+// The line around one pitch. `at(t, off, y, out)` is a point on it and `facing(t)` the
+// rotation that turns +z toward the pitch. `mean` is its middle radius in metres.
+export function ringOf(at, facing, mean) {
+  // A sheet swept along the ring. profile(t) lists [off, y, shade] points; each pair
+  // of neighbours becomes a strip with its own normals, so steps keep hard edges.
+  // The ends may be angles, or functions of the offset for a slanted end.
+  function sweep(profile, t0, t1, segments, { smooth = false, flip = false, metres = false } = {}) {
+    const from0 = typeof t0 === 'function' ? t0 : () => t0;
+    const to0 = typeof t1 === 'function' ? t1 : () => t1;
+    const first = profile(from0(0));
+    const count = first.length;
+    const position = [];
+    const uv = [];
+    const color = [];
+    const index = [];
+    const p = new THREE.Vector3();
+    const run = [0];
+    for (let i = 1; i < count; i++) run.push(run[i - 1] + Math.hypot(first[i][0] - first[i - 1][0], first[i][1] - first[i - 1][1]));
+    const strips = smooth ? [[0, count - 1]] : Array.from({ length: count - 1 }, (_, i) => [i, i + 1]);
+    for (const [from, to] of strips) {
+      const start = position.length / 3;
+      const width = to - from + 1;
+      for (let s = 0; s <= segments; s++) {
+        const pts = profile(lerp(from0(0), to0(0), s / segments));
+        for (let i = from; i <= to; i++) {
+          const t = lerp(from0(pts[i][0]), to0(pts[i][0]), s / segments);
+          at(t, pts[i][0], pts[i][1], p);
+          position.push(p.x, p.y, p.z);
+          if (metres) uv.push((t * mean) / 8, run[i] / 8);
+          else uv.push(s / segments, (i - from) / (width - 1));
+          const shade = pts[i][2] ?? 1;
+          color.push(shade, shade, shade);
+        }
+      }
+      for (let s = 0; s < segments; s++) {
+        for (let i = 0; i < width - 1; i++) {
+          const a = start + s * width + i;
+          const b = a + width;
+          if (flip) index.push(a, b, a + 1, a + 1, b, b + 1);
+          else index.push(a, a + 1, b, a + 1, b + 1, b);
+        }
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(color, 3));
+    g.setIndex(index);
+    g.computeVertexNormals();
+    return g;
+  }
+  return { at, facing, sweep };
+}
+
+export function canvas(w, h, draw) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 8;
+  return map;
+}
+
+export function tubes(pairs, radius, material) {
+  const g = new THREE.CylinderGeometry(radius, radius, 1, 6, 1, true);
+  const mesh = new THREE.InstancedMesh(g, material, pairs.length);
+  const up = new THREE.Vector3(0, 1, 0);
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const dir = new THREE.Vector3();
+  pairs.forEach(([a, b], i) => {
+    dir.subVectors(b, a);
+    const len = dir.length();
+    q.setFromUnitVectors(up, dir.divideScalar(len));
+    mesh.setMatrixAt(i, m.compose(new THREE.Vector3().addVectors(a, b).multiplyScalar(0.5), q, new THREE.Vector3(1, len, 1)));
+  });
+  return mesh;
+}

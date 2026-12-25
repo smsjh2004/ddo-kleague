@@ -10,8 +10,11 @@
 .sections button { min-width: 76px; padding: 0 16px; color: #A3AEC4; font-size: 17px; font-weight: 500; border-bottom: 3px solid transparent; border-top: 3px solid transparent; }
 .sections button:hover { color: #fff; }
 .sections button[aria-selected="true"] { color: #fff; font-weight: 700; border-bottom-color: #fff; }
-.top a { justify-self: end; padding: 7px 18px; background: #fff; color: #03050C; font-size: 15px; font-weight: 500; text-decoration: none; border-radius: 20px; }
-.top a:hover { background: #DDE2EC; }
+.links { justify-self: end; display: flex; align-items: center; gap: 8px; }
+.links a { padding: 7px 14px; color: #fff; font-size: 15px; font-weight: 500; text-decoration: none; border-radius: 20px; }
+.links a:hover { color: #A3AEC4; }
+.links .store { padding: 7px 18px; background: #fff; color: #03050C; }
+.links .store:hover { background: #DDE2EC; color: #03050C; }
 
 .lesson { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 60px; align-items: center; min-height: 100vh; min-height: 100svh; padding: 88px 0 24px; }
 .lesson h2 { font-size: clamp(29px, 3.2vw, 46px); text-wrap: initial; }
@@ -206,7 +209,9 @@
   .top { height: 96px; }
   .top .wrap { grid-template-columns: 1fr auto; grid-template-rows: 48px 48px; width: calc(100% - 32px); }
   .top > .wrap > b { font-size: 21px; }
-  .top a { grid-column: 2; grid-row: 1; padding: 4px 14px; font-size: 14px; }
+  .links { grid-column: 2; grid-row: 1; gap: 4px; }
+  .links a { padding: 10px 12px; font-size: 14px; }
+  .links .store { padding: 4px 14px; }
   .sections { grid-column: 1 / -1; grid-row: 2; gap: 0; }
   .sections button { flex: 1; min-width: 0; padding: 0; font-size: 16px; text-align: center; }
   .lesson { grid-template-columns: minmax(0, 1fr); gap: 26px; align-content: start; padding: 120px 0 56px; }

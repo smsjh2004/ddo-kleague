@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>화성종합경기타운 3D 좌석뷰 - 또직관</title>
+<meta name="description" content="화성종합경기타운을 3D로 둘러보고, 앉고 싶은 자리에서 경기장이 어떻게 보이는지 확인해요.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ddojik.com/stadium/">
+<meta property="og:title" content="화성종합경기타운 3D 좌석뷰">
+<meta property="og:description" content="앉고 싶은 자리에서 미리 보기">
+<meta property="og:image" content="https://ddojik.com/stadium/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:site_name" content="또직관">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0A0E16">
+<link rel="canonical" href="https://ddojik.com/stadium/">
+<link rel="icon" href="../icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="modulepreload" href="three.js">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="intro">
+<canvas id="scene" aria-label="화성종합경기타운 3D 모형"></canvas>
+
+<header>
+  <a class="home" href="../" aria-label="또직관 홈"><img src="../icon.png" width="44" height="44" alt=""></a>
+  <details id="pick">
+    <summary><h1>화성종합경기타운</h1><svg viewBox="0 0 12 8" width="12" aria-hidden="true"><path d="M1 1.5l5 5 5-5"/></svg></summary>
+    <ul>
+      <li><button id="here" aria-current="true">화성종합경기타운</button></li>
+      <li><a href="suwon/">수원월드컵경기장</a></li>
+      <li><a href="seoul/">서울월드컵경기장</a></li>
+      <li>전주월드컵경기장<span>준비 중</span></li>
+      <li>울산문수축구경기장<span>준비 중</span></li>
+      <li>대구iM뱅크PARK<span>준비 중</span></li>
+      <li class="source">주변 지도 © OpenStreetMap contributors</li>
+    </ul>
+  </details>
+  <details id="filter">
+    <summary aria-label="필터"><svg viewBox="0 0 24 24" width="22" aria-hidden="true"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/></svg></summary>
+    <div class="panel">
+      <div class="two"><button id="day" aria-pressed="false">낮</button><button id="night" aria-pressed="true">밤</button></div>
+      <label for="hour">시간<output id="hourNow" for="hour"></output></label>
+      <div class="slide">
+        <input id="hour" type="range" min="36" max="132" step="1">
+        <button data-hour="14">2시</button><button data-hour="16.5">4시 30분</button><button data-hour="19">7시</button>
+      </div>
+      <label for="month">월<output id="monthNow" for="month"></output></label>
+      <input id="month" type="range" min="1" max="12" step="1">
+      <label for="crowd">관중<output id="crowdNow" for="crowd"></output></label>
+      <div class="slide">
+        <input id="crowd" type="range" min="0" max="13000" step="100">
+        <button id="average"></button>
+      </div>
+      <div class="sort" role="group" aria-label="날씨">
+        <button data-weather="clear" aria-pressed="false">맑음</button><button data-weather="cloud" aria-pressed="false">흐림</button><button data-weather="rain" aria-pressed="false">비</button><button data-weather="snow" aria-pressed="false">눈</button><button data-weather="fog" aria-pressed="false">안개</button><button data-weather="dust" aria-pressed="false">황사</button><button data-weather="thunder" aria-pressed="false">천둥번개</button><button data-weather="typhoon" aria-pressed="false">태풍</button>
+      </div>
+    </div>
+  </details>
+  <button id="wide" aria-pressed="false" aria-label="전체화면"><svg viewBox="0 0 24 24" width="22" aria-hidden="true"><path class="out" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="in" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
+</header>
+
+<section id="card" aria-live="polite">
+  <nav id="ways" hidden>
+    <button id="back"><svg viewBox="0 0 24 24" width="20" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>뒤로</button>
+    <button id="all"><svg viewBox="0 0 24 24" width="20" aria-hidden="true"><ellipse cx="12" cy="12" rx="10" ry="8"/><rect x="7.5" y="9" width="9" height="6" rx="1"/></svg>전체 좌석</button>
+    <button id="wave" aria-pressed="false" hidden><svg viewBox="0 0 24 24" width="20" aria-hidden="true"><path d="M5 22V3c5-3 9 3 15 0v11c-6 3-10-3-15 0"/></svg>깃발뷰</button>
+  </nav>
+  <div id="home">
+    <dl>
+      <div id="nextFact"><dt>다음 홈 경기</dt><dd id="next"></dd></div>
+      <div id="recordFact"><dt id="recordYear">홈 전적</dt><dd id="record"></dd></div>
+      <div><dt>2026 홈 평균 관중</dt><dd id="gates"></dd></div>
+    </dl>
+    <div id="zones">
+      <button data-zone="W"><b>W석</b><span id="priceW"></span><small id="shadeW"></small></button>
+      <button data-zone="E"><b>E석</b><span id="priceE"></span><small id="shadeE"></small></button>
+      <button data-zone="R"><b>R석(서포터즈석)</b><span id="priceR"></span><small id="shadeR"></small></button>
+      <button data-zone="S"><b>S석(원정석)</b><span id="priceS"></span><small id="shadeS"></small></button>
+    </div>
+    <a class="app" href="https://play.google.com/store/apps/details?id=com.kleaguediary.app"><svg viewBox="0 0 24 24" width="18" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4l3.5 3.5L8.5 19zM14 6.5l3.5 3.5"/></svg>앱에 직관 기록하기</a>
+  </div>
+  <div id="picked" hidden>
+    <div class="what">
+      <h2 id="seat"></h2>
+      <p id="about"></p>
+      <p class="view"><span id="goal"></span><span id="air"></span></p>
+    </div>
+    <!-- When the season opens: <a id="buy" href="https://www.hwaseongfc.com/ticket/ticket.php" target="_blank" rel="noopener">예매하기</a> -->
+    <button id="buy" disabled>예매하기<small>시즌이 시작하면 열려요!</small></button>
+    <div id="keep"><button class="app" id="share"><svg viewBox="0 0 24 24" width="18" aria-hidden="true"><path d="M12 15V3M7.5 7L12 2.5 16.5 7M6 11H5v10h14V11h-1"/></svg>공유하기</button><a class="app" href="https://play.google.com/store/apps/details?id=com.kleaguediary.app"><svg viewBox="0 0 24 24" width="18" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4l3.5 3.5L8.5 19zM14 6.5l3.5 3.5"/></svg>앱에 직관 기록하기</a></div>
+  </div>
+</section>
+
+<dialog id="sheet" aria-labelledby="sheetName">
+  <h2 id="sheetName">이 자리 공유</h2>
+  <button id="shut" aria-label="닫기"><svg viewBox="0 0 24 24" width="20" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+  <div class="ticket">
+    <canvas id="shot" width="224" height="224" aria-hidden="true"></canvas>
+    <div><b id="sheetSeat"></b><span>화성종합경기타운</span><span id="sheetLink"></span></div>
+  </div>
+  <p>링크를 받은 사람도 이 자리에서 보는 경기장을 바로 볼 수 있어요.</p>
+  <button id="copy">링크 복사</button>
+  <button id="send">다른 앱으로 보내기</button>
+</dialog>
+
+<noscript><p class="fail">자바스크립트를 켜야 볼 수 있어요.</p></noscript>
+<p id="fail" class="fail" hidden>이 기기에서는 3D를 열 수 없어요. <a href="../">또직관 홈으로</a></p>
+<script type="module" src="hwaseong/site.js"></script>
+</body>
+</html>
