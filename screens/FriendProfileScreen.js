@@ -1,13 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Text, View, Image, FlatList, ActivityIndicator, StyleSheet } from 'react-native';
 import { Colors } from '../constants/Colors';
 import useBack from '../hooks/useBack';
 import { sectionLabelBase } from '../constants/sharedStyles';
-import { listFriendDiaryLogs } from '../utils/api';
+import { listFriendDiaryLogs, listFriendshipsWith } from '../utils/api';
 import { getAchievements, recordOf } from '../utils/achievements';
 import FeedPost from '../components/FeedPost';
 import FriendLogDetailScreen from './FriendLogDetailScreen';
-import { friendLogOf } from '../utils/friendLog';
+import { friendLogOf, relationOf } from '../utils/friendLog';
 import SafetyMenu from '../components/SafetyMenu';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import DetailLayer from '../components/ui/DetailLayer';
@@ -15,7 +15,7 @@ import useFeedDetail from '../hooks/useFeedDetail';
 import LoadError from '../components/ui/LoadError';
 import ScreenHeader from '../components/ui/ScreenHeader';
 
-export default function FriendProfileScreen({ theme = 'light', friend, onBack, onBlocked, myLogs = [], myTeam }) {
+export default function FriendProfileScreen({ theme = 'light', friend, userId, onBack, onBlocked, onGone, myLogs = [], myTeam }) {
   const activeColors = Colors[theme];
 
   const [logs, setLogs] = useState(null); // null while loading
@@ -23,14 +23,23 @@ export default function FriendProfileScreen({ theme = 'light', friend, onBack, o
   const [attempt, setAttempt] = useState(0);
   const { viewing, transition, open, close } = useFeedDetail();
 
+  const gone = useRef(onGone);
+  useEffect(() => { gone.current = onGone; });
+
   useEffect(() => {
     let cancelled = false;
     setError(null);
-    listFriendDiaryLogs(friend.id)
-      .then((rows) => { if (!cancelled) setLogs((rows || []).map(friendLogOf)); })
+    // Someone who left or unfriended me reads as an empty diary, not an error,
+    // so ask whether we are still friends too.
+    Promise.all([listFriendshipsWith(userId, friend.id), listFriendDiaryLogs(friend.id)])
+      .then(([links, rows]) => {
+        if (cancelled) return;
+        if (relationOf(links || [], userId) !== 'friend') gone.current();
+        else setLogs((rows || []).map(friendLogOf));
+      })
       .catch((reason) => { if (!cancelled) setError(reason); });
     return () => { cancelled = true; };
-  }, [friend.id, attempt]);
+  }, [friend.id, userId, attempt]);
 
   const isLoading = logs === null;
   const safeLogs = logs || [];

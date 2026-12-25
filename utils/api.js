@@ -447,6 +447,22 @@ export async function removeFriend(userId, otherId) {
   });
 }
 
+// Friends who deleted their account: [{ id, left_at }] with nothing about who
+// they were (supabase/migration_departed_friends.sql), or null when the read failed.
+export async function listDepartedFriends(userId) {
+  return safeCall('탈퇴한 친구 조회', () =>
+    supabase.from('departed_friends').select('id, left_at')
+      .eq('owner_id', userId)
+      .order('left_at', { ascending: false })
+  );
+}
+
+export async function removeDepartedFriend(userId, id) {
+  return friendCall('탈퇴한 친구 지우기', () =>
+    supabase.from('departed_friends').delete().eq('owner_id', userId).eq('id', id)
+  );
+}
+
 // Report and block (supabase/migration_report_block.sql). These return
 // { ok, code } instead of data, because both RPCs return nothing on success:
 // a null from safeCall could not tell success from failure.

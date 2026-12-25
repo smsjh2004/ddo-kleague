@@ -32,6 +32,8 @@ import {
   cancelFriendRequest,
   listSentRequests,
   listBlocks,
+  listDepartedFriends,
+  removeDepartedFriend,
   unblockUser,
 } from '../utils/api';
 import { errorAlert } from '../utils/apiError';
@@ -80,6 +82,7 @@ export default function FriendsScreen({
   const [feedLoading, setFeedLoading] = useState(false);
   const feed = useFeedDetail();
   const [blocks, setBlocks] = useState([]);
+  const [departed, setDeparted] = useState([]); // friends who deleted their account
   const [sentRequests, setSentRequests] = useState([]);
   const [sentNames, setSentNames] = useState({});
   const [listError, setListError] = useState(null);
@@ -146,6 +149,7 @@ export default function FriendsScreen({
       refreshPendingRequests(),
       refreshSentRequests(),
       refreshBlocks(),
+      refreshDeparted(),
     ]);
     setListError(results.find((r) => r.status === 'rejected')?.reason || null);
   };
@@ -153,6 +157,11 @@ export default function FriendsScreen({
   const refreshBlocks = async () => {
     const rows = await listBlocks(userId);
     if (rows) setBlocks(rows);
+  };
+
+  const refreshDeparted = async () => {
+    const rows = await listDepartedFriends(userId);
+    if (rows) setDeparted(rows);
   };
 
   // Blocking ended the friendship or request on the server: leave their
@@ -163,6 +172,12 @@ export default function FriendsScreen({
     setFeedLogs(null);
     setSearchResult(null);
     void refreshAll();
+  };
+
+  // They unfriended or blocked me, or left, after this list was loaded.
+  const handleFriendGone = () => {
+    handleBlocked();
+    showAlert('볼 수 없는 프로필이에요', '친구가 아니거나 탈퇴한 사용자예요.');
   };
 
   const confirmUnblock = (row) => {
@@ -322,8 +337,10 @@ export default function FriendsScreen({
       <FriendProfileScreen
         theme={theme}
         friend={viewingFriend}
+        userId={userId}
         onBack={() => setViewingFriend(null)}
         onBlocked={handleBlocked}
+        onGone={handleFriendGone}
         myLogs={myLogs}
         myTeam={myTeam}
       />
@@ -577,7 +594,7 @@ export default function FriendsScreen({
           내 친구 {friends.length}
         </Text>
         {listError && <LoadError theme={theme} error={listError} onRetry={refreshAll} style={friends.length > 0 && styles.listError} />}
-        {friends.length === 0 ? !listError && (
+        {friends.length === 0 && departed.length === 0 ? !listError && (
           <View style={[styles.emptyBox, { borderColor: activeColors.borderColor }]}>
             <Ionicons name="people-outline" size={28} color={activeColors.textMuted} />
             <Text style={[styles.emptyText, { color: activeColors.textMuted }]}>
@@ -606,6 +623,17 @@ export default function FriendsScreen({
             </View>
           ))
         )}
+        {departed.map((d) => (
+          <View key={d.id} style={[styles.friendRow, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
+            <View style={styles.friendRowInfo}>
+              <Ionicons name="person-circle-outline" size={34} color={activeColors.textMuted} />
+              <Text style={[styles.friendName, { flex: 1, color: activeColors.textMuted }]}>탈퇴한 사용자입니다</Text>
+            </View>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="탈퇴한 사용자 지우기" onPress={() => change(() => removeDepartedFriend(userId, d.id))} style={styles.removeBtn} activeOpacity={0.7}>
+              <Ionicons name="close" size={17} color={activeColors.textMuted} />
+            </TouchableOpacity>
+          </View>
+        ))}
 
         {/* 차단한 사용자 */}
         {blocks.length > 0 && (

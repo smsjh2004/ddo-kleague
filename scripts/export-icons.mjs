@@ -33,11 +33,16 @@ const FOREGROUND = svg({ bg: null, scale: 0.76 });
 const SPLASH = svg({ bg: null, scale: 0.85 });
 const ROUND = svg({ round: true });
 
+// The picture messengers show above a friend link. They crop a square icon.
+const SHARE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+<rect width="1200" height="630" fill="${NAVY}"/><g transform="translate(600 315) scale(0.86) translate(-512 -512)">${TICKET}</g></svg>`;
+
 const jobs = [
   ['assets/icon.png', FULL, 1024, 'png'],
   ['assets/adaptive-icon.png', FOREGROUND, 1024, 'png'],
   ['assets/favicon.png', FULL, 196, 'png'],
   ['docs/icon.png', FULL, 1024, 'png'],
+  ['docs/friend-share.png', SHARE, [1200, 630], 'png'],
   ['store/graphics/icon-512.png', FULL, 512, 'png'],
 ];
 const RES = 'android/app/src/main/res';
@@ -61,8 +66,8 @@ function exportIcons() {
     img.src = 'data:image/svg+xml;base64,' + btoa(code);
     await img.decode();
     const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = size;
-    canvas.getContext('2d').drawImage(img, 0, 0, size, size);
+    [canvas.width, canvas.height] = Array.isArray(size) ? size : [size, size];
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
     lines.push(path + ' ' + canvas.toDataURL('image/' + type, 1));
   }
   document.getElementById('out').textContent = lines.join('\\n');
