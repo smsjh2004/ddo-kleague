@@ -25,7 +25,7 @@ const banned = (file) => ({
 });
 
 module.exports = defineConfig([
-  { ignores: ['android/**', 'ios/**', 'dist/**', 'design-*/**', 'store/**', '.claude/**', 'CLAUDE-SECURITY-*/**', 'supabase/functions/**', 'constants/legal.js', 'PreviewHarness.js'] },
+  { ignores: ['android/**', 'ios/**', 'dist/**', 'design-*/**', 'store/**', '.claude/**', 'CLAUDE-SECURITY-*/**', 'supabase/functions/**', 'constants/legal.js', 'PreviewHarness.js', 'docs/stadium/three.js'] },
   expo,
   {
     plugins: { diary },

@@ -3,6 +3,10 @@
     "name": "또직관",
     "slug": "kleague-diary-app",
     "version": "1.0.0",
+    "runtimeVersion": "2",
+    "updates": {
+      "url": "https://u.expo.dev/eaa0a9f8-3d1c-4e39-af92-4a9f4a31ec8a"
+    },
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "kleaguediary",

@@ -16,6 +16,7 @@ node_modules/
 dist/
 web-build/
 builds/
+modules/*/android/build/
 android/.gradle/
 android/build/
 android/app/build/

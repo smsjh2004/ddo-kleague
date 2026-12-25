@@ -61,6 +61,7 @@ import RewardSheet, { showReward } from './components/RewardSheet';
 import useSchedule from './hooks/useSchedule';
 import useCharacter, { localToday } from './hooks/useCharacter';
 import { sendConsent } from './utils/consent';
+import { askForStoreUpdate } from './utils/storeUpdate';
 import { earnings, earningsGained, POINTS, cleanAd } from './utils/characterPoints';
 import { totalBingoLines } from './constants/stadiumBingo';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -170,6 +171,10 @@ export default function App() {
   // User content is not part of the login gate. Failed reads retain that user's
   // cache; an account switch invalidates every late result from the old user.
   const readyUserId = auth.status === 'ready' && hasProfile ? session?.user.id : null;
+  // Once per launch, when the main screen is up to show the question.
+  useEffect(() => {
+    if (readyUserId) void askForStoreUpdate().catch(() => {});
+  }, [readyUserId]);
   const character = useCharacter({ userId: readyUserId, logs, myTeam, goods, goodsLogLinks, send: (op) => outbox.current?.push(op) });
   const applyCharacterRef = useRef(null);
   applyCharacterRef.current = character.applyRemote;
