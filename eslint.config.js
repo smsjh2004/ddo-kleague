@@ -11,11 +11,16 @@ const HOMES = [
   only(['utils/ads.js'], 'react-native-google-mobile-ads', 'Use utils/ads: it has the web version and the ad-free check.'),
   only(['utils/crashReporting.js'], '@sentry/react-native', 'Use reportError from utils/reportError: every caught error goes through one place.'),
 ];
+// Parts of react-native with a home of their own.
+const RN_HOMES = [
+  { file: 'utils/appAlert.js', importNames: ['Alert'], message: 'Use showAlert from utils/appAlert: Alert does nothing on web and ignores the theme.' },
+  { file: 'components/ui/AppModal.js', importNames: ['Modal'], message: 'Use components/ui/AppModal: on iOS a second Modal on the same screen never opens.' },
+];
 const banned = (file) => ({
   paths: [
     ...HOMES.filter((home) => !home.files.includes(file)).map(({ name, message }) => ({ name, message })),
     { name: '@expo/vector-icons', message: "Import one set, such as '@expo/vector-icons/Ionicons': the package root bundles all 19 icon fonts (4 MB)." },
-    { name: 'react-native', importNames: ['Alert'], message: 'Use showAlert from utils/appAlert: Alert does nothing on web and ignores the theme.' },
+    ...RN_HOMES.filter((home) => home.file !== file).map(({ importNames, message }) => ({ name: 'react-native', importNames, message })),
   ],
 });
 
@@ -41,7 +46,7 @@ module.exports = defineConfig([
       'react-hooks/set-state-in-effect': 'off',
     },
   },
-  ...['utils/storage.js', 'utils/supabaseClient.js', 'utils/ads.js', 'utils/crashReporting.js'].map((file) => ({
+  ...['utils/storage.js', 'utils/supabaseClient.js', 'utils/ads.js', 'utils/crashReporting.js', 'utils/appAlert.js'].map((file) => ({
     files: [file],
     rules: { 'no-restricted-imports': ['error', banned(file)] },
   })),
@@ -55,6 +60,10 @@ module.exports = defineConfig([
         patterns: [{ group: ['**/supabaseClient'], message: 'Screens talk to the server through utils/api, which has the timeouts and the dummy-data guard.' }],
       }],
     },
+  },
+  {
+    files: ['components/ui/AppModal.js'],
+    rules: { 'no-restricted-imports': ['error', banned('components/ui/AppModal.js')] },
   },
   {
     files: ['utils/**/*.js', 'constants/**/*.js', 'components/**/*.js', 'hooks/**/*.js'],

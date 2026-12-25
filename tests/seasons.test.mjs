@@ -87,7 +87,7 @@ test('play-offs, the super cup and borrowed grounds keep their own names', () =>
 
 test('the 2026 season is complete', async () => {
   const { readFileSync } = await import('node:fs');
-  const schedule = JSON.parse(readFileSync(new URL('../constants/schedule.json', import.meta.url)));
+  const schedule = JSON.parse(readFileSync(new URL('../docs/schedule.json', import.meta.url))).games;
   assert.equal(new Set(schedule.map((m) => m.id)).size, schedule.length);
   const k1 = schedule.filter((m) => m.league === 'K1' && seasonOf(m.date) === 2026);
   SEASON_TEAMS[2026].K1.forEach((t) => assert.equal(k1.filter((m) => m.home === t || m.away === t).length, 38, t));
@@ -96,7 +96,7 @@ test('the 2026 season is complete', async () => {
 
 test('2025 is complete, with every final score', async () => {
   const { readFileSync } = await import('node:fs');
-  const schedule = JSON.parse(readFileSync(new URL('../constants/schedule.json', import.meta.url)));
+  const schedule = JSON.parse(readFileSync(new URL('../docs/schedule.json', import.meta.url))).games;
   const games = schedule.filter((m) => seasonOf(m.date) === 2025);
   const count = (league) => games.filter((m) => m.league === league).length;
   assert.deepEqual(['K1', 'K2', '승강PO', '코리아컵'].map(count), [228, 275, 4, 59]);
@@ -111,7 +111,7 @@ test('2025 is complete, with every final score', async () => {
 
 test('AFC games always have a K League club, and only those clubs are filters', async () => {
   const { readFileSync } = await import('node:fs');
-  const schedule = JSON.parse(readFileSync(new URL('../constants/schedule.json', import.meta.url)));
+  const schedule = JSON.parse(readFileSync(new URL('../docs/schedule.json', import.meta.url))).games;
   const afc = schedule.filter((m) => isAfcGame(m.league));
   assert.deepEqual([2025, 2026, 2027].map((y) => afc.filter((m) => seasonOf(m.date) === y).length), [36, 43, 6]);
   afc.forEach((m) => assert.ok(leagueOf(m.home, m.date) || leagueOf(m.away, m.date), `${m.date} ${m.home}`));
@@ -129,7 +129,7 @@ test('a run leaves cup and AFC games alone and stores final scores', () => {
 
 test('one ground has one name, however it was typed', async () => {
   const { readFileSync } = await import('node:fs');
-  const schedule = JSON.parse(readFileSync(new URL('../constants/schedule.json', import.meta.url)));
+  const schedule = JSON.parse(readFileSync(new URL('../docs/schedule.json', import.meta.url))).games;
   const borrowed = ['상주시민운동장', '순천팔마종합운동장', '춘천송암스포츠타운'];
   schedule.filter((m) => m.league !== '코리아컵' && !isAfcGame(m.league) && !borrowed.includes(m.stadium))
     .forEach((m) => assert.equal(m.stadium, homeStadium(m.home, m.date)));

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Animated, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Animated, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import Modal from './ui/AppModal';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import BottomInset from './BottomInset';
 import SeasonChips from './ui/SeasonChips';

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Modal, View, Text, StyleSheet, Animated } from 'react-native';
+import { View, Text, StyleSheet, Animated } from 'react-native';
+import Modal from './ui/AppModal';
 import { registerAchievementListener } from '../utils/achievementAlert';
 import { Accent, Radius } from '../constants/theme';
 import { haptic, useReduceMotion } from '../utils/motion';

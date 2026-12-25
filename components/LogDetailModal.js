@@ -1,5 +1,6 @@
 import React from 'react';
-import { Animated, Modal, View } from 'react-native';
+import { Animated, View } from 'react-native';
+import Modal from './ui/AppModal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '../constants/Colors';
 import { webContentWidth } from '../constants/sharedStyles';

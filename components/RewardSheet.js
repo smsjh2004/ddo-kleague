@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Modal, View, Text, StyleSheet, Animated, Pressable } from 'react-native';
+import { View, Text, StyleSheet, Animated, Pressable } from 'react-native';
+import Modal from './ui/AppModal';
 import CharacterAvatar from './CharacterAvatar';
 import PressableScale from './ui/PressableScale';
 import { Gold, Radius } from '../constants/theme';

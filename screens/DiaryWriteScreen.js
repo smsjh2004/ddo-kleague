@@ -9,10 +9,11 @@ import {
   Pressable,
   ScrollView,
   TextInput,
-  Modal,
   Image,
   Animated,
 } from 'react-native';
+import { newId } from '../utils/ids';
+import Modal from '../components/ui/AppModal';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import BottomInset from '../components/BottomInset';
@@ -392,7 +393,7 @@ export default function DiaryWriteScreen({
         : companionChip;
 
     const newLog = {
-      id: editLogData ? editLogData.id : Date.now().toString(),
+      id: editLogData ? editLogData.id : newId(),
       homeTeam,
       awayTeam,
       homeScore: parseInt(homeScore, 10),
@@ -411,8 +412,8 @@ export default function DiaryWriteScreen({
 
     // A row left without an amount is not a 0원 expense; drop it.
     // Switched off, the entries are kept in case it goes back on, but not saved.
-    const integratedExpenses = (expenseTrackingEnabled ? expenseEntries : []).filter((e) => parseInt(e.amount, 10) > 0).map((e, i) => ({
-      id: 'exp-' + Date.now() + '-' + i,
+    const integratedExpenses = (expenseTrackingEnabled ? expenseEntries : []).filter((e) => parseInt(e.amount, 10) > 0).map((e) => ({
+      id: newId('exp-'),
       matchId: newLog.id,
       matchTitle: `${homeTeam} VS ${awayTeam}`,
       date: date.trim(),
@@ -486,11 +487,25 @@ export default function DiaryWriteScreen({
   const pickerSeason = seasonOf(date);
   const pickerTeams = teamsOf(pickerSeason);
 
+  // One of five choices in a row: 날씨 and 함께 간 사람 look the same.
+  const renderOption = (key, label, isActive, onPress, icon) => (
+    <TouchableOpacity
+      key={key}
+      style={[styles.optionBtn, { borderColor: isActive ? ink : activeColors.borderColor, backgroundColor: isActive ? inkFill : activeColors.bgTag }]}
+      onPress={onPress}
+      accessibilityRole="radio"
+      accessibilityState={{ selected: isActive }}
+    >
+      {icon && <Ionicons name={icon} size={16} color={isActive ? ink : activeColors.textMuted} />}
+      <Text style={[styles.optionText, { color: isActive ? ink : activeColors.textBody }]}>{label}</Text>
+    </TouchableOpacity>
+  );
+
   return (
     <View style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
       {renderStepper()}
 
-      <ScrollView contentContainerStyle={styles.scrollContainer} keyboardShouldPersistTaps="handled">
+      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.scrollContainer} keyboardShouldPersistTaps="handled">
         
         {/* Three steps: the match, the experience, then optional details. */}
         {step === 1 && entryMode === 'pick' && (
@@ -755,41 +770,9 @@ export default function DiaryWriteScreen({
             <View style={styles.inputGroup}>
               <Text style={[styles.inputLabel, { color: activeColors.textBody, marginBottom: 8 }]}>날씨</Text>
               <View style={{ flexDirection: 'row', gap: 6 }}>
-                {[...WEATHERS, OTHER_WEATHER].map((wOpt) => {
-                  const isActive = weather === wOpt;
-                  return (
-                    <TouchableOpacity
-                      key={wOpt}
-                      style={[
-                        styles.weatherBtn,
-                        {
-                          flex: 1,
-                          flexDirection: 'row',
-                          gap: 4,
-                          height: 44,
-                          borderRadius: 8,
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          borderWidth: 1.5,
-                          borderColor: isActive ? ink : activeColors.borderColor,
-                          backgroundColor: isActive ? inkFill : activeColors.bgTag,
-                        }
-                      ]}
-                      onPress={() => setWeather(wOpt)}
-                      accessibilityRole="radio"
-                      accessibilityState={{ selected: isActive }}
-                    >
-                      <Ionicons name={WEATHER_ICONS[wOpt]} size={16} color={isActive ? ink : activeColors.textMuted} />
-                      <Text style={{
-                        fontSize: 13,
-                        fontWeight: '700',
-                        color: isActive ? ink : activeColors.textBody
-                      }}>
-                        {wOpt.replace(/^[^\p{L}]+/u, '')}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
+                {[...WEATHERS, OTHER_WEATHER].map((wOpt) => renderOption(
+                  wOpt, wOpt.replace(/^[^\p{L}]+/u, ''), weather === wOpt, () => setWeather(wOpt), WEATHER_ICONS[wOpt],
+                ))}
               </View>
               {weather === OTHER_WEATHER && (
                 <TextInput
@@ -807,43 +790,17 @@ export default function DiaryWriteScreen({
             {/* Companion Chips Selection */}
             <View style={styles.inputGroup}>
               <Text style={[styles.inputLabel, { color: activeColors.textBody, marginBottom: 8 }]}>함께 간 사람</Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                {['혼관', '친구', '가족', '연인', '기타'].map((cOpt) => {
-                  const isActive = companionChip === cOpt;
-                  return (
-                    <TouchableOpacity
-                      key={cOpt}
-                      style={{
-                        paddingHorizontal: 16,
-                        height: 40,
-                        borderRadius: 8,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        borderWidth: 1.5,
-                        borderColor: isActive ? ink : activeColors.borderColor,
-                        backgroundColor: isActive ? inkFill : activeColors.bgTag,
-                      }}
-                      onPress={() => {
-                        setCompanionChip(cOpt);
-                        if (cOpt !== '기타' && cOpt !== '친구') {
-                          setCustomCompanionText('');
-                        }
-                        if (cOpt !== '친구') {
-                          setCompanionSlots([]);
-                          setFriendListOpen(false);
-                        }
-                      }}
-                    >
-                      <Text style={{
-                        fontSize: 13,
-                        fontWeight: '700',
-                        color: isActive ? ink : activeColors.textBody
-                      }}>
-                        {cOpt}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
+              <View style={{ flexDirection: 'row', gap: 6 }}>
+                {['혼관', '친구', '가족', '연인', '기타'].map((cOpt) => renderOption(cOpt, cOpt, companionChip === cOpt, () => {
+                  setCompanionChip(cOpt);
+                  if (cOpt !== '기타' && cOpt !== '친구') {
+                    setCustomCompanionText('');
+                  }
+                  if (cOpt !== '친구') {
+                    setCompanionSlots([]);
+                    setFriendListOpen(false);
+                  }
+                }, cOpt === '기타' ? WEATHER_ICONS[OTHER_WEATHER] : null))}
               </View>
 
               {companionChip === '친구' && (
@@ -1799,6 +1756,8 @@ const styles = StyleSheet.create({
   formTitleRow: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 2, marginBottom: 8 },
   pickBack: { fontSize: 13, fontWeight: '800' },
   dayGames: { gap: 8, paddingBottom: 12 },
+  optionBtn: { flex: 1, flexDirection: 'row', gap: 4, height: 44, borderRadius: 8, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  optionText: { fontSize: 13, fontWeight: '700' },
   dayGame: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 14, minHeight: 40, justifyContent: 'center' },
   dayGameText: { fontSize: 13, fontWeight: '700' },
   dupNote: {

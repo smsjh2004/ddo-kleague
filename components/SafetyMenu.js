@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Modal, View, Text, TextInput, Pressable, TouchableOpacity, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, Text, TextInput, Pressable, TouchableOpacity, ActivityIndicator, StyleSheet } from 'react-native';
+import Modal from './ui/AppModal';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Colors } from '../constants/Colors';
 import { Radius } from '../constants/theme';

@@ -118,7 +118,7 @@ export default function ProfileEditScreen({
         )}
       />
 
-      <ScrollView contentContainerStyle={styles.scrollContainer} keyboardShouldPersistTaps="handled">
+      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.scrollContainer} keyboardShouldPersistTaps="handled">
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="사진 선택" onPress={pickAvatar} activeOpacity={0.8} style={styles.avatarTouch}>
           {avatarUri ? (
             <Image source={{ uri: avatarUri }} style={styles.avatarImage} />

@@ -1,5 +1,6 @@
 import React from 'react';
-import { Animated, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Animated, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import Modal from './AppModal';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import BottomInset from '../BottomInset';
 import { Colors } from '../../constants/Colors';

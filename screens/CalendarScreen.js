@@ -5,14 +5,13 @@ import {
   View,
   TouchableOpacity,
   ScrollView,
-  Modal,
   Dimensions,
   Animated,
   PanResponder,
   TouchableWithoutFeedback,
 } from 'react-native';
+import Modal from '../components/ui/AppModal';
 import BottomInset from '../components/BottomInset';
-import MOCK_SCHEDULE from '../constants/schedule.json';
 import { LATEST_SEASON, isAfcGame, regionName, seasonsIn, teamsByLeague } from '../constants/TeamData';
 import SeasonMenu from '../components/ui/SeasonMenu';
 import { Colors } from '../constants/Colors';
@@ -63,12 +62,12 @@ export default function CalendarScreen({
   theme = 'light',
   logs = [],
   myTeam,
-  schedule = [],
+  schedule,
   isAdFree = false,
   onWriteDiary,
   onViewDiaryDetail,
 }) {
-  const matchesSource = schedule && schedule.length > 0 ? schedule : MOCK_SCHEDULE;
+  const matchesSource = schedule;
   const todayStr = getTodayString();
   const [currentDate, setCurrentDate] = useState(() => savedView?.currentDate || new Date()); // Root baseline date
   const [selectedDay, setSelectedDay] = useState(() => (savedView ? savedView.selectedDay : null));

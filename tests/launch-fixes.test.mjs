@@ -16,7 +16,7 @@ const { adsAllowed, setAdFree } = await import('../utils/adFree.js');
 const { earnings } = await import('../utils/characterPoints.js');
 const { calculateOutcome, getAchievements } = await import('../utils/achievements.js');
 const { friendsOf } = await import('../utils/friendLog.js');
-const schedule = JSON.parse(readFileSync(new URL('../constants/schedule.json', import.meta.url)));
+const schedule = JSON.parse(readFileSync(new URL('../docs/schedule.json', import.meta.url))).games;
 
 test('every club has a short region name, and no two clubs share one', () => {
   const clubs = [...new Set(Object.values(SEASON_TEAMS).flatMap(({ K1, K2 }) => [...K1, ...K2]))];

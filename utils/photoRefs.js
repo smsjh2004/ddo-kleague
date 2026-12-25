@@ -11,6 +11,12 @@ const SIGNED = new RegExp(`/storage/v1/object/sign/${PHOTO_BUCKET}/([^?]+)\\?`);
 
 export const isLocalUri = (value) => typeof value === 'string' && /^(file|content):/.test(value);
 export const isRef = (value) => typeof value === 'string' && value.startsWith(PREFIX);
+// iOS gives the app folder a new path on every update, so a saved path to a kept
+// photo goes stale while the file itself is still there.
+export function currentLocalUri(uri, documentDirectory) {
+  const kept = isLocalUri(uri) && uri.match(/\/Documents\/(photos\/[^/]+)$/);
+  return kept && documentDirectory ? documentDirectory + kept[1] : uri;
+}
 const refPath = (ref) => ref.slice(PREFIX.length);
 export const makeRef = (path) => PREFIX + path;
 

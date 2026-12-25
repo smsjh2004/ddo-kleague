@@ -6,10 +6,11 @@ import {
   TouchableOpacity,
   ScrollView,
   TextInput,
-  Modal,
   Animated,
   PanResponder,
 } from 'react-native';
+import { newId } from '../utils/ids';
+import Modal from '../components/ui/AppModal';
 import BottomInset from '../components/BottomInset';
 import DatePickerSheet from '../components/DatePickerSheet';
 import KeyboardSpace from '../components/KeyboardSpace';
@@ -197,7 +198,7 @@ export default function WalletScreen({
       category: formCategory,
       amount: formAmount,
       memo: formMemo,
-      newId: Date.now().toString(),
+      newId: newId(),
     }));
     setFormVisible(false);
   };

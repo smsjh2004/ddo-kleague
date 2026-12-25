@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import Modal from './ui/AppModal';
 import { Colors } from '../constants/Colors';
 import { useReduceMotion } from '../utils/motion';
 import TeamBadge from './TeamBadge';

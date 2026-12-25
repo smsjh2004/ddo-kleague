@@ -4,14 +4,15 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as ImageManipulator from 'expo-image-manipulator';
 import { supabase } from './supabaseClient';
 import { storage } from './storage';
-import { PHOTO_BUCKET, fileName, isLocalUri, makeRef, signDeep } from './photoRefs';
+import { PHOTO_BUCKET, currentLocalUri, fileName, isLocalUri, makeRef, signDeep } from './photoRefs';
 
 const MAX_WIDTH = 1600;
 const SIGNED_SECONDS = 7 * 24 * 60 * 60;
 
 // The picker hands out cache files, which Android may delete before an offline
 // upload gets its turn. Copy them somewhere that lasts.
-export async function keepLocalCopy(uri) {
+export async function keepLocalCopy(picked) {
+  const uri = currentLocalUri(picked, FileSystem.documentDirectory);
   if (Platform.OS === 'web' || !isLocalUri(uri) || uri.startsWith(FileSystem.documentDirectory)) return uri;
   try {
     const dir = `${FileSystem.documentDirectory}photos/`;
@@ -31,7 +32,7 @@ export async function keepLocalCopy(uri) {
 export async function hasLocalPhoto(...values) {
   if (Platform.OS === 'web') return false;
   for (const uri of values.flat().filter(isLocalUri)) {
-    const info = await FileSystem.getInfoAsync(uri).catch(() => null);
+    const info = await FileSystem.getInfoAsync(currentLocalUri(uri, FileSystem.documentDirectory)).catch(() => null);
     if (info?.exists) return true;
   }
   return false;
@@ -47,8 +48,9 @@ function asWriteError(error) {
 }
 
 // Resolves to a storage ref, or null when the file is not on this device.
-export async function uploadPhoto(folder, uri) {
+export async function uploadPhoto(folder, saved) {
   if (Platform.OS === 'web') return null;
+  const uri = currentLocalUri(saved, FileSystem.documentDirectory);
   const info = await FileSystem.getInfoAsync(uri).catch(() => ({ exists: false }));
   if (uri.startsWith('file:') && !info.exists) return null;
 

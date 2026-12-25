@@ -265,7 +265,7 @@ export default function ClosetScreen({ theme = 'light', character, myTeam, isAdF
     <View style={{ flex: 1, backgroundColor: colors.bgBody }}>
       <ScreenHeader theme={theme} title="옷장" onBack={onBack} />
 
-      <ScrollView contentContainerStyle={styles.scroll}>
+      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.scroll}>
         <View style={[styles.stage, { backgroundColor: colors.bgCard, borderColor: colors.borderColor }]}>
           <View style={styles.stageChip}><PointChip value={balance} dark={isDark} /></View>
           <FlipCharacter

@@ -1,0 +1,44 @@
+name: schedule
+
+# Puts new fixtures and final scores on ddojik.com/schedule.json, where the app
+# reads them. A run that fails sends an email and leaves the file as it was.
+on:
+  schedule:
+    # 15:07 to 00:37 in Korea, when games end. Quits at once if no score is due.
+    - cron: '7,37 6-15 * * *'
+    # 05:17 in Korea: moved dates and new fixtures.
+    - cron: '17 20 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency: schedule
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node scripts/update-schedule.js --auto
+        env:
+          DAILY: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '17 20 * * *' }}
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- docs/schedule.json; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'chore: update the schedule' -- docs/schedule.json
+          git pull --rebase origin main
+          git push origin HEAD:main
+          # A push made with this token does not rebuild the site, so ask for it.
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

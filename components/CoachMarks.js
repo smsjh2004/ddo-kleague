@@ -3,7 +3,8 @@
 // last step (or 건너뛰기) is pressed the screen is remembered and never shown
 // again on this phone.
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Modal, PixelRatio, Platform, View, Text, TouchableOpacity, StyleSheet, useWindowDimensions } from 'react-native';
+import { Animated, Easing, PixelRatio, Platform, View, Text, TouchableOpacity, StyleSheet, useWindowDimensions } from 'react-native';
+import Modal from './ui/AppModal';
 import Svg, { Path } from 'react-native-svg';
 import { Colors } from '../constants/Colors';
 import { storage } from '../utils/storage';

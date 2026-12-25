@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Modal, View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import Modal from './ui/AppModal';
 import { Colors } from '../constants/Colors';
 import { registerAlertListener } from '../utils/appAlert';
 

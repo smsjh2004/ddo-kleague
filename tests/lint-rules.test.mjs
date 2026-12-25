@@ -19,6 +19,7 @@ test('the app\'s own rules catch what they are for, and only that', async () => 
   const cases = [
     ['screens/X.js', "import AsyncStorage from '@react-native-async-storage/async-storage';\nAsyncStorage.clear();\n", 'no-restricted-imports'],
     ['screens/X.js', "import { Alert } from 'react-native';\nAlert.alert('x');\n", 'no-restricted-imports'],
+    ['screens/X.js', "import { Modal } from 'react-native';\nModal();\n", 'no-restricted-imports'],
     ['screens/X.js', "import { supabase } from '../utils/supabaseClient';\nsupabase.from('x');\n", 'no-restricted-imports'],
     ['screens/X.js', "console.log('x');\n", 'no-console'],
     ['utils/x.js', "import LoginScreen from '../screens/LoginScreen';\nLoginScreen();\n", 'import/no-restricted-paths'],

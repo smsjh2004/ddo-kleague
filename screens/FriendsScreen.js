@@ -406,7 +406,7 @@ export default function FriendsScreen({
           )}
         />
       ) : (
-      <ScrollView contentContainerStyle={styles.scrollContainer} keyboardShouldPersistTaps="handled">
+      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.scrollContainer} keyboardShouldPersistTaps="handled">
         {!userId && (
           <View style={[styles.loginBanner, { backgroundColor: 'rgba(238, 50, 36, 0.08)', borderColor: 'rgba(238, 50, 36, 0.2)' }]}>
             <Ionicons name="information-circle-outline" size={14} color={activeColors.brandRed} />

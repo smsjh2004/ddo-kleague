@@ -5,11 +5,11 @@ import {
   View,
   TouchableOpacity,
   FlatList,
-  Modal,
   Image,
   Animated,
   TouchableWithoutFeedback,
 } from 'react-native';
+import Modal from '../components/ui/AppModal';
 import BottomInset from '../components/BottomInset';
 import { Colors } from '../constants/Colors';
 import { webContentWidth } from '../constants/sharedStyles';
@@ -31,7 +31,7 @@ import { Accent, OutcomeColors } from '../constants/theme';
 import CoachMarks from '../components/CoachMarks';
 import { sampleLog } from '../utils/coachMarks';
 import { getTodayString } from '../utils/date';
-import SCHEDULE from '../constants/schedule.json';
+import { BUNDLED_SCHEDULE } from '../utils/schedule';
 import KebabMenu from '../components/ui/KebabMenu';
 
 const OUTCOME_OPTIONS = [
@@ -324,7 +324,7 @@ export default function DiaryListScreen({
                   {/* Right part: Score and Rating stars */}
                   <View style={styles.simRightCol}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                      <Text style={[styles.simScoreText, { color: activeColor }]}>
+                      <Text style={[styles.simScoreText, { color: activeTextColor }]}>
                         {log.homeScore}:{log.awayScore}
                       </Text>
                       <View style={[
@@ -334,7 +334,7 @@ export default function DiaryListScreen({
                         <Text style={styles.simOutcomeBadgeText}>{outcome}</Text>
                       </View>
                     </View>
-                    <Text style={[styles.simStarsText, { color: activeColor }]}>⭐ {log.rating}</Text>
+                    <Text style={[styles.simStarsText, { color: activeTextColor }]}>⭐ {log.rating}</Text>
                   </View>
                 </TouchableOpacity>
               );
@@ -722,7 +722,7 @@ export default function DiaryListScreen({
             target: coach.first,
             before: () => {
               if (filteredLogs.length > 0) return false;
-              setCoachSample(sampleLog(SCHEDULE, myTeam, Image.resolveAssetSource(SAMPLE_PHOTO)?.uri, getTodayString()));
+              setCoachSample(sampleLog(BUNDLED_SCHEDULE.games, myTeam, Image.resolveAssetSource(SAMPLE_PHOTO)?.uri, getTodayString()));
               return true;
             },
             title: '일지를 눌러 자세히 봐요', body: '일지를 누르면 사진, 소감, 그날의 기록을 한 화면에서 볼 수 있어요.' },

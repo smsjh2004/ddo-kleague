@@ -1,4 +1,4 @@
-import SCHEDULE from '../constants/schedule.json';
+import schedule from '../docs/schedule.json';
 import { getTodayString } from './date';
 
 // Development-only sample data: diary logs and expenses for one team, built
@@ -30,7 +30,7 @@ export function buildDummyData(team = '화성 FC', count = 14) {
   const between = (min, max, step = 1000) => Math.round((min + rand() * (max - min)) / step) * step;
 
   const today = getTodayString();
-  const past = SCHEDULE
+  const past = schedule.games
     .filter((m) => m.date < today && (m.home.trim() === team || m.away.trim() === team))
     .sort((a, b) => (a.date < b.date ? -1 : 1));
   // Spread the picks across the season, always including the first and the

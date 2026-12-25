@@ -58,6 +58,7 @@ import TabBar from './components/ui/TabBar';
 import AchievementModal from './components/AchievementModal';
 import SaveStamp, { showSaveStamp } from './components/SaveStamp';
 import RewardSheet, { showReward } from './components/RewardSheet';
+import useSchedule from './hooks/useSchedule';
 import useCharacter, { localToday } from './hooks/useCharacter';
 import { sendConsent } from './utils/consent';
 import { earnings, earningsGained, levelFor, POINTS, cleanAd } from './utils/characterPoints';
@@ -88,7 +89,7 @@ export default function App() {
   const [expenses, setExpenses] = useState([]);
   const [focusedLogId, setFocusedLogId] = useState(null);
   const [editingLog, setEditingLog] = useState(null);
-  const [schedule, setSchedule] = useState([]);
+  const schedule = useSchedule();
   const [goods, setGoods] = useState([]);
   const [goodsLogLinks, setGoodsLogLinksState] = useState([]);
   const [friends, setFriends] = useState([]);
@@ -147,8 +148,6 @@ export default function App() {
         applyAccentColor(accent);
         setIsPremiumState(PREMIUM_ENABLED && savedIsPremium === true);
         setAdFreeUntilState(Number(savedAdFreeUntil) || 0);
-        // The schedule ships with the app, so an update always brings the new one.
-        setSchedule(require('./constants/schedule.json'));
         setConfigReady(true);
       } catch (error) {
         if (!cancelled) setConfigError(error);

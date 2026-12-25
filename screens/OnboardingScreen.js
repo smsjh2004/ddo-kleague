@@ -154,7 +154,7 @@ export default function OnboardingScreen({ theme = 'light', onComplete, defaultA
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: activeColors.bgBody }]}>
-      <ScrollView contentContainerStyle={styles.scrollContainer} keyboardShouldPersistTaps="handled">
+      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.scrollContainer} keyboardShouldPersistTaps="handled">
         {/* Header Title Section */}
         <View style={styles.header}>
           <Text style={[styles.headerTitle, { color: activeColors.brandNavy }]}>

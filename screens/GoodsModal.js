@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Modal,
   View,
   Text,
   TextInput,
@@ -9,6 +8,8 @@ import {
   Image,
   StyleSheet,
 } from 'react-native';
+import { newId } from '../utils/ids';
+import Modal from '../components/ui/AppModal';
 import * as ImagePicker from 'expo-image-picker';
 import BottomInset from '../components/BottomInset';
 import KeyboardSpace from '../components/KeyboardSpace';
@@ -72,7 +73,7 @@ export default function GoodsModal({
       return;
     }
     const goodsItem = {
-      id: editingGoods ? editingGoods.id : 'goods-' + Date.now(),
+      id: editingGoods ? editingGoods.id : newId('goods-'),
       name: name.trim(),
       category,
       photoUrl: photoUri,

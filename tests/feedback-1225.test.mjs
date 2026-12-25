@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { teamsByLeague } from '../constants/TeamData.js';
 import { WEATHERS, isOwnWeather, ownWeather, weatherCells } from '../utils/weather.js';
 
-const schedule = JSON.parse(readFileSync(new URL('../constants/schedule.json', import.meta.url)));
+const schedule = JSON.parse(readFileSync(new URL('../docs/schedule.json', import.meta.url))).games;
 
 test('the cup filter lists every K3 and K4 club that can enter, K1 first', () => {
   const cup = (year) => teamsByLeague(schedule.filter((m) => m.league === '코리아컵' && m.date.startsWith(year)));
