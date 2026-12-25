@@ -36,7 +36,7 @@ import { keepLocalCopy, hasLocalPhoto, clearSignedUrls } from './utils/photos';
 import { showAlert } from './utils/appAlert';
 import useAuthSession from './hooks/useAuthSession';
 import useBack from './hooks/useBack';
-import { calculateOutcome, getAchievements } from './utils/achievements';
+import { getAchievements } from './utils/achievements';
 import { showAchievementUnlock } from './utils/achievementAlert';
 import { initAds } from './utils/ads';
 import { setAdFree } from './utils/adFree';
@@ -61,7 +61,7 @@ import RewardSheet, { showReward } from './components/RewardSheet';
 import useSchedule from './hooks/useSchedule';
 import useCharacter, { localToday } from './hooks/useCharacter';
 import { sendConsent } from './utils/consent';
-import { earnings, earningsGained, levelFor, POINTS, cleanAd } from './utils/characterPoints';
+import { earnings, earningsGained, POINTS, cleanAd } from './utils/characterPoints';
 import { totalBingoLines } from './constants/stadiumBingo';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
@@ -435,33 +435,16 @@ export default function App() {
       { type: 'logLinks', id: newLog.id, goodsIds: selectedGoodsIds },
     );
 
-    // Points are recomputed from the diary; show what this save added, then
-    // the achievement popups once the sheet closes.
+    // Points are recomputed from the diary. The stamp shows what this save added,
+    // then the achievement popups follow.
     const today = localToday();
     const extra = (list) => ({ goods: goods.length, bingoLines: totalBingoLines(list, myTeam), adPoints: character.closet.ad?.points || 0, adWatched: cleanAd(character.closet.ad).watched });
     const before = earnings(logs, today, prevUnlocked.size, extra(logs));
     const after = earnings(nextLogs, today, prevUnlocked.size + newlyUnlocked.length, extra(nextLogs));
-    const gain = earningsGained(before, after);
-    const celebrate = () => {
-      if (gain.total <= 0) { showAchievementUnlock(newlyUnlocked); return; }
-      const lvBefore = levelFor(before.xp);
-      const lvAfter = levelFor(after.xp);
-      const outcome = calculateOutcome(newLog, myTeam);
-      showReward({
-        gain,
-        levelUp: lvAfter.level > lvBefore.level ? lvAfter : null,
-        unlockedItems: character.catalog
-          .filter((i) => i.level && i.level > lvBefore.level && i.level <= lvAfter.level)
-          .map((i) => i.name),
-        look: character.look,
-        mood: { 승: 'win', 무: 'draw', 패: 'lose' }[outcome] || 'idle',
-        title: exists ? '직관 기록 수정 완료!' : '직관 기록 완료!',
-        subtitle: [newLog.homeTeam && newLog.awayTeam ? `${newLog.homeTeam} ${newLog.homeScore ?? ''} : ${newLog.awayScore ?? ''} ${newLog.awayTeam}` : '', newLog.stadium].filter(Boolean).join(' · '),
-        then: () => showAchievementUnlock(newlyUnlocked),
-      });
-    };
-    if (exists) celebrate();
-    else showSaveStamp(newLog, celebrate);
+    const points = earningsGained(before, after).total;
+    const unlock = () => showAchievementUnlock(newlyUnlocked);
+    if (exists) unlock();
+    else showSaveStamp(newLog, points, unlock);
   };
 
   const handleDeleteLog = async (logId) => {

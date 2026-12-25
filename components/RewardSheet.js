@@ -7,7 +7,7 @@ import { Gold, Radius } from '../constants/theme';
 import { Colors } from '../constants/Colors';
 import { haptic, useReduceMotion } from '../utils/motion';
 
-// Points sheet after a diary save. Mounted once at the app root; the
+// Points sheet for new goods and watched ads. Mounted once at the app root; the
 // achievement popups wait until this closes (see `then`), so two modals never
 // stack.
 let listener = null;
@@ -46,7 +46,7 @@ export default function RewardSheet({ theme = 'light' }) {
     // Let this modal finish closing before the next one opens.
     if (then) setTimeout(then, 250);
   };
-  const { gain, levelUp, unlockedItems = [], look, mood, title, subtitle } = reward;
+  const { gain, look, mood, title, subtitle } = reward;
   const ink = isDark ? '#F2F4F7' : colors.brandNavy;
 
   return (
@@ -80,15 +80,6 @@ export default function RewardSheet({ theme = 'light' }) {
           </View>
         </View>
 
-        {levelUp ? (
-          <View style={[styles.levelUp, { backgroundColor: isDark ? 'rgba(245,179,1,0.14)' : '#FFF8E1' }]}>
-            <Text style={styles.levelUpText}>
-              레벨 업! Lv.{levelUp.level} {levelUp.title}
-              {unlockedItems.length ? ` · "${unlockedItems.join('", "')}" 받을 수 있어요` : ''}
-            </Text>
-          </View>
-        ) : null}
-
         <PressableScale onPress={close} containerStyle={styles.btnWrap} style={[styles.btn, { backgroundColor: ink }]}>
           <Text style={[styles.btnText, { color: isDark ? '#0B1F45' : '#FFFFFF' }]}>확인</Text>
         </PressableScale>
@@ -114,8 +105,6 @@ const styles = StyleSheet.create({
   totalAmount: { fontSize: 20, fontWeight: '900' },
   coin: { width: 20, height: 20, borderRadius: 10, backgroundColor: Gold, alignItems: 'center', justifyContent: 'center' },
   coinText: { color: '#5A4200', fontSize: 12, fontWeight: '900' },
-  levelUp: { borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, marginTop: 12 },
-  levelUpText: { color: '#7A5A00', fontSize: 13, fontWeight: '800', lineHeight: 19 },
   btnWrap: { marginTop: 18 },
   btn: { height: 52, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center' },
   btnText: { fontSize: 15, fontWeight: '900' },
