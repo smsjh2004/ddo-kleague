@@ -1,17 +1,16 @@
 // What every stadium is furnished with: seats, the people in them, section names,
 // benches, gates, rails and lamps. The numbers of one stadium are passed in.
 import * as THREE from './three.js';
-import { canvas, tubes } from './shape.js';
+import { canvas, tubes, typeface } from './shape.js';
 import { CHEER, distant, dress, sitter } from './people.js';
 
 const { lerp } = THREE.MathUtils;
-const FACE = '"IBM Plex Sans KR", sans-serif';
 
 // A picture that is drawn again once the typeface has arrived.
 export function print(w, h, draw) {
   const map = canvas(w, h, draw);
   map.anisotropy = 16;
-  document.fonts?.load(`700 90px ${FACE}`, '또직관 HWASEONG').then(() => { draw(map.image.getContext('2d'), w, h); map.needsUpdate = true; }, () => {});
+  typeface('또직관 HWASEONG').then(() => { draw(map.image.getContext('2d'), w, h); map.needsUpdate = true; }, () => {});
   return map;
 }
 // A folding seat: rounded back, pan with a lip, and a bracket. `rough` keeps only

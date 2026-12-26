@@ -61,6 +61,12 @@ export function ringOf(at, facing, mean) {
   return { at, facing, sweep };
 }
 
+// Pictures with words are painted again once the typeface is there. Its style sheet comes
+// after the page, so the page does not wait for it.
+const link = document.getElementById('type');
+const sheet = new Promise((done) => { if (!link || link.media === 'all') done(); else link.addEventListener('load', done); });
+export const typeface = (text) => sheet.then(() => document.fonts.load('700 90px "IBM Plex Sans KR"', text));
+
 export function canvas(w, h, draw) {
   const c = document.createElement('canvas');
   c.width = w;

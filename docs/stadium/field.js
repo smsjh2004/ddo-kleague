@@ -1,5 +1,5 @@
 // What stands on the pitch: the goals with their nets, the corner flags and the boards.
-import { canvas, tubes } from './shape.js';
+import { canvas, tubes, typeface } from './shape.js';
 import * as THREE from './three.js';
 
 const HALF = 52.5;
@@ -232,7 +232,7 @@ export function adverts() {
   map.wrapS = THREE.RepeatWrapping;
   map.anisotropy = 16;
   // Once more when the typeface has arrived.
-  document.fonts?.load(`700 92px ${FACE}`, '또직관 ddojik.com').then(() => { draw(map.image.getContext('2d')); map.needsUpdate = true; }, () => {});
+  typeface('또직관 ddojik.com').then(() => { draw(map.image.getContext('2d')); map.needsUpdate = true; }, () => {});
   return map;
 }
 // A row of boards: printed face, aluminium edge, plain back on struts. `ry` turns the face.

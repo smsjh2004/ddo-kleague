@@ -3,8 +3,10 @@
 import * as THREE from './three.js';
 import { buildFlags } from './flags.js';
 import { buildNeon } from './neon.js';
+import { bake, sightLine } from './lean.js';
 import { buildBanks, buildBeams, buildGlare, washRoof } from './lights.js';
 import { buildMatch } from './match.js';
+import { typeface } from './shape.js';
 import { blend, buildFall, buildSky, fallFrom, lookAt, roofPlan, STUDIO, sunAt as sunOver, WEATHER, weatherproof } from './sky.js';
 
 const $ = (id) => document.getElementById(id);
@@ -35,6 +37,11 @@ function start(renderer, site) {
   const camera = new THREE.PerspectiveCamera(34, 1, 0.12, 2600);
   const model = site.build(small);
   scene.add(model.root, model.outside);
+  // Whatever throws a shadow also stands in the way of the sun and the rain.
+  const walls = [...model.covers];
+  model.root.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && o.castShadow) walls.push(o); });
+  model.root.updateMatrixWorld(true);
+  bake(model.root, new Set([model.roof, model.board.group, model.names, model.corners.group, ...model.stands, ...model.covers, ...model.flags, ...model.fans.meshes, ...model.skin, ...model.lit, model.led, model.glazed]));
 
   // The first shot shows the building alone; the land around it grows in as the camera dives.
   const land = [];
@@ -222,19 +229,9 @@ function start(renderer, site) {
   showFilter();
 
   // Does the sun, or the rain, reach this seat? Asked of the model itself.
-  const walls = [...model.covers];
-  model.root.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && o.castShadow) walls.push(o); });
-  const probe = new THREE.Raycaster();
-  const reaches = (seat, dir) => {
-    probe.set(v3(seat.x + Math.sin(seat.ry) * 0.25, seat.y + 1.24, seat.z + Math.cos(seat.ry) * 0.25), dir);
-    probe.near = 0.5;
-    return !probe.intersectObjects(walls, false).length;
-  };
-  const sunOn = (x, z) => {
-    probe.set(v3(x, 1, z), look.from);
-    probe.near = 0.5;
-    return !probe.intersectObjects(walls, false).length;
-  };
+  const toSky = sightLine(walls);
+  const reaches = (seat, dir) => toSky(v3(seat.x + Math.sin(seat.ry) * 0.25, seat.y + 1.24, seat.z + Math.cos(seat.ry) * 0.25), dir, 0.5) === Infinity;
+  const sunOn = (x, z) => toSky(v3(x, 1, z), look.from, 0.5) === Infinity;
   function airAt(seat) {
     const w = WEATHER[now.weather];
     if (w.fall) {
@@ -423,7 +420,7 @@ function start(renderer, site) {
   }
   // Whether the roof comes between the camera and the chosen section. Once it has, it stays
   // away until the section is left, so it does not flicker while the view is turned.
-  const sight = new THREE.Raycaster();
+  const toRoof = sightLine(model.covers);
   function roofless() {
     if (!block || !cam.close) return false;
     const view = `${cam.yaw} ${cam.pitch} ${cam.dist}`;
@@ -435,9 +432,8 @@ function start(renderer, site) {
     block.bare = seats.some((s, i) => {
       if (i % step && i !== seats.length - 1) return false;
       const to = v3(s.x, s.y + 0.4, s.z).sub(eye);
-      sight.far = to.length();
-      sight.set(eye, to.normalize());
-      return sight.intersectObjects(model.covers, false).length > 0;
+      const far = to.length();
+      return toRoof(eye, to.normalize(), 0, far) < Infinity;
     });
     return block.bare;
   }
@@ -614,12 +610,14 @@ function start(renderer, site) {
     return best ?? close;
   }
   // With a mouse, the seat under the pointer is marked before it is pressed.
+  const toStand = sightLine(model.stands);
+  const toTop = sightLine([model.covers[0]]);
   const labelHit = () => {
     const label = cam.kind === 'orbit' && !cam.close && ray.intersectObjects(model.names.children, false)[0];
     // The half of the roof that is cut away is not in the way.
-    const hit = ray.intersectObjects([...model.stands, model.roof.children[0]], false).find((h) => h.object !== model.roof.children[0] || cut.distanceToPoint(h.point) > 0);
-    const wall = hit?.distance;
-    return [label && (!hit || label.distance < wall + 4) ? label.object : null, wall];
+    const { origin, direction } = ray.ray;
+    const wall = Math.min(toStand(origin, direction), toTop(origin, direction, 0, Infinity, (t) => cut.distanceToPoint(ray.ray.at(t, v3())) > 0));
+    return [label && label.distance < wall + 4 ? label.object : null, wall];
   };
   // Elsewhere it is the section: its seats light up and its name comes forward.
   let mouse = null;
@@ -810,8 +808,9 @@ function start(renderer, site) {
     });
   }
 
+  let sharp = 1;
   function resize() {
-    renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.6 : 2));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.6 : 2) * sharp);
     renderer.setSize(innerWidth, innerHeight, false);
     camera.aspect = innerWidth / innerHeight;
     upright();
@@ -824,7 +823,7 @@ function start(renderer, site) {
   model.fans.paint(...KITS);
   model.fans.fill(now.crowd);
   model.board.show();
-  document.fonts?.ready.then(model.board.show);
+  typeface(site.name).then(model.board.show, () => {});
   model.names.visible = false;
   showLand(0);
   Object.assign(cam, FAR, { target: FAR.target.clone() });
@@ -836,13 +835,31 @@ function start(renderer, site) {
   tellShade();
   const glare = buildGlare(renderer);
   let glaring = true;
+  // A slow machine goes without the glare and draws fewer points, as long as that helps.
   let pace = 0.016;
+  let before = 0;
+  let judge = 4;
+  function relieve() {
+    judge = time + 2.5;
+    if (before && pace > before * 0.92) {
+      judge = Infinity;
+      sharp /= 0.75;
+    } else if (sharp < 0.5) return;
+    else {
+      before = pace;
+      glaring = false;
+      sharp *= 0.75;
+    }
+    resize();
+  }
   let last = performance.now();
   let time = 0;
+  let landed = false;
   const WHITE = new THREE.Color('#E8E9FF');
   const tiny = new THREE.WebGLRenderTarget(1, 1);
   function frame(at) {
-    const dt = Math.min((at - last) / 1000, 0.05);
+    const gap = Math.min((at - last) / 1000, 0.2);
+    const dt = Math.min(gap, 0.05);
     last = at;
     time += dt;
     if (turn.left) {
@@ -867,7 +884,7 @@ function start(renderer, site) {
     } else {
       if (arriving) {
         cam.yaw += dt * 0.12;
-        if (time > 0.9 || still) arrive();
+        if (landed && (time > 0.9 || still)) arrive();
       }
       if (!flight) put(pose(cam));
     }
@@ -880,6 +897,8 @@ function start(renderer, site) {
     }
     model.detail(camera.position);
     sky.mesh.position.copy(camera.position);
+    // On a phone the first shot is from so far off that the sky would come before the stands.
+    sky.mesh.scale.setScalar(Math.max(1, (camera.position.length() + 300) / sky.far));
     // What stands between the camera and the pitch is taken away.
     const inside = arriving || cam.kind === 'seat' || cam.close;
     if (inside) model.board.group.children.forEach((one) => { one.visible = true; });
@@ -914,14 +933,27 @@ function start(renderer, site) {
     pointAt(dt);
     renderer.toneMappingExposure = bright * (1 - lerp(0.12, 0.6, look.dark) * soft);
     renderer.render(scene, camera);
-    // Slow machines go without the glare.
-    pace = lerp(pace, dt, 0.03);
-    if (pace > 0.036 && time > 4) glaring = false;
+    pace = lerp(pace, gap, 0.03);
+    if (pace > 0.03 && time > judge && !document.hidden) relieve();
     const shine = Math.max(look.dark * lamps.mean * (1 - soft), soft * 0.35);
     if (glaring && shine > 0.02) glare(shine, 1 - soft);
     if (asking && !flight && !$('home').hidden) askNext();
     requestAnimationFrame(frame);
   }
-  requestAnimationFrame(frame);
+  // The graphics card gets everything ready while the page stays awake: first the building
+  // for the opening shot, then the land, which is drawn both clear and solid.
+  const prepare = () => {
+    const both = [0.5, 1].map((k) => { showLand(k); return renderer.compileAsync(model.outside, camera, scene); });
+    showLand(0);
+    Promise.all(both).then(() => { landed = true; });
+  };
+  model.outside.removeFromParent();
+  renderer.compileAsync(scene, camera).then(() => requestAnimationFrame((at) => {
+    scene.add(model.outside);
+    last = at;
+    frame(at);
+    document.body.classList.add('drawn');
+    setTimeout(prepare);
+  }));
   if (new URLSearchParams(location.search).has('debug')) window.stadium = { pick: (x, y) => { aimAt({ clientX: x, clientY: y }); return seatAt(labelHit()[1]); }, cam, camera, renderer, scene, model, fly, sit, openBlock, seatIn, overview, show, visit, change, sun, lamps, teams, tune: (on) => { glaring = on; } };
 }

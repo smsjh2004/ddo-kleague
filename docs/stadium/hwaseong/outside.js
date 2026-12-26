@@ -92,12 +92,14 @@ export function buildRoof(rough) {
   const outer = edge;
   const drop = (u) => (u >= 1 ? 0 : 1 - Math.sqrt(1 - (1 - Math.max(u, 0)) ** 2));
 
-  const field = (x, z) => {
-    const dOut = distance(outer, x, z);
-    const dRim = distance(rim, x, z);
-    const dCourt = distance([...court, court[0]], x, z);
+  const loop = [...court, court[0]];
+  // `about` is the answer for a point less than 6 m away. Nothing changes with a distance
+  // beyond 24 m, so what is far off there need not be measured again.
+  const field = (x, z, about) => {
+    const [dOut, dRim, dCourt] = [['dOut', outer], ['dRim', rim], ['dCourt', loop]].map(([k, line]) => (about?.[k] > 32 ? about[k] : distance(line, x, z)));
     const near = Math.min(dOut, dRim, dCourt);
-    return { f: within(whole, x, z) && !within(court, x, z) ? near : -near, dOut, dRim, dCourt };
+    const on = about && Math.abs(about.f) > 7 ? about.f > 0 : within(whole, x, z) && !within(court, x, z);
+    return { f: on ? near : -near, dOut, dRim, dCourt };
   };
   const heights = (x, z, { f, dOut, dRim, dCourt }) => {
     const deg = angleOf(x, z);
@@ -117,7 +119,12 @@ export function buildRoof(rough) {
   const nx = Math.ceil(362 / step);
   const nz = Math.ceil(290 / step);
   const grid = new Array((nx + 1) * (nz + 1));
-  for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) grid[j * (nx + 1) + i] = field(x0 + i * step, z0 + j * step);
+  for (let q = 0; q <= nz; q += 4) {
+    for (let p = 0; p <= nx; p += 4) {
+      const about = field(x0 + (p + 1.5) * step, z0 + (q + 1.5) * step);
+      for (let j = q; j <= Math.min(q + 3, nz); j++) for (let i = p; i <= Math.min(p + 3, nx); i++) grid[j * (nx + 1) + i] = field(x0 + i * step, z0 + j * step, about);
+    }
+  }
 
   // Normals come from the height field, so thin triangles along the edge do not show.
   const level = grid.map((q, k) => heights(x0 + (k % (nx + 1)) * step, z0 + Math.floor(k / (nx + 1)) * step, q.f > 0 ? q : { ...q, dOut: 0 })[0]);

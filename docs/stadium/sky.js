@@ -107,7 +107,7 @@ void main() {
 }`,
   }));
   scene.add(mesh);
-  return { mesh, uniforms };
+  return { mesh, uniforms, far };
 }
 
 // What the open sky reaches: the height of the roof over every spot, seen from above.

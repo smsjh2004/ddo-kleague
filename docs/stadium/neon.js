@@ -10,7 +10,7 @@ const outline = new THREE.CatmullRomCurve3(
 // `colors` has one glow for each zone; `thick` widens the tubes for sections seen from
 // across the pitch.
 export function buildNeon(group, colors, thick = 1) {
-  const shapes = [new THREE.TubeGeometry(outline, 40, 0.014 * thick, 5, true), new THREE.TubeGeometry(outline, 40, 0.13 * Math.sqrt(thick), 8, true)];
+  const shapes = [new THREE.TubeGeometry(outline, 18, 0.014 * thick, 3, true), new THREE.TubeGeometry(outline, 18, 0.13 * Math.sqrt(thick), 6, true)];
   const tube = new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true });
   // Brightest where the eye looks straight into the tube, nothing at its rim.
   const halo = new THREE.ShaderMaterial({

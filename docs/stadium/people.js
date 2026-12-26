@@ -21,7 +21,12 @@ function paint(g, tone) {
 }
 function join(parts) {
   const g = new THREE.BufferGeometry();
-  for (const name of ['position', 'normal', 'color']) g.setAttribute(name, new THREE.Float32BufferAttribute(parts.flatMap((q) => [...q.attributes[name].array]), 3));
+  for (const name of ['position', 'normal', 'color']) {
+    const lists = parts.map((q) => q.attributes[name].array);
+    const all = new Float32Array(lists.reduce((n, list) => n + list.length, 0));
+    lists.reduce((at, list) => { all.set(list, at); return at + list.length; }, 0);
+    g.setAttribute(name, new THREE.Float32BufferAttribute(all, 3));
+  }
   return g;
 }
 

@@ -19,12 +19,30 @@
 <link rel="icon" href="../icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link id="type" rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
 <link rel="modulepreload" href="three.js">
+<link rel="modulepreload" href="field.js">
+<link rel="modulepreload" href="flags.js">
+<link rel="modulepreload" href="hwaseong/land.js">
+<link rel="modulepreload" href="hwaseong/model.js">
+<link rel="modulepreload" href="hwaseong/outside.js">
+<link rel="modulepreload" href="hwaseong/ring.js">
+<link rel="modulepreload" href="hwaseong/town.js">
+<link rel="modulepreload" href="hwaseong/tunnel.js">
+<link rel="modulepreload" href="lean.js">
+<link rel="modulepreload" href="lights.js">
+<link rel="modulepreload" href="main.js">
+<link rel="modulepreload" href="match.js">
+<link rel="modulepreload" href="neon.js">
+<link rel="modulepreload" href="parts.js">
+<link rel="modulepreload" href="people.js">
+<link rel="modulepreload" href="shape.js">
+<link rel="modulepreload" href="sky.js">
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="intro">
 <canvas id="scene" aria-label="화성종합경기타운 3D 모형"></canvas>
+<picture id="poster"><source media="(max-aspect-ratio: 7/5)" srcset="hwaseong/poster-tall.webp"><img src="hwaseong/poster-wide.webp" alt="" fetchpriority="high"></picture>
 
 <header>
   <a class="home" href="../" aria-label="또직관 홈"><img src="../icon.png" width="44" height="44" alt=""></a>
