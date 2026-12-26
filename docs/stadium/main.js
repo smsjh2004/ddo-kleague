@@ -6,7 +6,7 @@ import { buildNeon } from './neon.js';
 import { bake, compileSeen, compileShadows, sightLine } from './lean.js';
 import { buildBanks, buildBeams, buildGlare, washRoof } from './lights.js';
 import { buildMatch } from './match.js';
-import { typeface } from './shape.js';
+import { tall, typeface } from './shape.js';
 import { blend, buildFall, buildSky, fallFrom, lookAt, roofPlan, STUDIO, sunAt as sunOver, WEATHER, weatherproof } from './sky.js';
 
 const $ = (id) => document.getElementById(id);
@@ -56,7 +56,7 @@ function start(renderer, site) {
   const showLand = (k) => {
     model.outside.visible = k > 0.001;
     // Nets and the like stay partly clear.
-    land.forEach((m) => { m.opacity = k * (m.userData.clear ?? 1); m.transparent = m.opacity < 1; });
+    land.forEach((m) => { m.opacity = k * (m.userData.clear ?? 1); m.transparent = m.opacity < 1 || Boolean(m.userData.fades); });
   };
 
   // Clear things with two sides are drawn once. Drawn twice, back and front, each would have
@@ -113,6 +113,7 @@ function start(renderer, site) {
     land.forEach((m) => m.color.copy(m.userData.day).multiplyScalar(m.toneMapped ? 1 - 0.82 * dark : 0.6 + 0.4 * dark));
     model.skin.forEach((m) => m.color.copy(m.userData.day).multiplyScalar(1 - 0.8 * dark));
     model.lit.forEach((m) => { m.emissiveIntensity = 0.2 + 0.4 * dark; });
+    model.night?.(dark);
     lamps.set(look.flood);
     applyLamps();
     if (cast.distanceTo(look.from) > 1e-4) { cast.copy(look.from); sun.shadow.needsUpdate = true; }
@@ -494,7 +495,7 @@ function start(renderer, site) {
     fly(next, { seconds: 2.25, via });
   }
 
-  // ---- Every view has an address: '' for the whole place, 'W' for a stand, 'W9' for a
+  // ---- Every view has an address: '' for the whole place, 'W' for a stand, 'W9' or 'W2C' for a
   // section and 'W9-7-12' for a seat, so the browser's back button and links work. ----
   // Seats of closed stands have no section names; they go by their place in the list.
   const rowOf = (seat) => model.seats.filter((s) => s.zone === seat.zone && s.section === seat.section && s.line === seat.line);
@@ -506,7 +507,7 @@ function start(renderer, site) {
     return `${seat.zone}${seat.section}${second}`;
   };
   const seatAddress = (seat) => (seat.section ? `${seat.zone}${seat.section}-${seat.line}-${seat.no ?? rowOf(seat).indexOf(seat) + 1}` : `${blockAt(seat)}-1`);
-  const ADDRESS = new RegExp(`^([${Object.keys(ZONES).join('')}x])([A-Z]|\\d+)?(?:-(\\d+))?(?:-(\\d+))?$`);
+  const ADDRESS = new RegExp(`^([${Object.keys(ZONES).join('')}x])([A-Z]|\\d+[A-Z]?)?(?:-(\\d+))?(?:-(\\d+))?$`);
   let view = '';
   function find(address) {
     const [, zone, n, line, k] = address.match(ADDRESS) ?? [];
@@ -849,8 +850,10 @@ function start(renderer, site) {
 
   let sharp = 1;
   function resize() {
-    renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.6 : 2) * sharp);
+    // Coarse screens get a little more than they can show, which calms the far stands.
+    renderer.setPixelRatio(clamp(devicePixelRatio, 1.25, small ? 1.6 : 2) * sharp);
     renderer.setSize(innerWidth, innerHeight, false);
+    tall.value = innerHeight * Math.min(devicePixelRatio, renderer.getPixelRatio());
     camera.aspect = innerWidth / innerHeight;
     upright();
     camera.updateProjectionMatrix();

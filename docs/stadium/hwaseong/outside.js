@@ -742,7 +742,7 @@ function grounds(rough) {
   group.add(vault);
 
   // Low hills on the horizon, as around the real ground.
-  const hills = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 32, 16), new THREE.MeshLambertMaterial({ color: '#6B8560' }), 26);
+  const hills = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 32, 9, 0, 2 * Math.PI, 0, 1.75), new THREE.MeshLambertMaterial({ color: '#6B8560' }), 26);
   for (let i = 0; i < 26; i++) {
     const a = (i / 26) * 2 * Math.PI;
     const s = 150 + ((i * 53) % 90);

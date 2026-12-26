@@ -129,7 +129,7 @@ export function buildDecks(root, t0, t1, { tread }) {
     root.add(deck, new THREE.Mesh(sweep(() => [[a + 0.06, y + 0.05], [a + 0.06, y + 0.72]], t0, t1, 14), screen));
     for (let k = 0; k <= 8; k++) { const p = at(t0 + ((t1 - t0) * k) / 8, a + 0.06, y); posts.push([p, p.clone().setY(y + 0.76)]); }
   });
-  root.add(tubes(posts, 0.025, new THREE.MeshStandardMaterial({ color: '#B9BEC2', metalness: 0.6, roughness: 0.35 })));
+  root.add(tubes(posts, 0.025, new THREE.MeshLambertMaterial({ color: '#B9BEC2' })));
 }
 
 // Six boxes on a raised floor, parted by low walls with glass on them.

@@ -390,7 +390,7 @@ export function buildMatch(scene, kits, floods) {
   const ball = add(new THREE.Mesh(round, new THREE.MeshLambertMaterial({ map: leather() })));
 
   // Layers 0 to 3 are the floodlight banks, 4 is the sun.
-  const whole = runner(false)[3];
+  const whole = runner(false, true)[3];
   whole.setAttribute('act', act);
   whole.setAttribute('open', open);
   const small = still(new THREE.SphereGeometry(0.13, 10, 7));

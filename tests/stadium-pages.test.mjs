@@ -15,7 +15,7 @@ function modulesOf(file, found = new Set()) {
   return found;
 }
 
-for (const page of ['index.html', 'seoul/index.html', 'suwon/index.html']) {
+for (const page of ['index.html', 'seoul/index.html', 'suwon/index.html', 'jeonju/index.html']) {
   test(`stadium/${page} fetches all its modules at once`, () => {
     const html = readFileSync(join(root, page), 'utf8');
     const folder = dirname(join(root, page));

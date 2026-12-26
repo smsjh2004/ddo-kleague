@@ -1,7 +1,7 @@
 // The neighbourhood around 서울월드컵경기장. land.js has the street map; the red square, the
 // open-air stage, the trees and the cars follow aerial photos.
 import * as THREE from '../three.js';
-import { canvas, tubes, within } from '../shape.js';
+import { canvas, topOnly, tubes, within } from '../shape.js';
 import { AREAS, HOUSES, PATHS, RIVER, ROADS, STREAMS } from './land.js';
 
 const both = THREE.DoubleSide;
@@ -320,7 +320,7 @@ function trees(group, rough) {
   const near = ([x, z]) => Math.hypot(x, z) < 330;
   for (const [some, detail] of [[list.filter(near), 1], [list.filter((t) => !near(t)), 0]]) {
     const parts = detail ? 3 : 1;
-    const crowns = new THREE.InstancedMesh(crown(detail), lambert('#FFFFFF', { vertexColors: true }), some.length * parts);
+    const crowns = new THREE.InstancedMesh(detail ? crown(detail) : topOnly(crown(detail)), lambert('#FFFFFF', { vertexColors: true }), some.length * parts);
     some.forEach(([x, z, h], i) => {
       const y = rise(x, z);
       for (let k = 0; k < parts; k++) {

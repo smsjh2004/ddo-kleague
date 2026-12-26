@@ -2,7 +2,7 @@
 // with its red track, the wooded hill to the north-east and the city around. Places come from
 // the street map; heights, nets and the far city are read off aerial photos by eye.
 import * as THREE from '../three.js';
-import { canvas, tubes } from '../shape.js';
+import { canvas, topOnly, tubes } from '../shape.js';
 import { roads, water } from './land.js';
 
 const lambert = (color, more = {}) => new THREE.MeshLambertMaterial({ color, ...more });
@@ -148,7 +148,7 @@ export function buildTown(group, { ground, rough }) {
     const h = hillAt(x, z);
     if (h > 1.5) trees.push([x, ground + h, z, 5.5 + chance(i) * 4.5]);
   }
-  const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), lambert('#FFFFFF'), trees.length);
+  const crowns = new THREE.InstancedMesh(topOnly(new THREE.IcosahedronGeometry(1, 1)), lambert('#FFFFFF'), trees.length);
   trees.forEach(([x, y, z, r], i) => {
     crowns.setMatrixAt(i, m.compose(v(x, y + r * 0.45, z), q.setFromAxisAngle(up, i), v(r, r * 0.85, r)));
     crowns.setColorAt(i, tint.set(['#47683A', '#547842', '#3D5C34', '#5F8147'][i % 4]).multiplyScalar(0.85 + chance(i, 2) * 0.3));

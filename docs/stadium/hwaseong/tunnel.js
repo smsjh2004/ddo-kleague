@@ -227,14 +227,14 @@ export function buildTunnel({ walk, row, ceiling, chair }) {
   }
 
   for (const [name, list] of Object.entries(parts)) if (list.length) mesh(join(list), mats[name], true);
-  const steel = new THREE.MeshStandardMaterial({ color: '#C4C9CE', metalness: 0.55, roughness: 0.35 });
+  const steel = new THREE.MeshLambertMaterial({ color: '#C4C9CE' });
   const rails = [tubes(bars, 0.026, steel), tubes(thin, 0.014, steel)];
   rails[0].castShadow = true;
   group.add(...rails);
 
   const q = new THREE.Matrix4();
   const color = new THREE.Color();
-  const chairs = new THREE.InstancedMesh(chair, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4 }), seats.length);
+  const chairs = new THREE.InstancedMesh(chair, new THREE.MeshLambertMaterial({ vertexColors: true }), seats.length);
   seats.forEach(([x, y, z], i) => { chairs.setMatrixAt(i, q.makeTranslation(x, y, z)); chairs.setColorAt(i, color.set('#D9C79A')); });
   group.add(chairs);
   const person = (list, geometries, tint) => geometries.forEach((g, j) => {

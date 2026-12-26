@@ -271,7 +271,7 @@ function grounds(rough, at) {
     group.add(flag);
     flags.push(flag);
   });
-  const hills = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 32, 16), new THREE.MeshLambertMaterial({ color: '#6B8560' }), RIDGE.length);
+  const hills = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 32, 9, 0, 2 * Math.PI, 0, 1.75), new THREE.MeshLambertMaterial({ color: '#6B8560' }), RIDGE.length);
   RIDGE.forEach(([x, z, r, h], i) => hills.setMatrixAt(i, m.compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(r, h, r))));
   group.add(hills);
   const homes = buildTown(group, { ground: GROUND, rough });

@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 const CHROME = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const docs = fileURLToPath(new URL('../docs/', import.meta.url));
-const PAGES = { hwaseong: 'stadium/', seoul: 'stadium/seoul/', suwon: 'stadium/suwon/' };
+const PAGES = { hwaseong: 'stadium/', seoul: 'stadium/seoul/', suwon: 'stadium/suwon/', jeonju: 'stadium/jeonju/' };
 // The sizes go with #poster in docs/stadium/style.css.
 const SHAPES = { wide: [1400, 1000], tall: [700, 1350] };
 const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json' };

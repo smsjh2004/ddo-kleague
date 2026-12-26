@@ -76,6 +76,10 @@ dd { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.35; white-spac
 [data-zone="N"] { --zone: #3F86FF; }
 [data-stadium="suwon"] [data-zone="S"] { --zone: #F2C200; }
 [data-stadium="seoul"] [data-zone="N"] { --zone: #F0384F; }
+[data-stadium="jeonju"] [data-zone="W"] { --zone: #A06BFF; }
+[data-stadium="jeonju"] [data-zone="N"] { --zone: #1FC98C; }
+[data-stadium="jeonju"] [data-zone="S"] { --zone: #F2C200; }
+:where([data-stadium="jeonju"]) #zones button { min-width: 166px; }
 #picked { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px 24px; padding: 12px 12px 12px 22px; white-space: nowrap; }
 h2 { font-size: 22px; font-weight: 700; line-height: 1.3; letter-spacing: -.03em; }
 #about { margin-top: 2px; }

@@ -411,7 +411,7 @@ export function buildStadium({ people, rough, kit }) {
   treadsAt.forEach(([side, m, off, y, h], i) => { const p = spot(side, m, off); stair.setMatrixAt(i, m4.makeRotationY(turnOf(side)).scale(new THREE.Vector3(1, h, 1)).setPosition(p.x, y, p.z)); });
   stair.receiveShadow = true;
   root.add(stair);
-  root.add(tubes(bars, 0.026, new THREE.MeshStandardMaterial({ color: '#A7ACB1', metalness: 0.4, roughness: 0.45 })), tubes(slim, 0.05, concrete));
+  root.add(tubes(bars, 0.026, new THREE.MeshLambertMaterial({ color: '#A7ACB1' })), tubes(slim, 0.05, concrete));
   // Desks behind tall red boards that reach down to the step in front.
   const slogan = print(512, 220, (c) => {
     c.fillStyle = '#C8203A';
@@ -449,7 +449,7 @@ export function buildStadium({ people, rough, kit }) {
   });
   root.add(...tables);
 
-  const { detail, spotlight, mark } = instancedSeats(seats, root, { seatColor, tint: TINT });
+  const { detail: fit, spotlight, mark } = instancedSeats(seats, root, { seatColor, tint: TINT });
   const names = sectionLabels(labels, TINT);
   names.children.forEach((s, i) => { s.scale.multiplyScalar(1.25); s.userData.back = labels[i].back; });
   root.add(names);
@@ -550,7 +550,7 @@ export function buildStadium({ people, rough, kit }) {
 
   const corners = buildCorners();
   root.add(buildGoals(), corners.group);
-  dugouts(root, { x: -X0 + 0.35, table: 5.5, rows: [
+  const benches = dugouts(root, { x: -X0 + 0.35, table: 5.5, rows: [
     { z: -13, long: 11, seat: '#B4202B', bib: '#2A2D33', sign: 'SEOUL' },
     { z: 13, long: 11, seat: '#3A3F48', bib: '#C9E265', sign: 'AWAY' },
   ] });
@@ -580,5 +580,5 @@ export function buildStadium({ people, rough, kit }) {
   const outside = buildOutside(shell, { rough });
   const skin = new Set([made.cloth, made.masts[0].material]);
   shell.traverse((o) => { if (o.material) [o.material].flat().forEach((m) => skin.add(m)); });
-  return { root, covers: [made.top, made.under, made.glass], stands, seats, roof, glow, bulbs, lamps: made.lamps, led, glazed, board, fans, flags: outside.flags, outside: outside.group, detail, spotlight, mark, names, skin: [...skin], lit: [...outside.lit, made.warm], corners };
+  return { root, covers: [made.top, made.under, made.glass], stands, seats, roof, glow, bulbs, lamps: made.lamps, led, glazed, board, fans, flags: outside.flags, outside: outside.group, detail: (eye) => { fit(eye); benches(eye); }, spotlight, mark, names, skin: [...skin], lit: [...outside.lit, made.warm], corners };
 }

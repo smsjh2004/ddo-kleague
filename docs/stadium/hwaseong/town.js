@@ -2,7 +2,7 @@
 // schools of 향남 to the south. land.js has the street map; the paddies, the knolls between them,
 // farmhouses, trees and cars fill what it leaves blank and are a guess.
 import * as THREE from '../three.js';
-import { canvas, within } from '../shape.js';
+import { canvas, topOnly, within } from '../shape.js';
 import { flats, halls, homes, houses, lots, parks, pitches, roads, streams, water, woods, yards } from './land.js';
 
 const { clamp, lerp } = THREE.MathUtils;
@@ -295,7 +295,7 @@ function trees(group, rough) {
   const up = new THREE.Vector3(0, 1, 0);
   const color = new THREE.Color();
   for (const [some, detail] of [[list.filter(([x, , z]) => Math.hypot(x, z) < 800), 1], [list.filter(([x, , z]) => Math.hypot(x, z) >= 800), 0]]) {
-    const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, detail), lambert('#FFFFFF'), some.length);
+    const crowns = new THREE.InstancedMesh(topOnly(new THREE.IcosahedronGeometry(1, detail)), lambert('#FFFFFF'), some.length);
     some.forEach(([x, y, z, r, deep], i) => {
       crowns.setMatrixAt(i, m.compose(new THREE.Vector3(x, y + r * (deep ? 0.5 : 1.15), z), q.setFromAxisAngle(up, i), new THREE.Vector3(r, r * (deep ? 0.9 : 1.15), r)));
       crowns.setColorAt(i, color.set(['#4F7341', '#5D8249', '#446638', '#6A8A4A', '#7D8A45'][Math.floor(chance(i) * 5)]).multiplyScalar(0.85 + chance(i + 0.4) * 0.3));

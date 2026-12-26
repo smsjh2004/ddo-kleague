@@ -519,7 +519,7 @@ export function buildStadium({ people, rough, kit }) {
     sign.rotation.y = facing(lerp(t0, t1, 0.42));
     root.add(sign);
   }
-  root.add(tubes(bars, 0.03, new THREE.MeshStandardMaterial({ color: '#8E9296', metalness: 0.4, roughness: 0.45 })));
+  root.add(tubes(bars, 0.03, new THREE.MeshLambertMaterial({ color: '#8E9296' })));
   add(sweep(() => [[backOff, WALK], [OUTER.off, WALK], [OUTER.off, OUTER.y]], ...FULL, 240, M), concrete);
   stands.push(add(sweep(steps(OUTER, 0, SIDE_ROWS), ...FULL, 240, M), treads));
   // Behind the goals the same rows run on up to the concourse.
@@ -609,7 +609,7 @@ export function buildStadium({ people, rough, kit }) {
   root.add(box);
 
   const { seats, gates, labels } = seatList();
-  const { detail, spotlight, mark } = instancedSeats(seats, root, { seatColor, tint: TINT });
+  const { detail: fit, spotlight, mark } = instancedSeats(seats, root, { seatColor, tint: TINT });
   const names = sectionLabels(labels, TINT, 'R');
   root.add(names);
   // Numbers run clockwise from the west tunnel. Photos show 3 to 6, 16, 20 to 34;
@@ -620,7 +620,7 @@ export function buildStadium({ people, rough, kit }) {
   root.add(buildGoals(), corners.group);
   covers(root, kit);
   const led = boards(root);
-  dugouts(root, { x: -40.4, table: 4.5, rows: [
+  const benches = dugouts(root, { x: -40.4, table: 4.5, rows: [
     { z: -16, long: 13, seat: '#D9431E', bib: '#F26522', sign: 'HWASEONG' },
     { z: 16, long: 13, seat: '#2A62C8', bib: '#C9E265', sign: 'AWAY' },
     { z: 1.5, long: 2, seat: '#2A62C8', bib: '#20242C', sign: '' },
@@ -641,7 +641,7 @@ export function buildStadium({ people, rough, kit }) {
     terrace.position.z = z;
     stands.push(terrace);
     // A walkway in front, steps between the letters, and hooped rails.
-    const metal = new THREE.MeshStandardMaterial({ color: '#AEB4BA', metalness: 0.4, roughness: 0.45 });
+    const metal = new THREE.MeshLambertMaterial({ color: '#AEB4BA' });
     const walk = add(new THREE.BoxGeometry(2 * half + 1, 0.12, 1.2), metal);
     walk.position.set(0, y - 0.06, z + 0.6);
     const rails = [];
@@ -715,5 +715,5 @@ export function buildStadium({ people, rough, kit }) {
   const outside = buildOutside(shellGroup, { rough, underAt });
   const skin = new Set([silver]);
   shellGroup.traverse((o) => { if (o.material) [o.material].flat().forEach((m) => skin.add(m)); });
-  return { root, covers: [top, under], stands, seats, roof, glow, bulbs, lamps, led, glazed, board, fans, flags: [...flags, ...outside.flags], outside: outside.group, detail, spotlight, mark, names, skin: [...skin], lit: outside.lit, corners };
+  return { root, covers: [top, under], stands, seats, roof, glow, bulbs, lamps, led, glazed, board, fans, flags: [...flags, ...outside.flags], outside: outside.group, detail: (eye) => { fit(eye); benches(eye); }, spotlight, mark, names, skin: [...skin], lit: outside.lit, corners };
 }

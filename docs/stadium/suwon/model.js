@@ -539,7 +539,7 @@ export function buildStadium({ people, rough, kit }) {
     for (const t of [t0, t1]) add(crossWall(t, line.map((off) => [off, under(off, tier)]), line.map((off, r) => [off, tier.y + r * tier.rise + 1])), concrete, true);
   }
   const inside = buildSkyboxes(root, bars);
-  root.add(tubes(bars, 0.03, new THREE.MeshStandardMaterial({ color: '#A3A8AD', metalness: 0.4, roughness: 0.45 })));
+  root.add(tubes(bars, 0.03, new THREE.MeshLambertMaterial({ color: '#A3A8AD' })));
   const [westOff, westY] = topOf(WESTERN);
   const [roomOff, roomY] = [WESTERN.off + ROOM.row * WESTERN.tread, WESTERN.y + ROOM.row * WESTERN.rise];
   const control = controlRoom({ off: roomOff, y: roomY, half: ROOM.half, deep: westOff - roomOff + 1.2, high: westY - roomY + 1.8 });
@@ -552,7 +552,7 @@ export function buildStadium({ people, rough, kit }) {
   buildArms(root, seats.filter((s) => s.arms));
   buildDecks(root, below.angle('E', 48.8), below.angle('E', EAST), LOWER);
   familyBoxes(root, LOWER);
-  const { detail, spotlight, mark } = instancedSeats(seats, root, { seatColor, tint: TINT });
+  const { detail: fit, spotlight, mark } = instancedSeats(seats, root, { seatColor, tint: TINT });
   const names = sectionLabels(labels, TINT);
   root.add(names);
   // The gates open on the walkway, and rails stand on their roofs.
@@ -577,7 +577,7 @@ export function buildStadium({ people, rough, kit }) {
   root.add(buildGoals(), corners.group);
   banner(root, sheet, kit);
   tunnel(root);
-  dugouts(root, { x: -42, table: -3.3, rows: [
+  const benches = dugouts(root, { x: -42, table: -3.3, rows: [
     { z: -8.6, long: 8, seat: '#23438F', bib: '#1D4FA8', sign: 'SUWON' },
     { z: 8.6, long: 8, seat: '#23438F', bib: '#C9E265', sign: 'AWAY' },
     { z: 3.4, long: 2, seat: '#23438F', bib: '#20242C', sign: '' },
@@ -615,5 +615,5 @@ export function buildStadium({ people, rough, kit }) {
   const outside = buildOutside(shell, { rough, at, facing, sweep, back: BACK, under });
   const skin = new Set(silver);
   shell.traverse((o) => { if (o.material) [o.material].flat().forEach((m) => skin.add(m)); });
-  return { root, covers: sheets, stands, seats, roof, glow, bulbs, lamps, led, glazed, board, fans, flags: outside.flags, outside: outside.group, detail: (eye) => { detail(eye); board.watch(eye); }, spotlight, mark, names, skin: [...skin], lit: [...outside.lit, ...inside, ...control.lit], corners };
+  return { root, covers: sheets, stands, seats, roof, glow, bulbs, lamps, led, glazed, board, fans, flags: outside.flags, outside: outside.group, detail: (eye) => { fit(eye); benches(eye); board.watch(eye); }, spotlight, mark, names, skin: [...skin], lit: [...outside.lit, ...inside, ...control.lit], corners };
 }

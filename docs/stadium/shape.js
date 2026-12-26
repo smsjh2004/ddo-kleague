@@ -80,9 +80,56 @@ export function canvas(w, h, draw) {
   return map;
 }
 
+// Whatever is smaller than a point of the screen flickers as the view moves, so it changes
+// with its distance. `tall` is the height of the screen in points; `grain` tells how many
+// metres one point covers there.
+export const tall = { value: 1000 };
+export const GRAIN = `uniform float tall;
+float grain(vec3 p) {
+  vec4 at = modelViewMatrix * instanceMatrix * vec4(p, 1.0);
+  return 2.0 * max(-at.z, 0.0) / (projectionMatrix[1][1] * tall);
+}
+`;
+// Bars and ropes never get thinner than a point, but fade instead.
+function wire(material) {
+  const m = material.clone();
+  // Whoever changes the colour of the first changes both.
+  m.color = material.color;
+  m.transparent = true;
+  m.depthWrite = false;
+  m.userData.fades = true;
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.tall = tall;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>\n${GRAIN}varying float vThin;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+  float wide = max(1.0, 0.55 * grain(vec3(0.0, position.y, 0.0)) / length(position.xz));
+  transformed.xz *= wide;
+  vThin = 1.0 / wide;`);
+    shader.fragmentShader = `varying float vThin;\n${shader.fragmentShader}`.replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.a *= vThin;');
+  };
+  return m;
+}
+// Leaves out the faces that look down, for things only seen from above.
+export function topOnly(g) {
+  const p = g.attributes.position;
+  const [a, b, c] = [0, 1, 2].map(() => new THREE.Vector3());
+  const keep = [];
+  for (let i = 0; i < p.count; i += 3) {
+    [a, b, c].forEach((v, k) => v.fromBufferAttribute(p, i + k));
+    if (b.sub(a).cross(c.sub(a)).normalize().y > -0.45) keep.push(i, i + 1, i + 2);
+  }
+  const top = new THREE.BufferGeometry();
+  for (const [name, { array, itemSize: n }] of Object.entries(g.attributes)) top.setAttribute(name, new THREE.Float32BufferAttribute(keep.flatMap((i) => [...array.subarray(i * n, i * n + n)]), n));
+  return top;
+}
+
 export function tubes(pairs, radius, material) {
   const g = new THREE.CylinderGeometry(radius, radius, 1, 6, 1, true);
-  const mesh = new THREE.InstancedMesh(g, material, pairs.length);
+  const thin = radius <= 0.1;
+  const mesh = new THREE.InstancedMesh(g, thin ? wire(material) : material, pairs.length);
+  // Drawn after the shadows on the pitch, which would otherwise lie on it.
+  if (thin) mesh.renderOrder = 1.5;
   const up = new THREE.Vector3(0, 1, 0);
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();

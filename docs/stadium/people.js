@@ -218,16 +218,17 @@ export function speck() {
   const [skin, hair] = [own('#E8BD9E'), own('#241C19')];
   const quad = (list) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 1, 2, 0, 2, 3].flatMap((i) => list[i]), 3)); g.computeVertexNormals(); return g; };
   return join([
-    paint(loft([[0.45, 0.2, 0.12, -0.05], [0.9, 0.215, 0.115, -0.07], [1.05, 0.05, 0.05, -0.06]], 2, 4), (x, y) => clamp(0.62 + (y - 0.45) * 0.8, 0.55, 1)),
+    // Three-sided, flat in front.
+    paint(loft([[0.45, 0.22, 0.14, 0.03], [0.9, 0.235, 0.135, 0.05], [1.05, 0.05, 0.05, 0.05]], 2, 3).rotateY(Math.PI), (x, y) => clamp(0.62 + (y - 0.45) * 0.8, 0.55, 1)),
     paint(quad([[-0.16, 0.57, 0], [-0.16, 0.57, 0.32], [0.16, 0.57, 0.32], [0.16, 0.57, 0]]), trousers(0.95)),
-    paint(quad([[-0.16, 0.57, 0.32], [-0.16, 0.05, 0.26], [0.16, 0.05, 0.26], [0.16, 0.57, 0.32]]), trousers(0.7)),
     paint(new THREE.SphereGeometry(0.135, 4, 2).scale(0.9, 1.15, 1).translate(0, 1.19, -0.04), (x, y, z) => (y > 1.25 || z < -0.08 ? hair : skin)),
   ]);
 }
 
 // ---- Players. Drawn standing; the shader swings arms and legs about hip and shoulder. ----
-// Returns [shirt, shorts and socks, skin, everything in one].
-export function runner(fine = true) {
+// Returns [shirt, shorts and socks, skin, everything in one]. `shade` leaves out what a shadow
+// does not show.
+export function runner(fine = true, shade = false) {
   const k = kit(fine);
   const groups = [[], [], []];
   const add = (n, g, tone, limb = [0, 0]) => {
@@ -237,11 +238,10 @@ export function runner(fine = true) {
   };
   const up = (g) => g.translate(0, 0.45, 0.045);
   add(0, k.skin([[0.92, 0.158, 0.11, 0], [1, 0.156, 0.108, 0], [1.14, 0.168, 0.112, 0], [1.28, 0.19, 0.115, -0.004], [1.37, 0.192, 0.1, -0.008], [1.425, 0.16, 0.084, -0.01], [1.46, 0.105, 0.068, -0.008], [1.488, 0.066, 0.06, -0.006]]), (x, y) => 0.78 + (y - 0.92) * 0.42);
-  add(0, new THREE.TorusGeometry(0.062, 0.011, 6, 18).rotateX(Math.PI / 2).translate(0, 1.486, -0.006), own('#F4F4F4'));
+  if (!shade) add(0, new THREE.TorusGeometry(0.062, 0.011, fine ? 6 : 3, fine ? 18 : 9).rotateX(Math.PI / 2).translate(0, 1.486, -0.006), own('#F4F4F4'));
   add(1, k.skin([[0.83, 0.13, 0.1, 0], [0.88, 0.162, 0.118, 0], [0.97, 0.155, 0.108, 0]]), 0.9);
   k.face().forEach((g) => { up(g); groups[2].push(g); });
-  const hair = up(k.scalp(line(1.25, 1.196, 1.105), 0.013, own('#211916')));
-  groups[2].push(hair);
+  if (!shade) groups[2].push(up(k.scalp(line(1.25, 1.196, 1.105), 0.013, own('#211916'))));
   for (const s of [-1, 1]) {
     const [leg, arm] = [[1, s], [2, s]];
     add(0, k.limb([s * 0.188, 1.385, -0.006], [s * 0.245, 1.21, -0.006], 0.062, 0.066), 0.95, arm);
