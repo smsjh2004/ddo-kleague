@@ -49,7 +49,7 @@ const strokes = (c, list, color, width) => { c.strokeStyle = color; c.lineWidth 
 // The ground seen from above, `size` metres across.
 function picture(size, pixels) {
   const S = pixels / size;
-  const fine = S > 3;
+  const fine = S > 2;
   return canvas(pixels, pixels, (c) => {
     c.scale(S, S);
     c.translate(size / 2, size / 2);
@@ -345,7 +345,7 @@ export function buildTown(rough) {
   const count = WIDE / CELL;
   const heights = new Map();
   const high = (i, j) => { const key = i * 1000 + j; if (!heights.has(key)) heights.set(key, rise(i * CELL - WIDE / 2, j * CELL - WIDE / 2)); return heights.get(key); };
-  for (const [size, pixels, own] of [[NEAR, rough ? 2048 : 4096, (r) => r < NEAR / 2], [WIDE, rough ? 2048 : 4096, (r) => r > NEAR / 2]]) {
+  for (const [size, pixels, own] of [[NEAR, 2048, (r) => r < NEAR / 2], [WIDE, 2048, (r) => r > NEAR / 2]]) {
     const [pos, uv] = [[], []];
     for (let i = 0; i < count; i++) for (let j = 0; j < count; j++) {
       const [x, z] = [(i + 0.5) * CELL - WIDE / 2, (j + 0.5) * CELL - WIDE / 2];

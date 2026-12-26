@@ -69,8 +69,8 @@ export function buildOutside(shell, { rough, at, facing, sweep, back, under }) {
   return { group, flags, lit: [glass, ...lit] };
 }
 
-function groundPicture(rough, at) {
-  const S = (rough ? 2048 : 4096) / G;
+function groundPicture(at) {
+  const S = 2048 / G;
   return canvas(G * S, G * S, (c) => {
     c.scale(S, S);
     c.translate(G / 2, G / 2);
@@ -138,7 +138,7 @@ function groundPicture(rough, at) {
 function grounds(rough, at) {
   const group = new THREE.Group();
   const flags = [];
-  const picture = groundPicture(rough, at);
+  const picture = groundPicture(at);
   const square = new THREE.Shape([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => new THREE.Vector2((x * G) / 2, (y * G) / 2)));
   // It ends under the upper stands, where the walkway takes over.
   square.holes.push(new THREE.Path(Array.from({ length: 121 }, (_, i) => { const p = at((i / 120) * 2 * Math.PI, 43); return new THREE.Vector2(p.x, -p.z); })));

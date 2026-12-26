@@ -355,7 +355,7 @@ function traffic(group, rough) {
 
 // `hole` is half the side of the sharper ground that outside.js lays in the middle.
 export function buildTown(group, { rough, hole }) {
-  const size = rough ? 2048 : 4096;
+  const size = 2048;
   const map = canvas(size, size, (c) => {
     c.scale(size / WIDE, size / WIDE);
     c.translate(WIDE / 2, WIDE / 2);

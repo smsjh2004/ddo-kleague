@@ -72,7 +72,7 @@ function start(renderer, site) {
   const fall = buildFall(scene, plan.value, small);
   const sun = new THREE.DirectionalLight('#fff', 1);
   sun.castShadow = true;
-  sun.shadow.mapSize.setScalar(small ? 1536 : 3072);
+  sun.shadow.mapSize.setScalar(small ? 1536 : 2048);
   Object.assign(sun.shadow.camera, site.shadow.box);
   sun.shadow.bias = -0.0012;
   sun.shadow.normalBias = 0.4;
@@ -874,9 +874,8 @@ function start(renderer, site) {
   tellShade();
   const glare = buildGlare(renderer);
   let glaring = true;
-  // On phones and slow machines players and crowd hold still, and while nobody touches
-  // anything nothing is drawn, so the device stays cool.
-  let quiet = small;
+  // Players and crowd hold still, and while nobody touches anything nothing is drawn, so
+  // the device stays cool.
   let awake = Infinity;
   const wake = () => { if (awake < Infinity) awake = performance.now() + 1500; };
   for (const kind of ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'click', 'input', 'keydown', 'resize', 'popstate', 'fullscreenchange', 'visibilitychange']) addEventListener(kind, wake, { capture: true, passive: true });
@@ -893,7 +892,6 @@ function start(renderer, site) {
     else {
       before = pace;
       glaring = false;
-      quiet = true;
       sharp *= 0.75;
     }
     resize();
@@ -901,13 +899,14 @@ function start(renderer, site) {
   let last = performance.now();
   let time = 0;
   let landed = false;
+  model.corners.step(1, 2);
   const WHITE = new THREE.Color('#E8E9FF');
   const tiny = new THREE.WebGLRenderTarget(1, 1);
   function frame(at) {
     const busy = arriving || flight || turn.left || (asking && !$('home').hidden) || fingers.size || look.fall || flash || banners.raised;
     if (awake === Infinity && !arriving) awake = at + 1500;
     if (busy) wake();
-    if (quiet && at > awake) {
+    if (at > awake) {
       last = at;
       requestAnimationFrame(frame);
       return;
@@ -976,12 +975,6 @@ function start(renderer, site) {
     // Mist and cloud take the players' shadows away.
     const crisp = clamp(1 - look.fog * 60, 0, 1);
     teams.shade(lamps.banks.map((k) => k * look.dark * crisp), clamp(look.power / 3.4, 0, 1) * (1 - look.dark) * look.disc * crisp * 0.62, look.from, sunOn);
-    if (!still && !quiet) {
-      model.fans.uniforms.time.value = time;
-      teams.play(dt);
-      model.corners.step(time, weather.wind);
-      model.flags.forEach((f, i) => { f.rotation.y = Math.sin(time * (1.3 + weather.wind * 0.45) + i) * 0.35 + 0.4; });
-    }
     banners.step(dt, time, weather.wind, still);
     offerFlags();
     soft = still ? Number(Boolean(block)) : clamp(soft + (block && cam.close && (!flight || flight.t > 0.55) ? dt * 1.1 : -dt * 2), 0, 1);

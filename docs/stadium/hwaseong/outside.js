@@ -488,8 +488,8 @@ const LOTS = [
   { at: [546, 90], w: 236, h: 150, turn: 0, rows: 10 }, { at: [845, 325], w: 128, h: 78, turn: 0, rows: 5 },
   { at: [738, -79], w: 300, h: 72, turn: -0.5, rows: 11 },
 ];
-function groundPicture(rough) {
-  const S = (rough ? 2048 : 4096) / G;
+function groundPicture() {
+  const S = 2048 / G;
   return canvas(G * S, G * S, (c) => {
     c.scale(S, S);
     c.translate(G / 2, G / 2);
@@ -598,7 +598,7 @@ function groundPicture(rough) {
 function grounds(rough) {
   const group = new THREE.Group();
   const flags = [];
-  const picture = groundPicture(rough);
+  const picture = groundPicture();
   // The pitch has its own floor, so the ground stops under the stands.
   const square = new THREE.Shape([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => new THREE.Vector2((x * G) / 2, (y * G) / 2)));
   const cut = new THREE.Path();

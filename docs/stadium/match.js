@@ -423,8 +423,6 @@ export function buildMatch(scene, kits, floods) {
 
   const m = new THREE.Matrix4();
   const turn = new THREE.Euler(0, 0, 0, 'YXZ');
-  const axis = new THREE.Vector3();
-  const roll = new THREE.Quaternion();
   function draw() {
     const { all, ball: b } = game;
     all.forEach((p, i) => {
@@ -465,14 +463,6 @@ export function buildMatch(scene, kits, floods) {
       const near = game.all.some((p) => Math.hypot(p.x - eye.x, eye.y, p.z - eye.z) < 26);
       meshes.forEach((m) => { m.visible = near; });
       coarse.forEach((m) => { m.visible = !near; });
-    },
-    play(dt) {
-      if (dt <= 0) return;
-      game.step(dt);
-      const { vx, vz } = game.ball;
-      const speed = Math.hypot(vx, vz);
-      if (speed > 0.05 && speed < 60) ball.quaternion.premultiply(roll.setFromAxisAngle(axis.set(vz / speed, 0, -vx / speed), (speed * dt) / 0.13));
-      draw();
     },
     // How strong each floodlight's shadows are, and the sun's; `reach` tells whether it gets to a spot.
     shade(banks, sun, from, reach) {
