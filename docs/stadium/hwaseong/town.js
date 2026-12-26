@@ -2,7 +2,7 @@
 // schools of 향남 to the south. land.js has the street map; the paddies, the knolls between them,
 // farmhouses, trees and cars fill what it leaves blank and are a guess.
 import * as THREE from '../three.js';
-import { canvas } from '../shape.js';
+import { canvas, within } from '../shape.js';
 import { flats, halls, homes, houses, lots, parks, pitches, roads, streams, water, woods, yards } from './land.js';
 
 const { clamp, lerp } = THREE.MathUtils;
@@ -11,19 +11,13 @@ const line = (text) => text.split(' ').map((p) => p.split(',').map(Number));
 const lambert = (color, more = {}) => new THREE.MeshLambertMaterial({ color, ...more });
 const chance = (n) => { const s = Math.sin(n * 12.9898) * 43758.5453; return s - Math.floor(s); };
 const middle = (p) => p.reduce(([a, b], [x, z]) => [a + x / p.length, b + z / p.length], [0, 0]);
-const within = (poly, x, z) => {
-  let on = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const [[a, b], [c, d]] = [poly[i], poly[j]];
-    if (b > z !== d > z && x < ((c - a) * (z - b)) / (d - b) + a) on = !on;
-  }
-  return on;
-};
 const gap = ([a, b], [c, d], x, z) => {
   const long = (c - a) ** 2 + (d - b) ** 2;
   const k = long ? clamp(((x - a) * (c - a) + (z - b) * (d - b)) / long, 0, 1) : 0;
-  return Math.hypot(x - a - k * (c - a), z - b - k * (d - b));
+  return Math.sqrt((x - a - k * (c - a)) ** 2 + (z - b - k * (d - b)) ** 2);
 };
+// Whether a spot lies less than r from a stretch; most are told by the box around it.
+const beside = (p, q, x, z, r) => x > Math.min(p[0], q[0]) - r && x < Math.max(p[0], q[0]) + r && z > Math.min(p[1], q[1]) - r && z < Math.max(p[1], q[1]) + r && gap(p, q, x, z) < r;
 
 // The way in across the west plaza is paving there, not a road.
 const ROADS = roads.map(([w, text]) => [w, line(text)]).filter(([w, p]) => w > 6.6 || !p.some(([x, z]) => x > -262 && x < -100 && z > -60 && z < 120)).sort((a, b) => a[0] - b[0]);
@@ -40,8 +34,8 @@ const KNOLLS = (() => {
     const [x, z] = [(chance(i) - 0.5) * 3000, (chance(i + 0.5) - 0.62) * 2500];
     if (Math.hypot(x, z) < 480 || within(CITY, x, z)) continue;
     let near = 230;
-    for (const [w, p] of ROADS) for (let k = 1; k < p.length && near > 60; k++) near = Math.min(near, gap(p[k - 1], p[k], x, z) - w);
-    for (const p of [...STREAMS, ...WATER, CAMPUS, CITY]) for (let k = 1; k < p.length && near > 60; k++) near = Math.min(near, gap(p[k - 1], p[k], x, z) - 14);
+    for (const [w, p] of ROADS) for (let k = 1; k < p.length && near > 60; k++) if (beside(p[k - 1], p[k], x, z, near + w)) near = gap(p[k - 1], p[k], x, z) - w;
+    for (const p of [...STREAMS, ...WATER, CAMPUS, CITY]) for (let k = 1; k < p.length && near > 60; k++) if (beside(p[k - 1], p[k], x, z, near + 14)) near = gap(p[k - 1], p[k], x, z) - 14;
     if (near > 60) found.push([x, z, near]);
   }
   const kept = [];
@@ -186,10 +180,10 @@ function farms() {
         const [l, s, h] = shed ? [22 + chance(n + 3) * 16, 13 + chance(n + 4) * 6, 7] : [11 + chance(n + 3) * 4, 8, 4 + chance(n + 4) * 3];
         const [x, z] = [a + ux * at - uz * side * (s / 2 + 8), b + uz * at + ux * side * (s / 2 + 8)];
         if (Math.max(Math.abs(x), Math.abs(z)) > 1500 || Math.hypot(x, z) < 480 || within(CITY, x, z) || rise(x, z) > 0) continue;
-        if (STREAMS.some((q) => q.some((e, k) => k && gap(q[k - 1], e, x, z) < 30))) continue;
+        if (STREAMS.some((q) => q.some((e, k) => k && beside(q[k - 1], e, x, z, 30)))) continue;
         const clear = ([[-1, -1], [1, -1], [1, 1], [-1, 1]]).map(([e, f]) => [x + ux * e * l / 2 - uz * f * s / 2, z + uz * e * l / 2 + ux * f * s / 2]);
         if (list.some(([, , q]) => Math.hypot(q[0][0] - clear[0][0], q[0][1] - clear[0][1]) < 34)) continue;
-        if (ROADS.some(([v, r]) => r.some((q, k) => k && clear.some(([e, f]) => gap(r[k - 1], q, e, f) < v / 2 + 2)))) continue;
+        if (ROADS.some(([v, r]) => r.some((q, k) => k && clear.some(([e, f]) => beside(r[k - 1], q, e, f, v / 2 + 2))))) continue;
         list.push([h, shed, clear]);
       }
     }

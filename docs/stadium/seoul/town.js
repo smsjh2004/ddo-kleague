@@ -1,7 +1,7 @@
 // The neighbourhood around 서울월드컵경기장. land.js has the street map; the red square, the
 // open-air stage, the trees and the cars follow aerial photos.
 import * as THREE from '../three.js';
-import { canvas, tubes } from '../shape.js';
+import { canvas, tubes, within } from '../shape.js';
 import { AREAS, HOUSES, PATHS, RIVER, ROADS, STREAMS } from './land.js';
 
 const both = THREE.DoubleSide;
@@ -22,14 +22,6 @@ const GROVES = [
 ];
 // Car parks with the turn of their rows.
 const LOTS = [['-150,125 -124,113 -121,74 -133,46 -139,13 -190,17 -183,60 -165,102', 0.25], ['-184,-24 -177,-62 -160,-106 -133,-141 -105,-118 -131,-57 -140,-22', 0.35], ['-224,265 -127,447 -65,426 -39,422 -38,239 -134,227', -0.35], ['-267,-72 -248,-120 -223,-111 -242,-63', 0.35], ['-301,351 -266,290 -243,276 -170,404 -211,436 -257,415', -0.45], ['163,428 106,430 48,423 47,235 132,221', -0.2], ['190,133 127,91 143,59 152,31 169,36 174,-11 162,-63 148,-54 136,-84 120,-111 134,-123 153,-91 169,-99 182,-64 193,-18 193,34 202,34 215,87', 0.1]];
-const inside = (poly, x, z) => {
-  let on = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const [[a, b], [c, d]] = [poly[i], poly[j]];
-    if (b > z !== d > z && x < ((c - a) * (z - b)) / (d - b) + a) on = !on;
-  }
-  return on;
-};
 const of = (...kinds) => AREAS.filter(([k]) => kinds.includes(k)).flatMap(([, text]) => lines(text));
 
 // Wooded hills rise from the edge of their outline. How high is ours: a map has no heights.
@@ -37,15 +29,15 @@ const HILLS = of('wood').filter((p) => { const xs = p.map(([x]) => x); return Ma
 function rise(x, z) {
   let y = 0;
   for (const p of HILLS) {
-    if (!inside(p, x, z)) continue;
+    if (!within(p, x, z)) continue;
     let near = Infinity;
     for (let i = 0; i < p.length; i++) {
       const [[a, b], [c, d]] = [p[i], p[(i + 1) % p.length]];
       const long = (c - a) ** 2 + (d - b) ** 2;
       const k = long ? THREE.MathUtils.clamp(((x - a) * (c - a) + (z - b) * (d - b)) / long, 0, 1) : 0;
-      near = Math.min(near, Math.hypot(x - a - k * (c - a), z - b - k * (d - b)));
+      near = Math.min(near, (x - a - k * (c - a)) ** 2 + (z - b - k * (d - b)) ** 2);
     }
-    y = Math.max(y, 62 * (1 - Math.exp(-near / 95)));
+    y = Math.max(y, 62 * (1 - Math.exp(-Math.sqrt(near) / 95)));
   }
   return y;
 }
@@ -264,7 +256,7 @@ function traffic(group, rough) {
           if (chance(k + x * 0.31 + s * 0.17 + n * 7) > (rough ? 0.3 : 0.6)) continue;
           const lx = x + s * 2.7;
           const [px, pz] = [cx + lx * Math.cos(turn) - z * Math.sin(turn), cz + lx * Math.sin(turn) + z * Math.cos(turn)];
-          if ([[0, 0], [5, 0], [-5, 0], [0, 4], [0, -4]].every(([a, b]) => inside(poly, px + a, pz + b))) cars.push([px, pz, -turn]);
+          if ([[0, 0], [5, 0], [-5, 0], [0, 4], [0, -4]].every(([a, b]) => within(poly, px + a, pz + b))) cars.push([px, pz, -turn]);
         }
       }
     }

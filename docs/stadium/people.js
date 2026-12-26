@@ -213,6 +213,18 @@ export function distant(few = false) {
   return { body: join(parts), head: paint(new THREE.SphereGeometry(0.108, few ? 5 : 9, few ? 4 : 7).scale(0.9, 1.2, 1).translate(0, 1.2, -0.04), (x, y, z) => (y > 1.262 || z < -0.05 - (1.2 - y) * 0.5 ? hair : 1)) };
 }
 
+// Someone across the ground, a few points tall on the screen, all in one piece.
+export function speck() {
+  const [skin, hair] = [own('#E8BD9E'), own('#241C19')];
+  const quad = (list) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 1, 2, 0, 2, 3].flatMap((i) => list[i]), 3)); g.computeVertexNormals(); return g; };
+  return join([
+    paint(loft([[0.45, 0.2, 0.12, -0.05], [0.9, 0.215, 0.115, -0.07], [1.05, 0.05, 0.05, -0.06]], 2, 4), (x, y) => clamp(0.62 + (y - 0.45) * 0.8, 0.55, 1)),
+    paint(quad([[-0.16, 0.57, 0], [-0.16, 0.57, 0.32], [0.16, 0.57, 0.32], [0.16, 0.57, 0]]), trousers(0.95)),
+    paint(quad([[-0.16, 0.57, 0.32], [-0.16, 0.05, 0.26], [0.16, 0.05, 0.26], [0.16, 0.57, 0.32]]), trousers(0.7)),
+    paint(new THREE.SphereGeometry(0.135, 4, 2).scale(0.9, 1.15, 1).translate(0, 1.19, -0.04), (x, y, z) => (y > 1.25 || z < -0.08 ? hair : skin)),
+  ]);
+}
+
 // ---- Players. Drawn standing; the shader swings arms and legs about hip and shoulder. ----
 // Returns [shirt, shorts and socks, skin, everything in one].
 export function runner(fine = true) {

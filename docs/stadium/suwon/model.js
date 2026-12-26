@@ -104,6 +104,9 @@ function walkRow(zone, tier, m, row, list) {
 }
 const ROLE = (zone, level) => ({ zone, level, back: Boolean(level), home: zone === 'N' && !level, away: zone === 'S' && !level, open: true });
 
+// The least there is between the last seat of a section and the first of the next.
+const AISLE = 0.75;
+
 function seatList() {
   const seats = [];
   const gates = [];
@@ -122,6 +125,7 @@ function seatList() {
       const level = tier === LOWER ? 0 : 1;
       const tag = ROLE(zone, level);
       const [end0, end1] = [angle(zone, edges[0]), angle(zone, edges.at(-1))];
+      const lines = [];
       names.forEach((section, i) => {
         if (!ROWS[zone + section]) return;
         const [from, to] = [edges[i], edges[i + 1]];
@@ -142,17 +146,38 @@ function seatList() {
           if (row >= tier.rows) return;
           const list = cells.flatMap(([a, n]) => Array.from({ length: n }, (_, k) => place(a + k + 0.5)))
             .filter((d) => door === null || row > 4 || Math.abs(d - door) > 1.85);
-          walkRow(zone, tier, anchor, row, list).forEach((t, k) => {
-            if (t < end0 + 0.004 || t > end1 - 0.004) return;
-            if (zone + section === 'N10' && row >= COVERED) {
-              const [a, b] = sheet[row] ?? [t, t];
-              sheet[row] = [Math.min(a, t), Math.max(b, t)];
-              return;
-            }
-            put({ ...tag, section, along: anchor + list[k] }, tier, t, row, row + 1);
-          });
+          lines.push({ section, i, anchor, row, list, spots: walkRow(zone, tier, anchor, row, list) });
         });
       });
+      // Where a row ends too close to the same row next door, both draw in a little.
+      const y = (row) => tier.off + (row + 0.45) * tier.tread;
+      for (const a of lines) {
+        const b = lines.find((l) => l.i === a.i + 1 && l.row === a.row);
+        if (!b) continue;
+        const [end, start] = [a.spots.indexOf(Math.max(...a.spots)), b.spots.indexOf(Math.min(...b.spots))];
+        const far = at(a.spots[end], y(a.row), 0).distanceTo(at(b.spots[start], y(a.row), 0));
+        const short = AISLE - (b.spots[start] > a.spots[end] ? far : -far);
+        if (short <= 0) continue;
+        for (const [l, k] of [[a, end], [b, start]]) {
+          // Its other end stays where it is.
+          const edge = l.list[k];
+          const still = l.list.reduce((p, d) => (Math.abs(d - edge) > Math.abs(p - edge) ? d : p));
+          const less = 1 - short / 2 / Math.abs(edge - still);
+          l.list = l.list.map((d) => still + (d - still) * less);
+          l.spots = walkRow(zone, tier, l.anchor, l.row, l.list);
+        }
+      }
+      for (const { section, anchor, row, list, spots } of lines) {
+        spots.forEach((t, k) => {
+          if (t < end0 + 0.004 || t > end1 - 0.004) return;
+          if (zone + section === 'N10' && row >= COVERED) {
+            const [a, b] = sheet[row] ?? [t, t];
+            sheet[row] = [Math.min(a, t), Math.max(b, t)];
+            return;
+          }
+          put({ ...tag, section, along: anchor + list[k] }, tier, t, row, row + 1);
+        });
+      }
     }
   }
   // One row of tables: [middle, party, colour, seat colour] each, `place` metres a seat, middles

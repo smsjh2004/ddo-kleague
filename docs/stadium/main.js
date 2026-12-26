@@ -3,7 +3,7 @@
 import * as THREE from './three.js';
 import { buildFlags } from './flags.js';
 import { buildNeon } from './neon.js';
-import { bake, sightLine } from './lean.js';
+import { bake, compileSeen, compileShadows, sightLine } from './lean.js';
 import { buildBanks, buildBeams, buildGlare, washRoof } from './lights.js';
 import { buildMatch } from './match.js';
 import { typeface } from './shape.js';
@@ -21,8 +21,10 @@ export function open(site) {
   } catch {
     $('fail').hidden = false;
   }
-  if (renderer) requestAnimationFrame(() => setTimeout(() => start(renderer, site), 30));
+  if (renderer) requestAnimationFrame(() => setTimeout(() => start(renderer, site)));
 }
+
+const debug = new URLSearchParams(location.search).has('debug');
 
 function start(renderer, site) {
   const { average: AVERAGE, kits: KITS, zones: ZONES, priceOf } = site;
@@ -31,12 +33,16 @@ function start(renderer, site) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   const bright = renderer.toneMappingExposure;
   renderer.localClippingEnabled = true;
+  // A phone may take the graphics card away from a page left in the background.
+  renderer.domElement.addEventListener('webglcontextrestored', () => location.reload());
+  // Asking after errors makes the page wait for the graphics card, once for every program.
+  renderer.debug.checkShaderErrors = debug;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(34, 1, 0.12, 2600);
   const model = site.build(small);
-  scene.add(model.root, model.outside);
+  scene.add(model.root, model.outside, model.names.sheet);
   // Whatever throws a shadow also stands in the way of the sun and the rain.
   const walls = [...model.covers];
   model.root.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && o.castShadow) walls.push(o); });
@@ -52,6 +58,10 @@ function start(renderer, site) {
     // Nets and the like stay partly clear.
     land.forEach((m) => { m.opacity = k * (m.userData.clear ?? 1); m.transparent = m.opacity < 1; });
   };
+
+  // Clear things with two sides are drawn once. Drawn twice, back and front, each would have
+  // its material worked out anew on every frame.
+  scene.traverse((o) => [o.material].flat().forEach((m) => { if (m) m.forceSinglePass = true; }));
 
   // ---- Sky and light: one look blends into the next. ----
   const sky = buildSky(scene, site.sky);
@@ -266,6 +276,19 @@ function start(renderer, site) {
     const drop = Math.tan((c.fov / 2) * (Math.PI / 180)) * dist * ($('card').offsetHeight / innerHeight) * (camera.aspect < 0.8 ? 0.1 : 0.6);
     target.sub(v3(-Math.sin(c.yaw) * Math.sin(c.pitch), Math.cos(c.pitch), -Math.cos(c.yaw) * Math.sin(c.pitch)).multiplyScalar(drop));
     return { pos: dirOf(c.yaw, c.pitch).multiplyScalar(dist).add(target), aim: target, fov: c.fov };
+  };
+  // The camera follows the finger softly and glides on when it lets go.
+  const eased = {};
+  const settle = (dt) => {
+    const k = still || !('yaw' in eased) ? 1 : 1 - Math.exp(-dt * 16);
+    let left = 0;
+    for (const part of ['yaw', 'pitch', 'dist', 'fov']) {
+      const gap = cam[part] - (eased[part] ?? cam[part]);
+      eased[part] = cam[part] - gap * (1 - k);
+      left += Math.abs(gap) * (part === 'yaw' || part === 'pitch' ? 60 : 1);
+    }
+    if (left < 0.02) Object.assign(eased, { yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist, fov: cam.fov });
+    return { ...cam, ...eased };
   };
   const pose = (c) => {
     if (c.near) return standAt(c);
@@ -576,6 +599,8 @@ function start(renderer, site) {
   const fingers = new Map();
   let moved = 0;
   let pinch = 0;
+  // How fast the finger goes, in points a second, to glide on from.
+  const speed = { x: 0, y: 0, at: 0 };
   const zoom = (k) => {
     if (cam.kind === 'orbit') {
       // Out of the whole ground the camera climbs, and looks down more steeply.
@@ -588,6 +613,8 @@ function start(renderer, site) {
     else cam.fov = clamp(cam.fov * k, 18, 85);
   };
   const ray = new THREE.Raycaster();
+  // The names are on a layer of their own.
+  ray.layers.enable(1);
   const aimAt = (e) => ray.setFromCamera(new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2), camera);
   // The first seat along the line of sight, whether anyone sits there or not. `wall` is how
   // far off the concrete is; seats behind it are hidden. A near miss takes the closest one.
@@ -668,8 +695,21 @@ function start(renderer, site) {
     canvas.setPointerCapture(e.pointerId);
     fingers.set(e.pointerId, [e.clientX, e.clientY]);
     if (fingers.size === 1) moved = 0;
+    Object.assign(speed, { x: 0, y: 0, at: e.timeStamp });
     pinch = 0;
   });
+  function swing(dx, dy, mouse) {
+    if (cam.kind === 'orbit') {
+      cam.yaw -= dx * (cam.close ? 0.003 : cam.near ? 0.0025 : 0.005);
+      if (cam.close) cam.yaw = clamp(cam.yaw, block.yaw - 0.7, block.yaw + 0.7);
+      cam.pitch = clamp(cam.pitch + dy * 0.004, cam.close ? Math.min(LOW, block.tilt) : cam.near ? LOW : lerp(0.12, 0.42, Math.min(1, climb(cam) * 4)), cam.close ? 1 : 1.35);
+    } else {
+      const k = cam.fov / innerHeight / 57.3;
+      cam.yaw += dx * k * 1.2;
+      // A mouse moved up looks up, as from the air; a finger pulls the picture along.
+      cam.pitch = clamp(cam.pitch + dy * k * (mouse ? -1.6 : 1.2), -1.2, 1.2);
+    }
+  }
   canvas.addEventListener('pointermove', (e) => {
     const last = fingers.get(e.pointerId);
     if (!last) hover(e);
@@ -686,22 +726,21 @@ function start(renderer, site) {
       pinch = gap;
       return;
     }
-    if (cam.kind === 'orbit') {
-      cam.yaw -= dx * (cam.close ? 0.003 : cam.near ? 0.0025 : 0.005);
-      if (cam.close) cam.yaw = clamp(cam.yaw, block.yaw - 0.7, block.yaw + 0.7);
-      cam.pitch = clamp(cam.pitch + dy * 0.004, cam.close ? Math.min(LOW, block.tilt) : cam.near ? LOW : lerp(0.12, 0.42, Math.min(1, climb(cam) * 4)), cam.close ? 1 : 1.35);
-    } else {
-      const k = cam.fov / innerHeight / 57.3;
-      cam.yaw += dx * k * 1.2;
-      // A mouse moved up looks up, as from the air; a finger pulls the picture along.
-      cam.pitch = clamp(cam.pitch + dy * k * (e.pointerType === 'mouse' ? -1.6 : 1.2), -1.2, 1.2);
-    }
+    const gone = Math.max(e.timeStamp - speed.at, 1) / 1000;
+    const part = 1 - Math.exp(-gone / 0.04);
+    speed.x = lerp(speed.x, dx / gone, part);
+    speed.y = lerp(speed.y, dy / gone, part);
+    speed.at = e.timeStamp;
+    swing(dx, dy, e.pointerType === 'mouse');
   });
   const up = (e) => {
     const tap = fingers.size === 1 && moved < 8 && e.type === 'pointerup';
     fingers.delete(e.pointerId);
     pinch = 0;
-    if (!tap) return;
+    if (!tap) {
+      if (!fingers.size && !flight && !arriving && !still && e.timeStamp - speed.at < 60) swing(clamp(speed.x * 0.09, -160, 160), clamp(speed.y * 0.05, -60, 60), e.pointerType === 'mouse');
+      return;
+    }
     // A tap during the opening flight hurries it along.
     if (arriving) { if (flight) flight.seconds = Math.min(flight.seconds, 1.6); return; }
     if (flight || wide) return;
@@ -823,7 +862,7 @@ function start(renderer, site) {
   model.fans.paint(...KITS);
   model.fans.fill(now.crowd);
   model.board.show();
-  typeface(site.name).then(model.board.show, () => {});
+  typeface(site.name).then(() => { model.board.show(); wake(); }, () => {});
   model.names.visible = false;
   showLand(0);
   Object.assign(cam, FAR, { target: FAR.target.clone() });
@@ -835,6 +874,12 @@ function start(renderer, site) {
   tellShade();
   const glare = buildGlare(renderer);
   let glaring = true;
+  // On phones and slow machines players and crowd hold still, and while nobody touches
+  // anything nothing is drawn, so the device stays cool.
+  let quiet = small;
+  let awake = Infinity;
+  const wake = () => { if (awake < Infinity) awake = performance.now() + 1500; };
+  for (const kind of ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'click', 'input', 'keydown', 'resize', 'popstate', 'fullscreenchange', 'visibilitychange']) addEventListener(kind, wake, { capture: true, passive: true });
   // A slow machine goes without the glare and draws fewer points, as long as that helps.
   let pace = 0.016;
   let before = 0;
@@ -848,6 +893,7 @@ function start(renderer, site) {
     else {
       before = pace;
       glaring = false;
+      quiet = true;
       sharp *= 0.75;
     }
     resize();
@@ -858,6 +904,14 @@ function start(renderer, site) {
   const WHITE = new THREE.Color('#E8E9FF');
   const tiny = new THREE.WebGLRenderTarget(1, 1);
   function frame(at) {
+    const busy = arriving || flight || turn.left || (asking && !$('home').hidden) || fingers.size || look.fall || flash || banners.raised;
+    if (awake === Infinity && !arriving) awake = at + 1500;
+    if (busy) wake();
+    if (quiet && at > awake) {
+      last = at;
+      requestAnimationFrame(frame);
+      return;
+    }
     const gap = Math.min((at - last) / 1000, 0.2);
     const dt = Math.min(gap, 0.05);
     last = at;
@@ -878,6 +932,7 @@ function start(renderer, site) {
       const f = flight;
       f.t = Math.min(1, f.t + dt / f.seconds);
       const k = (1 - Math.cos(f.t * Math.PI)) / 2;
+      Object.assign(eased, { yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist, fov: cam.fov });
       put({ pos: f.path.getPoint(k), aim: f.aim.getPoint(k), fov: lerp(...f.fov, k) });
       f.tick?.(k);
       if (f.t === 1) { flight = null; f.done?.(); }
@@ -886,7 +941,7 @@ function start(renderer, site) {
         cam.yaw += dt * 0.12;
         if (landed && (time > 0.9 || still)) arrive();
       }
-      if (!flight) put(pose(cam));
+      if (!flight) put(pose(settle(dt)));
     }
     // The land comes out of the haze as the camera climbs.
     const high = climb(cam);
@@ -896,6 +951,7 @@ function start(renderer, site) {
       showLand(shown);
     }
     model.detail(camera.position);
+    teams.detail(camera.position);
     sky.mesh.position.copy(camera.position);
     // On a phone the first shot is from so far off that the sky would come before the stands.
     sky.mesh.scale.setScalar(Math.max(1, (camera.position.length() + 300) / sky.far));
@@ -920,7 +976,7 @@ function start(renderer, site) {
     // Mist and cloud take the players' shadows away.
     const crisp = clamp(1 - look.fog * 60, 0, 1);
     teams.shade(lamps.banks.map((k) => k * look.dark * crisp), clamp(look.power / 3.4, 0, 1) * (1 - look.dark) * look.disc * crisp * 0.62, look.from, sunOn);
-    if (!still) {
+    if (!still && !quiet) {
       model.fans.uniforms.time.value = time;
       teams.play(dt);
       model.corners.step(time, weather.wind);
@@ -931,6 +987,7 @@ function start(renderer, site) {
     soft = still ? Number(Boolean(block)) : clamp(soft + (block && cam.close && (!flight || flight.t > 0.55) ? dt * 1.1 : -dt * 2), 0, 1);
     neon.power(soft);
     pointAt(dt);
+    model.names.step(camera.position);
     renderer.toneMappingExposure = bright * (1 - lerp(0.12, 0.6, look.dark) * soft);
     renderer.render(scene, camera);
     pace = lerp(pace, gap, 0.03);
@@ -944,16 +1001,17 @@ function start(renderer, site) {
   // for the opening shot, then the land, which is drawn both clear and solid.
   const prepare = () => {
     const both = [0.5, 1].map((k) => { showLand(k); return renderer.compileAsync(model.outside, camera, scene); });
+    const shadows = compileShadows(renderer, model.outside, camera, scene);
     showLand(0);
-    Promise.all(both).then(() => { landed = true; });
+    Promise.all([...both, shadows, renderer.compileAsync(scene, camera)]).then(() => { landed = true; });
   };
   model.outside.removeFromParent();
-  renderer.compileAsync(scene, camera).then(() => requestAnimationFrame((at) => {
+  compileSeen(renderer, scene, camera).then(() => requestAnimationFrame((at) => {
     scene.add(model.outside);
     last = at;
     frame(at);
     document.body.classList.add('drawn');
     setTimeout(prepare);
   }));
-  if (new URLSearchParams(location.search).has('debug')) window.stadium = { pick: (x, y) => { aimAt({ clientX: x, clientY: y }); return seatAt(labelHit()[1]); }, cam, camera, renderer, scene, model, fly, sit, openBlock, seatIn, overview, show, visit, change, sun, lamps, teams, tune: (on) => { glaring = on; } };
+  if (debug) window.stadium = { pick: (x, y) => { aimAt({ clientX: x, clientY: y }); return seatAt(labelHit()[1]); }, cam, camera, renderer, scene, model, fly, sit, openBlock, seatIn, overview, show, visit, change, sun, lamps, teams, tune: (on) => { glaring = on; } };
 }

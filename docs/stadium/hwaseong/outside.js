@@ -4,7 +4,7 @@
 // from the corners of both pitches. Heights are read off photos from the west, south
 // and south-east. No photo shows the north face.
 import * as THREE from '../three.js';
-import { DEG, canvas, tubes } from '../shape.js';
+import { DEG, canvas, tubes, within } from '../shape.js';
 import { A, B, at, facing, roofAt, sweep } from './ring.js';
 import { buildTown, CAMPUS, paintLand, paintRoads } from './town.js';
 
@@ -36,15 +36,6 @@ function distance(line, x, z) {
     if (d < best) best = d;
   }
   return Math.sqrt(best);
-}
-function within(line, x, z) {
-  let inside = false;
-  for (let i = 0, j = line.length - 1; i < line.length; j = i++) {
-    const [ax, az] = line[i];
-    const [bx, bz] = line[j];
-    if (az > z !== bz > z && x < ((bx - ax) * (z - az)) / (bz - az) + ax) inside = !inside;
-  }
-  return inside;
 }
 // Which angle of the ring a point outside it belongs to.
 function angleOf(x, z) {
@@ -627,9 +618,11 @@ function grounds(rough) {
   const lit = buildTown(group, { rough, hole: G / 2 });
 
   // Trees grow only where the picture is grass.
-  const ctx = picture.image.getContext('2d', { willReadFrequently: true });
-  const size = picture.image.width;
-  const pixels = ctx.getImageData(0, 0, size, size).data;
+  // A small copy will do: fetching the whole picture back takes a fifth of a second.
+  const size = 1024;
+  const copy = Object.assign(document.createElement('canvas'), { width: size, height: size }).getContext('2d');
+  copy.drawImage(picture.image, 0, 0, size, size);
+  const pixels = copy.getImageData(0, 0, size, size).data;
   const grass = (x, z) => {
     const i = (Math.floor(((z + G / 2) / G) * size) * size + Math.floor(((x + G / 2) / G) * size)) * 4;
     return pixels[i + 1] > pixels[i] + 8 && pixels[i + 2] < pixels[i + 1] - 30 && pixels[i + 1] > 110;
@@ -651,7 +644,7 @@ function grounds(rough) {
   for (let k = 0; k < 26; k++) spots.push([-190 + k * 14, 200 - Math.abs(k - 13) * 0.8 + (k % 2) * 3, 5 + (k % 4), k % 3]);
   const color = new THREE.Color();
   const q = new THREE.Quaternion();
-  const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial(), spots.length * 5);
+  const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, rough ? 0 : 1), new THREE.MeshLambertMaterial(), spots.length * 5);
   const trunks = [];
   spots.forEach(([x, z, h, kind], i) => {
     const pine = kind === 3;

@@ -372,12 +372,13 @@ export function buildMatch(scene, kits, floods) {
   const open = new THREE.InstancedBufferAttribute(new Float32Array(COUNT).fill(1), 1);
   const cloth = running();
   const add = (mesh) => { mesh.frustumCulled = false; scene.add(mesh); return mesh; };
-  const meshes = runner().slice(0, 3).map((g) => {
+  const [meshes, coarse] = [true, false].map((fine) => runner(fine).slice(0, 3).map((g) => {
     g.setAttribute('act', act);
     const m = add(new THREE.InstancedMesh(g, cloth, COUNT));
     m.receiveShadow = true;
     return m;
-  });
+  }));
+  coarse.forEach((m, i) => { m.instanceMatrix = meshes[i].instanceMatrix; });
   const still = (g) => {
     const n = g.attributes.position.count;
     g.setAttribute('limb', new THREE.Float32BufferAttribute(new Float32Array(n * 2), 2));
@@ -452,12 +453,19 @@ export function buildMatch(scene, kits, floods) {
     meshes[1].setColorAt(i, color.set(official ? '#15181E' : p.keeper ? '#20242C' : i < 11 ? '#F4F4F4' : '#1B2233'));
     meshes[2].setColorAt(i, color.set(skins[(i * 7) % (i % 6 === 4 ? 5 : 4)]));
   });
+  coarse.forEach((m, i) => { m.instanceColor = meshes[i].instanceColor; });
   for (let i = 0; i < 300; i++) game.step(0.03);
   draw();
 
   let asked = 0;
   return {
     game,
+    // Players are drawn in full only when one of them is near.
+    detail(eye) {
+      const near = game.all.some((p) => Math.hypot(p.x - eye.x, eye.y, p.z - eye.z) < 26);
+      meshes.forEach((m) => { m.visible = near; });
+      coarse.forEach((m) => { m.visible = !near; });
+    },
     play(dt) {
       if (dt <= 0) return;
       game.step(dt);

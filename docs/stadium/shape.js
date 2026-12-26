@@ -75,6 +75,8 @@ export function canvas(w, h, draw) {
   const map = new THREE.CanvasTexture(c);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 8;
+  // The graphics card has its own copy of a large picture, so this one can go.
+  if (w * h >= 2048 * 2048) map.onUpdate = () => { c.width = c.height = 1; map.onUpdate = null; };
   return map;
 }
 
@@ -92,4 +94,23 @@ export function tubes(pairs, radius, material) {
     mesh.setMatrixAt(i, m.compose(new THREE.Vector3().addVectors(a, b).multiplyScalar(0.5), q, new THREE.Vector3(1, len, 1)));
   });
   return mesh;
+}
+
+// Whether a spot lies inside an outline. Most lie outside the box around it, which is
+// quickly told.
+const boxes = new WeakMap();
+export function within(poly, x, z) {
+  let box = boxes.get(poly);
+  if (!box) {
+    box = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const [a, b] of poly) box = [Math.min(box[0], a), Math.min(box[1], b), Math.max(box[2], a), Math.max(box[3], b)];
+    boxes.set(poly, box);
+  }
+  if (x < box[0] || z < box[1] || x > box[2] || z > box[3]) return false;
+  let on = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [a, b] = [poly[i], poly[j]];
+    if (a[1] > z !== b[1] > z && x < ((b[0] - a[0]) * (z - a[1])) / (b[1] - a[1]) + a[0]) on = !on;
+  }
+  return on;
 }

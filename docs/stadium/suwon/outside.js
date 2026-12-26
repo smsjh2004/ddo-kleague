@@ -224,7 +224,7 @@ function grounds(rough, at) {
     if (Math.hypot(p.x + 150, p.z + 150) > 60 && clear(p.x, p.z)) spots.push([p.x, p.z, 6 + (i % 4)]);
   }
   if (!rough) spots.push(...avenue(clear));
-  const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial(), spots.length * 4);
+  const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, rough ? 0 : 1), new THREE.MeshLambertMaterial(), spots.length * 4);
   const q = new THREE.Quaternion();
   const m = new THREE.Matrix4();
   const trunks = [];

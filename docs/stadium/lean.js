@@ -2,7 +2,9 @@
 import * as THREE from './three.js';
 
 // Hundreds of small still meshes become a few big ones: whatever shares a picture, a side and
-// its shadows. `keep` holds the objects that move or hide and the materials that change.
+// its shadows, or else a material. `keep` holds the objects that move or hide and the
+// materials that change.
+const WHITE = new THREE.Color('#FFFFFF');
 export function bake(root, keep) {
   root.updateMatrixWorld(true);
   const piles = new Map();
@@ -10,8 +12,9 @@ export function bake(root, keep) {
   const walk = (o) => {
     if (keep.has(o) || !o.visible) return;
     const m = o.material;
-    if (o.isMesh && !o.isInstancedMesh && !o.renderOrder && !Array.isArray(m) && !keep.has(m) && plain(m)) {
-      const key = [m.map?.uuid, m.side, m.flatShading, o.castShadow, o.receiveShadow].join();
+    if (o.isMesh && !o.isInstancedMesh && !o.renderOrder && !Array.isArray(m) && !m.isShaderMaterial) {
+      const own = keep.has(m) || !plain(m);
+      const key = [own ? m.uuid + Object.keys(o.geometry.attributes).sort() : [m.map?.uuid, m.side, m.flatShading], o.castShadow, o.receiveShadow].join();
       if (!piles.has(key)) piles.set(key, []);
       piles.get(key).push(o);
     }
@@ -24,8 +27,9 @@ export function bake(root, keep) {
     if (list.length < 2) continue;
     const corners = list.reduce((n, { geometry: g }) => n + (g.index ?? g.attributes.position).count, 0);
     const [position, normal, color] = [0, 0, 0].map(() => new Float32Array(corners * 3));
-    const map = list[0].material.map;
-    const uv = map && new Float32Array(corners * 2);
+    const [first] = list;
+    const own = keep.has(first.material) || !plain(first.material);
+    const uv = (own ? first.geometry.attributes.uv : first.material.map) && new Float32Array(corners * 2);
     let k = 0;
     for (const { geometry: g, material: m, matrixWorld } of list) {
       const { position: p, normal: n, color: c, uv: u } = g.attributes;
@@ -39,20 +43,23 @@ export function bake(root, keep) {
         v.fromBufferAttribute(p, at).applyMatrix4(matrixWorld).toArray(position, k * 3);
         v.fromBufferAttribute(n, at).transformDirection(turn).toArray(normal, k * 3);
         const tones = m.vertexColors && c;
-        color[k * 3] = m.color.r * (tones ? c.getX(at) : 1);
-        color[k * 3 + 1] = m.color.g * (tones ? c.getY(at) : 1);
-        color[k * 3 + 2] = m.color.b * (tones ? c.getZ(at) : 1);
+        const { r, g: green, b } = own ? WHITE : m.color;
+        color[k * 3] = r * (tones ? c.getX(at) : 1);
+        color[k * 3 + 1] = green * (tones ? c.getY(at) : 1);
+        color[k * 3 + 2] = b * (tones ? c.getZ(at) : 1);
         if (uv) { uv[k * 2] = u.getX(at); uv[k * 2 + 1] = u.getY(at); }
       }
     }
     const g = new THREE.BufferGeometry();
     for (const [name, data, size] of [['position', position, 3], ['normal', normal, 3], ['color', color, 3], ['uv', uv, 2]]) if (data) g.setAttribute(name, new THREE.Float32BufferAttribute(data, size));
-    const material = list[0].material.clone();
-    material.color.set('#FFFFFF');
-    material.vertexColors = true;
+    const material = own ? first.material : first.material.clone();
+    if (!own) {
+      material.color.set('#FFFFFF');
+      material.vertexColors = true;
+    }
     const mesh = new THREE.Mesh(g, material);
-    mesh.castShadow = list[0].castShadow;
-    mesh.receiveShadow = list[0].receiveShadow;
+    mesh.castShadow = first.castShadow;
+    mesh.receiveShadow = first.receiveShadow;
     root.add(mesh);
     // One with parts of its own stays for them, but is not drawn.
     list.forEach((o) => { if (o.children.length) o.layers.mask = 0; else o.removeFromParent(); });
@@ -136,4 +143,42 @@ export function sightLine(meshes) {
     }
     return best;
   };
+}
+
+// The programs that draw the shadows are made by the renderer itself, at the first frame,
+// while everything waits. Here they are asked for beforehand, by drawing with materials like its own.
+const BACK = { [THREE.FrontSide]: THREE.BackSide, [THREE.BackSide]: THREE.FrontSide, [THREE.DoubleSide]: THREE.DoubleSide };
+export function compileShadows(renderer, scene, camera, lit = scene) {
+  const kinds = new Map();
+  const own = new Map();
+  scene.traverseVisible((o) => {
+    if (!o.isMesh || !o.castShadow || Array.isArray(o.material)) return;
+    const { side, shadowSide, alphaTest, map } = o.material;
+    const like = { side: shadowSide ?? BACK[side], map: alphaTest > 0 ? map : null, alphaTest: alphaTest > 0 ? 0.5 : 0 };
+    const key = [like.side, like.map?.uuid, Boolean(o.isInstancedMesh), Boolean(o.instanceColor)].join();
+    if (!kinds.has(key)) kinds.set(key, new THREE.MeshDepthMaterial(like));
+    own.set(o, o.material);
+    o.material = kinds.get(key);
+  });
+  const stage = new THREE.WebGLRenderTarget(1, 1);
+  renderer.setRenderTarget(stage);
+  const seen = new Set();
+  const some = [...own.keys()].filter((o) => !seen.has(o.material) && seen.add(o.material));
+  const ready = Promise.all(some.map((o) => renderer.compileAsync(o, camera, lit)));
+  renderer.setRenderTarget(null);
+  own.forEach((material, o) => { o.material = material; });
+  return ready.then(() => stage.dispose());
+}
+
+// Gets ready only what is to be seen now; the rest would keep the first picture waiting.
+export function compileSeen(renderer, scene, camera) {
+  const whole = [];
+  scene.traverse((o) => {
+    if (o.children.every((c) => c.visible)) return;
+    whole.push([o, o.children]);
+    o.children = o.children.filter((c) => c.visible);
+  });
+  const ready = Promise.all([compileShadows(renderer, scene, camera), renderer.compileAsync(scene, camera)]);
+  whole.forEach(([o, children]) => { o.children = children; });
+  return ready;
 }
