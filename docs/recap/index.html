@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>내 2026 직관 결산 - 또직관</title>
+<meta name="description" content="2026년에 직관한 K리그 경기를 고르면 내 직관 승률과 안 간 경기 승률을 비교한 카드를 만들어요. 가입 없이 바로 써요.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ddojik.com/recap/">
+<meta property="og:title" content="내가 가면 이길까? 2026 직관 결산">
+<meta property="og:description" content="직관한 경기를 고르면 내 승률 카드가 나와요.">
+<meta property="og:image" content="https://ddojik.com/recap/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:site_name" content="또직관">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0B1F45">
+<link rel="canonical" href="https://ddojik.com/recap/">
+<link rel="icon" href="../icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@500;700&display=swap">
+<link rel="modulepreload" href="count.js">
+<link rel="modulepreload" href="card.js">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-view="clubs">
+<header><a href="../"><img src="../icon.png" alt="" width="32" height="32">또직관</a></header>
+
+<main id="clubs" class="view">
+  <h1>내가 가면<br>이길까?</h1>
+  <p>응원하는 팀을 고르고 2026년에 직관한 경기를 누르면 내 승률 카드가 나와요.</p>
+  <h2>K리그1</h2>
+  <nav id="k1" class="grid" aria-label="K리그1 팀"></nav>
+  <h2>K리그2</h2>
+  <nav id="k2" class="grid" aria-label="K리그2 팀"></nav>
+</main>
+
+<main id="matches" class="view">
+  <div class="band">
+    <div class="in">
+      <div class="who"><h2 id="club"></h2><a href="#">팀 바꾸기</a></div>
+      <canvas id="stand" aria-hidden="true"></canvas>
+    </div>
+  </div>
+  <div class="in">
+    <button type="button" id="allHome"></button>
+    <div id="months"></div>
+  </div>
+  <div class="foot"><button type="button" id="make" class="main"></button></div>
+</main>
+
+<main id="card" class="view">
+  <img id="picture" alt="" width="1080" height="1920">
+  <div class="acts">
+    <button type="button" id="share" class="main" hidden>공유하기</button>
+    <button type="button" id="save" class="main">이미지 저장</button>
+    <button type="button" id="again">경기 다시 고르기</button>
+    <div class="next"><h2>2027 시즌은<br>앱으로 기록해요</h2><a href="../">또직관 앱 살펴보기</a></div>
+  </div>
+</main>
+
+<main id="wait" class="view"><p>경기를 불러오는 중이에요.</p></main>
+<main id="fail" class="view"><p>경기를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</p><button type="button" id="retry" class="main">다시 불러오기</button></main>
+
+<footer>한국프로축구연맹(K리그) 및 각 구단과 관련 없는 비공식 페이지예요.</footer>
+<noscript><p>자바스크립트를 켜야 쓸 수 있어요.</p></noscript>
+<script type="module" src="main.js"></script>
+</body>
+</html>
