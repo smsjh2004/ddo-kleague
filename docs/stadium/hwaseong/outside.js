@@ -229,11 +229,11 @@ const ROOMS = [150 * DEG, 390 * DEG];
 
 // What shows under the roof from outside: shops at deck level, a band of green
 // glass and dark louvres, then the bare concrete frame that carries the stands.
-export function facade(root, { topOff, topY, endOff, endY, shell }) {
+export function facade(root, { top, endOff, endY, shell }) {
   const add = (g, material) => { const m = new THREE.Mesh(g, material); m.castShadow = true; m.receiveShadow = true; root.add(m); return m; };
   const both = THREE.DoubleSide;
   const concrete = new THREE.MeshLambertMaterial({ color: '#8F8E89', side: both });
-  add(sweep((t) => { const k = tall(t); return [[lerp(endOff, topOff, k), lerp(endY, topY, k)], [lerp(endOff, topOff, k) + 0.3, lerp(endY, topY, k) - 1.6], [lerp(24, 23, k), BAND[1]]]; }, ...FULL, 240), concrete);
+  add(sweep((t) => { const k = tall(t); const [topOff, topY] = top(t); return [[lerp(endOff, topOff, k), lerp(endY, topY, k)], [lerp(endOff, topOff, k) + 0.3, lerp(endY, topY, k) - 1.6], [lerp(24, 23, k), BAND[1]]]; }, ...FULL, 240), concrete);
   add(sweep((t) => [[22, BAND[1]], [wall(t), BAND[1]], [wall(t), BAND[1] + 0.5], [wall(t) + 0.3, BAND[1] + 0.5], [wall(t) + 0.3, BAND[0] - 0.4], [wall(t) - 2, BAND[0] - 0.4]], ...ROOMS, 180), shell);
   add(sweep(() => [[22, DECK], [22, BAND[1]]], ROOMS[1], ROOMS[0] + 2 * Math.PI, 90), new THREE.MeshLambertMaterial({ color: '#4A4E52', side: both }));
   const panels = canvas(1024, 128, (c, w, h) => {
@@ -288,6 +288,7 @@ export function facade(root, { topOff, topY, endOff, endY, shell }) {
   for (let d = 0; d < 360; d += 5) {
     const t = d * DEG;
     const k = tall(t);
+    const [topOff, topY] = top(t);
     if (k > 0.3) beams.push([at(t, 25, BAND[1] + 0.4), at(t, lerp(endOff, topOff, k) - 0.6, lerp(endY, topY, k) - 2.4)], [at(t, 31, BAND[1]), at(t, 31, lerp(endY, topY, k) - 6)]);
     const south = d > 48 && d < 129;
     const open = !south && (d < 150 && d > 30);

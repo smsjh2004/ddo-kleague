@@ -1,7 +1,7 @@
 // 화성종합경기타운, built from numbers in metres and matched to the club's seating
 // map and to photos. See ../shape.js for the axes.
 import * as THREE from '../three.js';
-import { DEG, canvas, tubes } from '../shape.js';
+import { DEG, canvas, tubes, typeface } from '../shape.js';
 import { adverts, buildBoards, buildCorners, buildGoals, markings, ticket } from '../field.js';
 import { lampHeads, poolOf } from '../lights.js';
 import { concreteMap, coverCloth, crowd, dugouts, fineMap, gateBoxes, handrail as railing, instancedSeats, seatGeometry, sectionLabels } from '../parts.js';
@@ -11,11 +11,12 @@ import { buildRoof, buildOutside, facade } from './outside.js';
 
 const { lerp, clamp } = THREE.MathUtils;
 // Rows were counted on photos: 8 in front of the walkway, 8 behind it on the long
-// sides, 19 behind the goals. The upper stand is on the long sides only; its row
-// count brings the total to the club's 35,270 seats.
+// sides, 19 behind the goals. The upper stand is on the long sides only: highest in the
+// middle and lower toward both ends, see `rowsAt`. Its rows were counted on photos of
+// both sides. (The club speaks of 35,270 seats; this comes to a little less.)
 const INNER = { rows: 8, off: 0, y: 1.7, tread: 0.8, rise: 0.36 };
 const OUTER = { rows: 19, off: 8, y: 5.4, tread: 0.8, rise: 0.42 };
-const UPPER = { rows: 24, off: 15, y: 12, tread: 0.8, rise: 0.52 };
+const UPPER = { rows: 25, off: 15, y: 12, tread: 0.8, rise: 0.52 };
 const SIDE_ROWS = 8;
 const CURB = 0.2;
 const handrail = (...rest) => railing({ at }, ...rest);
@@ -24,7 +25,6 @@ const WALK = INNER.y + INNER.rows * INNER.rise;
 const topOf = (tier, rows = tier.rows) => [tier.off + rows * tier.tread, tier.y + rows * tier.rise];
 const [SIDE_OFF, SIDE_Y] = topOf(OUTER, SIDE_ROWS);
 const [END_OFF, END_Y] = topOf(OUTER);
-const [TOP_OFF, TOP_Y] = topOf(UPPER);
 
 // Zones, section numbers and prices follow the club's 2026 ticket guide:
 // https://www.hwaseongfc.com/ticket/ticket.php
@@ -88,6 +88,19 @@ const slant = (zone, sign) => {
   return (off) => lerp(near, far, clamp((off - SIDE_OFF) / (END_OFF - SIDE_OFF), 0, 1));
 };
 const sideRange = (zone) => [slant(zone, -1), slant(zone, 1)];
+// Rows of an upper stand at a point between its ends, whole or not, where k is 0 at one end
+// and 1 at the other. Counted on a photo of the east stand at nine places (24 beside the
+// broadcast box, 21 halfway, 16 at three quarters, 14 at the end); the west one agrees.
+const rowsAt = (k) => 14 + (UPPER.rows - 14) * (1 - Math.min(Math.abs(2 * k - 1), 1) ** 1.5);
+const LAST = rowsAt(1);
+// How far along the stand an angle is, `off` metres out.
+const along = (zone, t, off) => { const [a, z] = sideRange(zone).map((edge) => edge(off)); return (t - a) / (z - a); };
+// The top edge above any angle around the ground; past its ends an upper stand stays as low as there.
+const crest = (t) => {
+  const zone = Math.cos(t) > 0 ? 'E' : 'W';
+  const k = clamp(along(zone, zone === 'E' ? Math.atan2(Math.sin(t), Math.cos(t)) : ((t % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI), 99), 0, 1);
+  return topOf(UPPER, rowsAt(k));
+};
 
 // Treads are darker toward the riser behind them, where seats keep the light out.
 const steps = (tier, from = 0, to = tier.rows) => () => {
@@ -98,16 +111,27 @@ const steps = (tier, from = 0, to = tier.rows) => () => {
   }
   return pts;
 };
+// The same for an upper stand: rows end where they meet its sloping top edge.
+const upperSteps = (zone) => (t) => {
+  const n = rowsAt(along(zone, t, 0));
+  const pts = [[UPPER.off, UPPER.y, 0.95]];
+  for (let r = 0; r < UPPER.rows; r++) {
+    const end = UPPER.off + Math.min(r + 1, n) * UPPER.tread;
+    pts.push([end, UPPER.y + Math.min(r, n) * UPPER.rise, 0.5], [end, UPPER.y + Math.min(r + 1, n) * UPPER.rise, 0.95]);
+  }
+  return pts;
+};
 
 // The slanted wall between an upper stand and the corner section beside it.
 function endWall(edge) {
   const bank = (off) => (off <= END_OFF ? OUTER.y + ((off - OUTER.off) / OUTER.tread) * OUTER.rise : END_Y) - 0.2;
   const deck = (off) => UPPER.y + (Math.max(0, off - UPPER.off) / UPPER.tread) * UPPER.rise + 1.1;
+  const [endOff, endY] = topOf(UPPER, LAST);
   const tri = [];
   let last = null;
-  for (let off = SIDE_OFF; off <= TOP_OFF + 1.6; off += 0.8) {
+  for (let off = SIDE_OFF; off <= endOff + 1.6; off += 0.8) {
     const t = edge(off);
-    const next = [at(t, off, bank(off)), at(t, off, Math.min(deck(off), TOP_Y + 1.1))];
+    const next = [at(t, off, bank(off)), at(t, off, Math.min(deck(off), endY + 1.1))];
     if (last) tri.push(last[0], last[1], next[0], last[1], next[1], next[0]);
     last = next;
   }
@@ -180,8 +204,17 @@ const LETTERS = {
   N: ['11100011', '11110011', '11011011', '11001111', '11000111'], G: ['01111111', '11000000', '11001111', '11000011', '01111111'],
 };
 
-// The edges of the three red blocks.
-const RED = [-1, -1 / 3, 1 / 3, 1].map((k) => angle('W', (k * 181) / 7));
+// Places along an upper stand, from 0 in its middle to 1 at its ends, read off the photos:
+// the gates, the aisles, and the edges of the blocks in the middle (three red ones in the
+// west, a brown one in the east).
+const DOORS = [0.122, 0.352, 0.67, 0.945];
+const AISLES = { W: [0.105, 0.255, 0.53, 0.82, 1], E: [0.105, 0.31, 0.53, 0.82, 1] };
+const both = (zone, list) => [...list.map((u) => -u).reverse(), ...list].map((u) => angle(zone, u * 181));
+const RED = both('W', [0.044, 0.105]);
+const BESIDE = both('W', [0.091]);
+const MIDDLE = Math.sin(angle('E', 0.105 * 181));
+// The broadcast box over the back rows of the east stand: it stands straight, 90 m east.
+const BOX = { x: A + UPPER.off + 17.4, half: 20.5, y: UPPER.y + 21 * UPPER.rise, base: 1.1, tall: 5.4, deep: 5.2 };
 
 function seatList() {
   const seats = [];
@@ -237,19 +270,17 @@ function seatList() {
   }
   for (const zone of SIDES) {
     const [from, to] = sideRange(zone);
-    // Equal blocks between the straight ends, and a part block outside each.
-    const edges = Array.from({ length: 15 }, (_, i) => angle(zone, -181 + (362 * i) / 14));
-    // Eight gates, at every second aisle and beside the end walls. Three narrow red blocks
-    // lie between the middle two in the west, a wide brown one in the east.
-    [angle(zone, -172), ...[2, 4, 6, 8, 10, 12].map((b) => edges[b]), angle(zone, 172)].forEach((t, i) => gates.push({ t, tier: UPPER, row: 3, number: (zone === 'W' ? 22 : 30) + i, zone }));
-    edges.splice(7, 1, ...(zone === 'W' ? RED.slice(1, 3) : []));
+    const edges = both(zone, AISLES[zone]);
+    both(zone, DOORS).forEach((t, i) => gates.push({ t, tier: UPPER, row: 2, number: (zone === 'W' ? 22 : 30) + i, zone }));
+    if (zone === 'W') edges.splice(5, 0, ...RED.slice(1, 3));
     for (let row = 0; row < UPPER.rows; row++) {
       const off = UPPER.off + (row + 0.45) * UPPER.tread;
       const all = [from(off), ...edges, to(off)];
       for (let b = 0; b < all.length - 1; b++) {
         const before = seats.length;
         fill(UPPER, row, all[b], all[b + 1], { zone, section: 0, level: 1, line: row + 1, open: false, away: false, back: true });
-        if (row < 3 || row > 7) continue;
+        for (let k = seats.length - 1; k >= before; k--) if (row + 1 > rowsAt(along(zone, seats[k].t, off)) || (Math.abs(seats[k].z) < BOX.half + 0.3 && seats[k].x > BOX.x - 0.4)) seats.splice(k, 1);
+        if (row < 2 || row > 6) continue;
         const near = gates.filter((g) => g.tier === UPPER && g.zone === zone).map((g) => at(g.t, off));
         for (let k = seats.length - 1; k >= before; k--) if (near.some((v) => Math.hypot(v.x - seats[k].x, v.z - seats[k].z) < 1.8)) seats.splice(k, 1);
       }
@@ -273,7 +304,7 @@ function seatColor(s, i, color) {
   const n = Math.sin(i * 12.9898) * 43758.5453;
   const r = n - Math.floor(n);
   if (s.zone === 'R') return color.set(s.lit ? '#F0702A' : '#1F3F7A');
-  if (s.level === 1 && Math.abs(Math.sin(s.t)) < 0.075) return color.set(s.zone === 'W' ? (s.row > 14 ? '#2C3B63' : '#A23B34') : '#8A5A50');
+  if (s.level === 1 && Math.abs(Math.sin(s.t)) < MIDDLE) return color.set(s.zone === 'W' ? (s.row > 17 ? '#2C3B63' : '#A23B34') : '#97807B');
   const patch = Math.sin(s.t * 23 + s.row * 0.35) * Math.sin(s.t * 9 - s.row * 0.5 + 2);
   if (patch > 0.52 && r > 0.3) color.set(r > 0.75 ? '#E6CDB0' : '#C99A4C');
   else color.set(r > 0.82 ? '#9FA5AE' : r > 0.3 ? '#C6CAD0' : '#B4B9C1');
@@ -285,22 +316,32 @@ function seatColor(s, i, color) {
 // Seat covers: printed cloth laced over the closed seats in the middle of the upper west
 // stand, a blazon in the middle of each block and strips above and below it.
 function covers(group, kit) {
-  const wide = 700;
-  const word = (text, size) => (c, h) => { c.font = `700 ${size}px "IBM Plex Sans KR", sans-serif`; c.fillText(text, wide / 2, h / 2 + size * 0.05); };
-  const name = coverCloth(wide, 516, kit, '#FFFFFF', word('또직관', 205));
-  const site = coverCloth(wide, 516, kit, '#FFFFFF', word('ddojik.com', 122));
-  const blazon = coverCloth(wide, 1200, kit, '#FFFFFF', (c, h) => {
-    ticket(c, wide / 2, h * 0.4, 235, '#FFFFFF', kit);
-    c.fillStyle = '#FFFFFF';
-    c.font = '700 195px "IBM Plex Sans KR", sans-serif';
-    c.fillText('또직관', wide / 2, h * 0.74);
+  // The outer blocks are narrower than the middle one, and so are their prints.
+  const word = (metres, text, size) => {
+    const wide = Math.round(metres * 123);
+    const px = (size * wide) / 700;
+    return coverCloth(wide, 516, kit, '#FFFFFF', (c, h) => { c.font = `700 ${px}px "IBM Plex Sans KR", sans-serif`; c.fillText(text, wide / 2, h / 2 + px * 0.05); });
+  };
+  const prints = [4, 5.6].map((metres) => {
+    const wide = Math.round(metres * 123);
+    const k = wide / 700;
+    const name = word(metres, '또직관', 205);
+    const site = word(metres, 'ddojik.com', 122);
+    const blazon = coverCloth(wide, 1200, kit, '#FFFFFF', (c, h) => {
+      ticket(c, wide / 2, h * 0.42, 235 * k, '#FFFFFF', kit);
+      c.fillStyle = '#FFFFFF';
+      c.font = `700 ${195 * k}px "IBM Plex Sans KR", sans-serif`;
+      c.fillText('또직관', wide / 2, h * (0.42 + 0.32 * k));
+    });
+    // [first row, last row, print]
+    return [[0.1, 4.5, metres < 5 ? word(2.9, 'ddojik.com', 122) : site], [4.8, 14.8, blazon], [15.1, 19.3, name], [19.6, 23.8, site]];
   });
-  // [first row, last row, print]
-  const pieces = [[0.1, 4.5, site], [4.8, 14.8, blazon], [15.1, 19.3, name], [19.6, 23.8, site]];
   const gap = 0.5 / (A + UPPER.off);
   for (let side = 0; side < 3; side++) {
     const [t0, t1] = [RED[side] + gap / 2, RED[side + 1] - gap / 2];
-    for (const [from, to, material] of pieces) {
+    for (const [from, to, material] of prints[side % 2]) {
+      // The lowest one beside a gate is narrower, or the gate would hide its words.
+      const [a, b] = from > 1 ? [t0, t1] : [Math.max(t0, BESIDE[0]), Math.min(t1, BESIDE[1])];
       const g = new THREE.PlaneGeometry(1, 1, 16, 40);
       const [v, uv, p] = [g.attributes.position, g.attributes.uv, new THREE.Vector3()];
       for (let i = 0; i < v.count; i++) {
@@ -308,7 +349,7 @@ function covers(group, kit) {
         const row = lerp(from, to, y);
         // It rests on the backs of the seats and hangs a little between them.
         const sag = 0.05 * (1 - Math.cos(row * 2 * Math.PI)) * 0.5 + 0.03 * Math.sin(x * 9 + row) * Math.sin(x * Math.PI);
-        at(lerp(t0, t1, x), UPPER.off + (row + 0.5) * UPPER.tread, UPPER.y + row * UPPER.rise + 1.02 - sag, p);
+        at(lerp(a, b, x), UPPER.off + (row + 0.5) * UPPER.tread, UPPER.y + row * UPPER.rise + 1.02 - sag, p);
         v.setXYZ(i, p.x, p.y, p.z);
       }
       g.computeVertexNormals();
@@ -326,13 +367,6 @@ function boards(group) {
     { x: 37.6, z: 0, ry: -Math.PI / 2, long: 96, repeat: 4 },
     ...[-1, 1].flatMap((s) => [-20, 20].map((x) => ({ x, z: s * 56, ry: s > 0 ? Math.PI : 0, long: 24, repeat: 1 }))),
   ], material));
-  // Ribbon along the front of the upper stands.
-  for (const zone of SIDES) {
-    const g = sweep(() => [[UPPER.off - 0.45, UPPER.y - 1.1], [UPPER.off - 0.45, UPPER.y + 0.1]], ...sideRange(zone), 80);
-    const uv = g.attributes.uv;
-    for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 6);
-    group.add(new THREE.Mesh(g, material));
-  }
   // Banners behind the supporters and along the front of their stand.
   const words = (w, h, size, back, list) => {
     const m = canvas(w, h, (c) => {
@@ -348,15 +382,55 @@ function boards(group) {
     });
     return new THREE.MeshLambertMaterial({ map: m, side: THREE.DoubleSide });
   };
-  const club = 'HWASEONG FOOTBALL CLUB';
   const deep = TERRACE.rows * TERRACE.tread;
   const height = TERRACE.y + TERRACE.rows * TERRACE.rise;
-  const cloth = new THREE.Mesh(new THREE.PlaneGeometry(2 * TERRACE.half, 1.9), words(4096, 186, 104, '#DE4A2C', [club, '또직관', club, '또직관']));
+  const cloth = new THREE.Mesh(new THREE.PlaneGeometry(2 * TERRACE.half, 1.9), words(4096, 186, 104, '#DE4A2C', [CLUB, '또직관', CLUB, '또직관']));
   cloth.position.set(0, height + 1.75, TERRACE.z - deep - 0.1);
-  const skirt = new THREE.Mesh(new THREE.PlaneGeometry(2 * TERRACE.half + 3, 1.1), words(4096, 100, 62, '#E0622B', [club, club, club, club]));
+  const skirt = new THREE.Mesh(new THREE.PlaneGeometry(2 * TERRACE.half + 3, 1.1), words(4096, 100, 62, '#E0622B', [CLUB, CLUB, CLUB, CLUB]));
   skirt.position.set(0, 1.35, TERRACE.z + 1.25);
   group.add(cloth, skirt);
   return material;
+}
+
+// The screen along the front of both upper stands, as on the photo: a long red panel in the
+// middle, then white and red ones by turns, six to each side.
+const CLUB = 'HWASEONG FOOTBALL CLUB';
+function ribbon(group) {
+  const [w, h] = [4096, 64];
+  const RED_ONE = ['#E2452B', '#FFFFFF', CLUB];
+  const parts = [];
+  for (let i = -6; i <= 6; i++) parts.push(i % 2 ? [['#E9EEF2', '#12305E', Math.abs(i) === 3 ? 'ddojik.com' : '또직관'], 0.122] : [RED_ONE, i ? 0.158 : 0.322]);
+  const whole = parts.reduce((sum, [, wide]) => sum + wide, 0);
+  const draw = (c) => {
+    let x = 0;
+    for (const [[back, ink, text], part] of parts) {
+      const wide = (part / whole) * w;
+      c.fillStyle = back;
+      c.fillRect(x, 0, wide + 1, h);
+      c.fillStyle = ink;
+      c.font = `700 ${text === CLUB ? 32 : 44}px "IBM Plex Sans KR", sans-serif`;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText(text, x + wide / 2, h * 0.54, wide * 0.9);
+      x += wide;
+    }
+    // Joints between its cabinets.
+    c.fillStyle = 'rgba(0,0,0,.16)';
+    for (let k = 0; k < w; k += 32) c.fillRect(k, 0, 1, h);
+  };
+  const map = canvas(w, h, draw);
+  map.anisotropy = 16;
+  typeface(`${CLUB} 또직관 ddojik.com`).then(() => { draw(map.image.getContext('2d')); map.needsUpdate = true; }, () => {});
+  const screen = new THREE.MeshLambertMaterial({ color: '#8A8A8A', map, emissive: '#FFFFFF', emissiveMap: map, emissiveIntensity: 0.4, side: THREE.DoubleSide });
+  const frame = new THREE.MeshLambertMaterial({ color: '#1B1F25', side: THREE.DoubleSide });
+  const [low, high, face] = [UPPER.y - 1, UPPER.y + 0.55, UPPER.off - 0.62];
+  for (const zone of SIDES) {
+    const range = sideRange(zone);
+    group.add(new THREE.Mesh(sweep(() => [[face, low], [face, high]], ...range, 90), screen));
+    const [a, b, back] = [low - 0.08, high + 0.08, UPPER.off - 0.4];
+    group.add(new THREE.Mesh(sweep(() => [[back, a], [face + 0.02, a], [face + 0.02, b], [back, b]], ...range, 90), frame));
+  }
+  return screen;
 }
 
 function scoreboard() {
@@ -467,7 +541,7 @@ export function buildStadium({ people, rough, kit }) {
   ground.position.y = 0.01;
 
   const FULL = [0, 2 * Math.PI];
-  const [lowOff, lowY, topOff, topY] = [END_OFF, END_Y, TOP_OFF, TOP_Y];
+  const [lowOff, lowY] = [END_OFF, END_Y];
   const [backOff] = topOf(INNER);
   const stands = [];
   const deep = new THREE.MeshBasicMaterial({ color: '#12151B', side: THREE.DoubleSide });
@@ -543,19 +617,19 @@ export function buildStadium({ people, rough, kit }) {
   const glazed = new THREE.MeshLambertMaterial({ map: rooms, side: THREE.DoubleSide, emissive: '#FFDFA8', emissiveMap: rooms, emissiveIntensity: 0 });
   for (const zone of SIDES) {
     const range = sideRange(zone);
-    stands.push(add(sweep(steps(UPPER), ...range, 90, M), treads));
+    stands.push(add(sweep(upperSteps(zone), ...range, 90, M), treads));
     // Glazed rooms under the upper stand, its front rail and its back wall.
     add(sweep(() => [[SIDE_OFF, SIDE_Y], [UPPER.off + 1.6, SIDE_Y]], ...range, 60), concrete);
     add(sweep(() => [[UPPER.off + 1.6, SIDE_Y], [UPPER.off + 1.6, UPPER.y - 1.1]], ...range, 60), glazed);
     add(sweep(() => [[UPPER.off + 1.6, UPPER.y - 1.1], [UPPER.off - 0.4, UPPER.y - 1.1]], ...range, 60), shade);
     add(sweep(() => [[UPPER.off - 0.4, UPPER.y - 1.1], [UPPER.off - 0.4, UPPER.y + 0.9], [UPPER.off - 0.2, UPPER.y + 0.9], [UPPER.off - 0.2, UPPER.y]], ...range, 80), pale);
-    add(sweep(() => [[topOff, topY], [topOff + 1.4, topY], [topOff + 1.4, topY + 1.1]], ...range, 60), concrete);
+    add(sweep((t) => { const [off, y] = topOf(UPPER, rowsAt(along(zone, t, 0))); return [[off, y], [off + 1.4, y], [off + 1.4, y + 1.1]]; }, ...range, 90), concrete);
     range.forEach((edge) => add(endWall(edge), concrete, { cast: true }));
   }
 
   const shellGroup = new THREE.Group();
   root.add(shellGroup);
-  facade(shellGroup, { topOff: topOff + 1.4, topY: topY + 1, endOff: 25, endY: lowY, shell });
+  facade(shellGroup, { top: (t) => { const [off, y] = crest(t); return [off + 1.4, y + 1]; }, endOff: 25, endY: lowY, shell });
 
   // Roof
   const roof = new THREE.Group();
@@ -570,7 +644,10 @@ export function buildStadium({ people, rough, kit }) {
     const { ri, ro, h } = roofAt(t);
     const w = ro - ri;
     const side = SIDES.some((s) => { const [a, z] = sideRange(s).map((edge) => edge(99)); return [0, 2 * Math.PI].some((turn) => t - turn > a && t - turn < z); });
-    const foot = side ? at(t, topOff + 0.7, topY) : at(t, Math.min(24.4, ro - 4), lowY);
+    const [standOff, standY] = crest(t);
+    const foot = side ? at(t, standOff + 0.7, standY) : at(t, Math.min(24.4, ro - 4), lowY);
+    // Over the broadcast box they stand on its roof.
+    if (Math.cos(t) > 0 && Math.abs(foot.z) < BOX.half) foot.set(BOX.x + 1, BOX.y + BOX.base + BOX.tall, foot.z);
     const inner = at(t, ri + w * 0.32, h - 0.9);
     const outer = at(t, ri + w * 0.72, h - 1.8);
     if (h > 15) thick.push([foot, inner], [foot, outer]);
@@ -598,13 +675,32 @@ export function buildStadium({ people, rough, kit }) {
   roof.add(bulbs, glow);
   root.add(roof);
 
-  // Broadcast box hanging over the back of the east stand.
+  // The broadcast box over the back of the east stand: grey panels, one long band of
+  // greenish windows, and a plain wall below, where it meets the last row.
+  const panes = canvas(1024, 80, (c, w, h) => {
+    c.fillStyle = '#22312F';
+    c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 30; i++) {
+      c.fillStyle = ['#4E7268', '#3B5650', '#2F403E', '#5C7F74', '#33483F'][(i * 7) % 5];
+      c.fillRect((i * w) / 30 + 2, 3, w / 30 - 4, 16);
+      c.fillRect((i * w) / 30 + 2, 23, w / 30 - 4, h - 26);
+    }
+  });
+  const windows = new THREE.MeshLambertMaterial({ map: panes, emissive: '#C9D8C8', emissiveMap: panes, emissiveIntensity: 0 });
+  const cladding = canvas(1024, 160, (c, w, h) => {
+    c.fillStyle = '#A9A8A3';
+    c.fillRect(0, 0, w, h);
+    c.fillStyle = 'rgba(40,42,44,.28)';
+    for (let i = 0; i < 40; i++) c.fillRect((i * w) / 40, 0, 1.5, h);
+  });
   const box = new THREE.Group();
-  const cabin = new THREE.Mesh(new THREE.BoxGeometry(26, 4, 4), pale);
-  const windows = new THREE.Mesh(new THREE.PlaneGeometry(24.6, 2), new THREE.MeshLambertMaterial({ color: '#39535A' }));
-  windows.position.set(0, 0.1, 2.02);
-  box.add(cabin, windows);
-  at(0, topOff - 1.6, topY + 1.4, box.position);
+  const { base: lift, tall, deep: thickness } = BOX;
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(2 * BOX.half, tall, thickness).translate(0, lift + tall / 2, -thickness / 2), new THREE.MeshLambertMaterial({ map: cladding }));
+  cabin.castShadow = true;
+  const band = new THREE.Mesh(new THREE.PlaneGeometry(2 * BOX.half - 2.4, 2.6).translate(0, lift + tall * 0.5, 0.03), windows);
+  const base = new THREE.Mesh(new THREE.BoxGeometry(2 * BOX.half - 0.8, 2, thickness - 0.4).translate(0, 0.2, -thickness / 2), concrete);
+  box.add(cabin, band, base);
+  box.position.set(BOX.x, BOX.y, 0);
   box.rotation.y = facing(0);
   root.add(box);
 
@@ -614,12 +710,16 @@ export function buildStadium({ people, rough, kit }) {
   root.add(names);
   // Numbers run clockwise from the west tunnel. Photos show 3 to 6, 16, 20 to 34;
   // the others are counted on from those.
-  gateBoxes(gates, root, { at, facing }, { N: '#3F9A5F', S: '#E07A25', W: '#2F86BE', E: '#8E2F3F' });
+  // The upper ones in the east are dark red, the lower ones coral.
+  const [low, high] = [gates.filter((g) => g.tier !== UPPER), gates.filter((g) => g.tier === UPPER)];
+  gateBoxes(low, root, { at, facing }, { N: '#3F9A5F', S: '#E07A25', W: '#2F86BE', E: '#DE7468' });
+  gateBoxes(high, root, { at, facing }, { W: '#2F86BE', E: '#6B2036' });
   const white = new THREE.MeshLambertMaterial({ color: '#FFFFFF' });
   const corners = buildCorners();
   root.add(buildGoals(), corners.group);
   covers(root, kit);
   const led = boards(root);
+  const screens = ribbon(root);
   const benches = dugouts(root, { x: -40.4, table: 4.5, rows: [
     { z: -16, long: 13, seat: '#D9431E', bib: '#F26522', sign: 'HWASEONG' },
     { z: 16, long: 13, seat: '#2A62C8', bib: '#C9E265', sign: 'AWAY' },
@@ -715,5 +815,5 @@ export function buildStadium({ people, rough, kit }) {
   const outside = buildOutside(shellGroup, { rough, underAt });
   const skin = new Set([silver]);
   shellGroup.traverse((o) => { if (o.material) [o.material].flat().forEach((m) => skin.add(m)); });
-  return { root, covers: [top, under], stands, seats, roof, glow, bulbs, lamps, led, glazed, board, fans, flags: [...flags, ...outside.flags], outside: outside.group, detail: (eye) => { fit(eye); benches(eye); }, spotlight, mark, names, skin: [...skin], lit: outside.lit, corners };
+  return { root, covers: [top, under], stands, seats, roof, glow, bulbs, lamps, led, glazed, board, fans, flags: [...flags, ...outside.flags], outside: outside.group, detail: (eye) => { fit(eye); benches(eye); }, spotlight, mark, names, skin: [...skin], lit: [...outside.lit, screens, windows], corners };
 }
