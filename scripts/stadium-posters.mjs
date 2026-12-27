@@ -41,7 +41,7 @@ const send = (method, params = {}) => new Promise((done) => { waiting.set(++id, 
 await send('Page.enable');
 await send('Page.addScriptToEvaluateOnNewDocument', { source: `
   document.addEventListener('DOMContentLoaded', () => {
-    document.head.insertAdjacentHTML('beforeend', '<style>header, #card, #poster { display: none !important; }</style>');
+    document.head.insertAdjacentHTML('beforeend', '<style>header, #card, #poster, #loading { display: none !important; }</style>');
     new MutationObserver(() => { if (document.body.classList.contains('drawn')) window.requestAnimationFrame = () => 0; }).observe(document.body, { attributes: true });
   });` });
 for (const [name, page] of Object.entries(PAGES)) {

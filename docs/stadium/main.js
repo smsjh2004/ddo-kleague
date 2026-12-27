@@ -20,7 +20,18 @@ export function open(site) {
     renderer = new THREE.WebGLRenderer({ canvas: $('scene'), antialias: true, stencil: true, powerPreference: 'high-performance' });
   } catch {
     $('fail').hidden = false;
+    $('loading').hidden = true;
   }
+  // The tap on another stadium is answered at once, before its page arrives.
+  document.querySelectorAll('#pick a').forEach((a) => {
+    a.addEventListener('click', (e) => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+      $('pick').open = false;
+      document.body.classList.add('leaving');
+    });
+  });
+  // Coming back, the browser may show this page just as it was left.
+  addEventListener('pageshow', () => document.body.classList.remove('leaving'));
   if (renderer) requestAnimationFrame(() => setTimeout(() => start(renderer, site)));
 }
 

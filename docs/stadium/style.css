@@ -13,6 +13,20 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 #poster img { position: absolute; top: 50%; left: 50%; height: 100%; translate: -50% -50%; }
 @media (max-aspect-ratio: 7/5) { #poster img { width: max(100%, 51.85vh); height: auto; } }
 .drawn #poster { opacity: 0; visibility: hidden; }
+/* Covers everything until the 3D is there, and the old page from the tap on another stadium.
+   The page cannot answer while it builds, but what only turns or fades goes on. Its colour is
+   that of the logo's own ground. */
+#loading { position: fixed; inset: 0; z-index: 4; display: grid; place-content: center; justify-items: center; gap: 26px; background: #080E20; transition: opacity .35s, visibility .35s; }
+#loading .logo { position: relative; display: grid; place-items: center; width: 148px; height: 148px; }
+#loading img { width: 124px; height: 124px; border-radius: 50%; }
+#loading .logo::after { content: ""; position: absolute; inset: 0; border: 4px solid rgba(255, 255, 255, .14); border-top-color: #fff; border-radius: 50%; animation: turn 1s linear infinite; will-change: transform; }
+#loading p { font-size: 18px; font-weight: 700; }
+.drawn:not(.leaving) #loading { opacity: 0; visibility: hidden; }
+.drawn:not(.leaving) #loading .logo::after { animation: none; }
+/* The answer to a tap comes quicker than the farewell. */
+.leaving #loading { transition-duration: .15s; }
+@keyframes turn { to { transform: rotate(1turn); } }
+@media (scripting: none) { #loading { display: none; } }
 svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 header { position: fixed; z-index: 2; top: 0; left: 0; right: 0; display: flex; align-items: flex-start; gap: 8px; padding: max(16px, env(safe-area-inset-top)) 20px 0; pointer-events: none; }
