@@ -69,7 +69,7 @@ input[type="range"] { display: block; width: 100%; height: 32px; accent-color: #
 .panel #average { translate: calc(var(--at) * -100%) 0; }
 #average::before { left: calc(var(--at) * 100%); }
 
-#card { position: fixed; z-index: 2; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); translate: -50% 0; background: var(--ink); border-radius: 26px; }
+#card { position: fixed; z-index: 2; left: 50%; width: max-content; max-width: calc(100vw - 24px); bottom: max(20px, env(safe-area-inset-bottom)); translate: -50% 0; background: var(--ink); border-radius: 26px; }
 #home { padding: 8px; }
 dl { display: flex; gap: 32px; padding: 8px 14px 12px; }
 dt { color: var(--soft); font-size: 13px; }
@@ -78,6 +78,7 @@ dd { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.35; white-spac
 #zones button { display: flex; flex-direction: column; min-width: 152px; padding: 10px 14px; border-radius: 18px; background: var(--raised); text-align: left; white-space: nowrap; transition: background .15s, box-shadow .15s; }
 #zones button.on { background: #2A3548; box-shadow: inset 0 0 0 2px var(--zone); }
 #zones b { display: flex; align-items: center; gap: 7px; }
+#zones i { margin-left: -7px; font-style: normal; }
 #zones b::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--zone); }
 #zones span { font-size: 14px; }
 #zones small { color: var(--soft); font-size: 13px; }
@@ -97,7 +98,7 @@ dd { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.35; white-spac
 [data-stadium="daegu"] [data-zone="E"] { --zone: #25AFF5; }
 [data-stadium="daegu"] [data-zone="S"] { --zone: #F2C200; }
 [data-stadium="daegu"] [data-zone="N"] { --zone: #FF5C8F; }
-#picked { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 24px; padding: 12px 12px 12px 22px; white-space: nowrap; }
+#picked { display: grid; grid-template-columns: minmax(min-content, 1fr) auto; align-items: center; gap: 10px 24px; padding: 12px 12px 12px 22px; white-space: nowrap; }
 h2 { font-size: 22px; font-weight: 700; line-height: 1.3; letter-spacing: -.03em; }
 #about { margin-top: 2px; white-space: normal; word-break: keep-all; }
 .view { display: flex; flex-wrap: wrap; gap: 0 12px; color: var(--soft); }
@@ -144,6 +145,17 @@ header, #card { transition: opacity .5s; }
 .wide.calm #wide:not(:focus-visible) { opacity: 0; }
 .fail { position: fixed; inset: 0; z-index: 3; display: grid; place-content: center; background: #F3F5F8; color: var(--ink); text-align: center; }
 
+/* The four stands stay side by side; a range of prices breaks in two there. */
+@media (max-width: 760px) {
+  #home { width: calc(100vw - 24px); }
+  #home .app { position: static; margin-top: 6px; }
+  #zones button { min-width: 0; padding: 8px 4px 8px 9px; white-space: normal; word-break: keep-all; }
+  #zones i { display: none; }
+  #zones b { gap: 5px; font-size: 14px; }
+  #zones b::before { width: 8px; height: 8px; }
+  #zones span { font-size: 13px; line-height: 1.4; }
+  #zones small { font-size: 12px; }
+}
 @media (max-width: 480px) {
   header { padding-left: 12px; padding-right: 12px; }
   #filter { right: 66px; }
@@ -151,18 +163,17 @@ header, #card { transition: opacity .5s; }
   #filter[open] summary { margin-right: 54px; }
   #wide { right: 12px; }
   #pick summary { padding: 0 14px; }
-  #home .app { position: static; margin-top: 6px; }
   #keep { margin-left: -6px; }
   #card { bottom: max(12px, env(safe-area-inset-bottom)); }
-  #home { width: calc(100vw - 24px); }
   dl { justify-content: space-between; gap: 8px; padding: 6px 8px 10px; }
-  dt { font-size: 12px; }
+  dt { font-size: 12px; white-space: nowrap; }
   dd { font-size: 15px; }
-  #zones { grid-template-columns: 1fr 1fr; }
-  #zones button { min-width: 0; padding: 8px 12px; }
-  #zones b { font-size: 14px; }
-  #picked { gap: 10px 12px; width: calc(100vw - 24px); padding-left: 18px; }
-  h2 { font-size: 20px; }
+  /* The next match can be long: it breaks, the numbers beside it do not. */
+  dl div:first-child dd { white-space: normal; word-break: keep-all; }
+  #picked { grid-template-columns: minmax(0, 1fr) auto; gap: 10px 12px; width: calc(100vw - 24px); padding-left: 18px; }
+  h2 { font-size: 20px; white-space: normal; word-break: keep-all; }
+  #buy small { max-width: 88px; white-space: normal; word-break: keep-all; line-height: 1.3; }
   #buy { padding: 0 20px; }
+  #buy:disabled { padding: 0 13px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

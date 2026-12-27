@@ -591,7 +591,7 @@ function start(renderer, site) {
   Object.keys(ZONES).forEach((zone) => {
     const list = model.seats.filter((s) => s.zone === zone && s.open).map(priceOf).filter(Boolean);
     const [low, high] = [Math.min(...list), Math.max(...list)].map((n) => n.toLocaleString());
-    $(`price${zone}`).textContent = low === high ? `${high}원` : `${low}~${high}원`;
+    $(`price${zone}`).textContent = low === high ? `${high}원` : `${low}~\u200b${high}원`;
   });
   $('gates').textContent = `${AVERAGE.toLocaleString()}명`;
   fetch(new URL('../schedule.json', import.meta.url)).then((r) => r.json()).then(({ games }) => {
