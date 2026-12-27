@@ -22,12 +22,15 @@ import { DECKS, DEEP, buildArms, buildDecks, buildFloors, buildTables, familyBox
 const { lerp } = THREE.MathUtils;
 const LOWER = { rows: 22, off: 0, y: 1.3, tread: 0.8, rise: 0.35 };
 // The upper east stand is deeper than the other three, the west one lifted over the skyboxes.
-const EASTERN = { rows: 31, off: 19, y: 11.7, tread: 0.8, rise: 0.55 };
-const UPPER = { ...EASTERN, rows: 26, off: 21.5 };
-const WESTERN = { ...UPPER, rows: 28, y: 14.4 };
+const EASTERN = { rows: 31, off: 16.6, y: 11.7, tread: 0.8, rise: 0.55 };
+const UPPER = { ...EASTERN, rows: 26 };
+const WESTERN = { ...EASTERN, rows: 28, off: 20.4, y: 14.4 };
 const upperOf = (zone) => ({ E: EASTERN, W: WESTERN })[zone] ?? UPPER;
-// How far the walkway before the first row of the upper stands reaches out.
-const WALK = 1.5;
+// The walkway before the first row of the upper stands hangs over the back of the lower one, so
+// that nobody up there sees the seats below. Worked out from the lines of the pitch in the view
+// photos of E15, rows 1 to 19 (https://myseatcheck.com), and N9, row 19. It lies a step of 90 cm lower.
+const WALK = 3.7;
+const DROP = 0.9;
 const CURB = 0.2;
 const topOf = (tier) => [tier.off + tier.rows * tier.tread, tier.y + tier.rows * tier.rise];
 const [LOW_OFF, LOW_Y] = topOf(LOWER);
@@ -249,6 +252,13 @@ function seatList() {
     const text = middle.sky ? '스카이박스' : { WU: '패밀리박스', WX: '테이블석', WY: '테이블석' }[key] ?? key;
     return { text, zone: middle.zone, section: middle.section, at: new THREE.Vector3(middle.x, middle.y + 2.3, middle.z) };
   });
+  // Upstairs the first row has the rail before it, and rows 2, 3, 6 and 7 the rails of the way in
+  // where they pass it (https://myseatcheck.com lists them so).
+  for (const s of seats) {
+    if (!s.level || s.party || s.line > 7) continue;
+    const near = () => gates.some((g) => g.zone === s.zone && at(g.t, g.tier.off + (s.row + 0.45) * g.tier.tread, 0, p).distanceTo(new THREE.Vector3(s.x, 0, s.z)) < 2.8);
+    s.veiled = s.line === 1 || ([2, 3, 6, 7].includes(s.line) && near());
+  }
   return { seats, gates, labels, tables, floors, sheet };
 }
 
@@ -519,11 +529,11 @@ export function buildStadium({ people, rough, kit }) {
   const [, sides] = MAP.E.lower;
   for (let i = 1; i < 8; i++) {
     const [t0, t1] = [below.angle('E', sides[i] + 0.7), below.angle('E', sides[i + 1] - 0.7)];
-    if (i !== 4) add(sweep(() => [[16.9, LOW_Y - 1.2], [16.9, EASTERN.y - 0.8]], t0, t1, 8), pale);
+    if (i !== 4) add(sweep(() => [[16.9, LOW_Y - 1.2], [16.9, EASTERN.y - DROP - 0.3]], t0, t1, 8), pale);
   }
   // ---- Upper tier: four stands ----
   const band = new THREE.MeshLambertMaterial({ color: '#1F4FB0', ...both });
-  const under = (off, tier = UPPER) => (off < tier.off + 1 ? tier.y - 0.9 : tier.y - 1.5 + ((off - tier.off) / tier.tread) * tier.rise);
+  const under = (off, tier = UPPER) => (off < tier.off + 1 ? tier.y - DROP - 0.25 : tier.y - 1.5 + ((off - tier.off) / tier.tread) * tier.rise);
   for (const zone of ['E', 'S', 'W', 'N']) {
     const tier = upperOf(zone);
     const [topOff, topY] = topOf(tier);
@@ -531,11 +541,14 @@ export function buildStadium({ people, rough, kit }) {
     const [t0, t1] = [above.angle(zone, -half), above.angle(zone, half)];
     stands.push(add(sweep(steps(tier), t0, t1, 90, M), treads));
     const lip = tier.off - WALK;
-    const floor = tier.y - 0.35;
-    add(sweep(() => [[tier.off + 1, tier.y - 0.9], [lip, tier.y - 0.9], [lip, tier.y], [lip + 0.2, tier.y], [lip + 0.2, floor], [tier.off, floor], [tier.off, tier.y]], t0, t1, 80), zone === 'W' ? pale : band, true);
-    add(sweep(() => [[tier.off + 1, tier.y - 0.9], [topOff + 1.4, under(topOff + 1.4, tier)], [topOff + 1.4, topY + 1.1], [topOff + 1.2, topY + 1.1], [topOff + 1.2, topY], [topOff, topY]], t0, t1, 80, M), concrete, true);
-    root.add(fence({ at, sweep }, bars, t0, t1, lip + 0.1, tier.y, 0.85));
+    const floor = tier.y - DROP;
+    const [kerb, soffit] = [floor + 0.2, floor - 0.25];
+    add(sweep(() => [[tier.off + 1, soffit], [lip, soffit], [lip, kerb], [lip + 0.2, kerb], [lip + 0.2, floor]], t0, t1, 80), zone === 'W' ? pale : band, true);
+    add(sweep(() => [[lip + 0.2, floor], [tier.off, floor], [tier.off, tier.y]], t0, t1, 80, M), concrete, true);
+    add(sweep(() => [[tier.off + 1, soffit], [topOff + 1.4, under(topOff + 1.4, tier)], [topOff + 1.4, topY + 1.1], [topOff + 1.2, topY + 1.1], [topOff + 1.2, topY], [topOff, topY]], t0, t1, 80, M), concrete, true);
+    root.add(fence({ at, sweep }, bars, t0, t1, lip + 0.1, kerb, 1.2));
     const line = [...Array(tier.rows + 1).keys()].map((r) => tier.off + r * tier.tread);
+    for (const t of [t0, t1]) add(crossWall(t, [[lip, soffit], [tier.off, soffit]], [[lip, kerb + 1.2], [tier.off, kerb + 1.2]]), concrete, true);
     for (const t of [t0, t1]) add(crossWall(t, line.map((off) => [off, under(off, tier)]), line.map((off, r) => [off, tier.y + r * tier.rise + 1])), concrete, true);
   }
   const inside = buildSkyboxes(root, bars);
@@ -556,7 +569,7 @@ export function buildStadium({ people, rough, kit }) {
   const names = sectionLabels(labels, TINT);
   root.add(names);
   // The gates open on the walkway, and rails stand on their roofs.
-  gates.forEach((g) => { g.tier = { ...g.tier, y: g.tier.y - 0.35 }; });
+  gates.forEach((g) => { g.tier = { ...g.tier, y: g.tier.y - DROP }; });
   const tops = [];
   for (const { t, tier } of gates) {
     const turn = new THREE.Group();

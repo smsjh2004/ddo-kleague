@@ -206,6 +206,109 @@ void main() {
   return { mesh, uniforms };
 }
 
+// The show for the players, as on a film of 2026: in a dim ground the floodlights light up in
+// groups, one after the other, once round the roof in a second, each with a warm shaft in the
+// haze. No group flashes more than once a second, so it stays well under what could harm
+// people who are sensitive to flashes.
+const LAP = 1;
+const BACK = 1.2;
+// The order runs from the west over the south and the east to the north.
+function groupOf({ x, z }) {
+  if (Math.abs(x) < 30) return z > 0 ? (x < 0 ? 3 : 4) : (x > 0 ? 8 : 9);
+  const third = z < -9 ? 0 : z < 9 ? 1 : 2;
+  return x < 0 ? third : 7 - third;
+}
+export function buildShow(lamps) {
+  const group = new THREE.Group();
+  const places = [];
+  for (const l of lamps) if (places.every((p) => p.position.distanceTo(l.position) > 6)) places.push(l);
+  const N = 18;
+  const cone = new THREE.BufferGeometry();
+  const [position, along, index] = [[], [], []];
+  for (const [y, r] of [[0, 0.1], [1, 1]]) for (let i = 0; i <= N; i++) { const t = (i / N) * 2 * Math.PI; position.push(Math.cos(t) * r, y, Math.sin(t) * r); along.push(y); }
+  for (let i = 0; i < N; i++) index.push(i, i + N + 1, i + 1, i + 1, i + N + 1, i + N + 2);
+  cone.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+  cone.setAttribute('along', new THREE.Float32BufferAttribute(along, 1));
+  cone.setIndex(index);
+  cone.computeVertexNormals();
+  const beams = new THREE.InstancedMesh(cone, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute float along; varying float k; varying vec3 n; varying vec3 eye; varying vec3 tone;
+void main() {
+  mat3 m = mat3(instanceMatrix);
+  vec4 p = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+  k = along;
+  tone = instanceColor;
+  // The cone is stretched, so its normals are turned by the shape without the stretch.
+  n = normalMatrix * (m * (normal / vec3(dot(m[0], m[0]), dot(m[1], m[1]), dot(m[2], m[2]))));
+  eye = -p.xyz;
+  gl_Position = projectionMatrix * p;
+}`,
+    fragmentShader: `varying float k; varying vec3 n; varying vec3 eye; varying vec3 tone;
+void main() {
+  float face = abs(dot(normalize(n), normalize(eye)));
+  gl_FragColor = vec4(tone * face * face * pow(1.0 - k, 1.6), 1.0);
+}`,
+  }), places.length);
+  const [m, q, up] = [new THREE.Matrix4(), new THREE.Quaternion(), new THREE.Vector3(0, 1, 0)];
+  const WARM = new THREE.Color('#FFE2AE');
+  const tone = new THREE.Color();
+  places.forEach((l, i) => {
+    // The shafts lose themselves in the air before they reach the grass.
+    const way = aimOf(l.position).sub(l.position);
+    const long = way.length() * 0.8;
+    beams.setMatrixAt(i, m.compose(l.position, q.setFromUnitVectors(up, way.normalize()), new THREE.Vector3(long * 0.16, long, long * 0.16)));
+    beams.setColorAt(i, tone.setScalar(0));
+  });
+  beams.frustumCulled = false;
+  beams.renderOrder = 4;
+  group.add(beams);
+  group.visible = false;
+  // One lamp for the ground itself: it goes round with the groups, so the grass and the stands
+  // are brightest on the side that is lit.
+  // The bundle has no PointLight of its own; the renderer only asks for these fields.
+  const heart = Object.assign(new THREE.HemisphereLight('#FFF0CF', '#000000', 0), { isHemisphereLight: false, isPointLight: true, type: 'PointLight', distance: 0, decay: 1.3 });
+  const middles = Array.from({ length: 10 }, (_, g) => {
+    const those = lamps.filter((l) => groupOf(l.position) === g);
+    return those.reduce((sum, l) => sum.add(l.position), new THREE.Vector3()).divideScalar(those.length || 1).multiply(new THREE.Vector3(0.92, 0.85, 0.92));
+  });
+  // `left` is how long it still goes on; it waits with the lights running until `go`.
+  let on = false;
+  let clock = 0;
+  let left = Infinity;
+  const ending = () => 1 - Math.min(1, Math.max(0, left / BACK));
+  const run = (l) => {
+    const since = ((clock / LAP - groupOf(l.position) / 10) % 1 + 1) % 1;
+    return smoothstep(since, 0, 0.04) * (1 - smoothstep(since, 0.12, 0.42));
+  };
+  return {
+    group,
+    heart,
+    // How bright one lamp is.
+    lampAt: (l) => Math.max(run(l), smoothstep(ending(), l.bank * 0.12, 0.5 + l.bank * 0.12)),
+    get on() { return on; },
+    // How far the place is dark.
+    get dim() { return on ? 1 - smoothstep(ending(), 0, 1) : 0; },
+    start() { on = true; clock = 0; this.step(0); },
+    go(seconds) { left = seconds; },
+    // Whoever opens a stand wants to see it: all lamps come on.
+    end() { left = Math.min(left, BACK); },
+    // One step on; false once it is over.
+    step(dt) {
+      clock += dt;
+      left -= dt;
+      if (left <= 0) on = false;
+      group.visible = on;
+      const at = (((clock / LAP) * 10 - 0.9) % 10 + 10) % 10;
+      heart.position.lerpVectors(middles[Math.floor(at)], middles[(Math.floor(at) + 1) % 10], at % 1);
+      heart.intensity = on ? 170 * (1 - ending()) : 0;
+      if (on) places.forEach((l, i) => beams.setColorAt(i, tone.copy(WARM).multiplyScalar(0.5 * run(l) * (1 - ending()))));
+      beams.instanceColor.needsUpdate = true;
+      return on;
+    },
+  };
+}
+
 // Glare: whatever is very bright in the finished picture spills over its edges.
 export function buildGlare(renderer) {
   const eye = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);

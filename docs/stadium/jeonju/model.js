@@ -403,7 +403,8 @@ export function buildStadium({ people, rough, kit }) {
     for (const [m0, m1] of rows) {
       fascia.push(...band(side, [[LIP.off + 1.4, 10], [lip, 10], [lip, y + 0.72], [lip + 0.14, y + 0.72], [lip + 0.14, y]], m0, m1));
       upperWalks.push(...band(side, [[lip + 0.1, y], [LIP.off + 0.02, y], [LIP.off + 0.02, LIP.y]], m0, m1));
-      rail(side, m0, m1, lip + 0.07, y + 0.72, 0.32, []);
+      // The top bar runs just over the eyes of the first row (myseatcheck.com, 2D).
+      rail(side, m0, m1, lip + 0.07, y + 0.72, 0.53, [0.2]);
       for (const [m, s] of [[m0, -1], [m1, 1]]) if (Math.abs(m) > WING + 1) {
         const q = (a, o, h) => spot(side, a, o, h);
         for (const d of [0, s * 0.3]) fascia.push([q(m + d, lip, 10), q(m + d, lipBack(side) + 2, 11.6), q(m + d, lipBack(side) + 2, 15.4), q(m + d, lip, y + 0.72)]);

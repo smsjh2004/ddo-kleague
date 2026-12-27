@@ -4,7 +4,7 @@ import * as THREE from './three.js';
 import { buildFlags } from './flags.js';
 import { buildNeon } from './neon.js';
 import { bake, compileSeen, compileShadows, sightLine } from './lean.js';
-import { buildBanks, buildBeams, buildGlare, washRoof } from './lights.js';
+import { buildBanks, buildBeams, buildGlare, buildShow, washRoof } from './lights.js';
 import { buildMatch } from './match.js';
 import { tall, typeface } from './shape.js';
 import { blend, buildFall, buildSky, fallFrom, lookAt, roofPlan, STUDIO, sunAt as sunOver, WEATHER, weatherproof } from './sky.js';
@@ -100,7 +100,8 @@ function start(renderer, site) {
   const now = { month: 10, hour: 19.5, weather: 'clear', crowd: AVERAGE };
   // `look` runs after `to`: `left` is how much of the way remains, `speed` picks up to `rate`.
   const turn = { to: STUDIO, left: 0, speed: 0, rate: 1 };
-  let look = STUDIO;
+  // A ground with a light show is dark from the first picture on.
+  let look = site.show ? lookAt(now.month, now.hour, now.weather, site.place) : STUDIO;
   let flash = 0;
   function applyLight() {
     const { uniforms } = sky;
@@ -125,7 +126,7 @@ function start(renderer, site) {
     model.skin.forEach((m) => m.color.copy(m.userData.day).multiplyScalar(1 - 0.8 * dark));
     model.lit.forEach((m) => { m.emissiveIntensity = 0.2 + 0.4 * dark; });
     model.night?.(dark);
-    lamps.set(look.flood);
+    if (!lightShow?.on) lamps.set(look.flood);
     applyLamps();
     if (cast.distanceTo(look.from) > 1e-4) { cast.copy(look.from); sun.shadow.needsUpdate = true; }
   }
@@ -136,23 +137,34 @@ function start(renderer, site) {
   model.roof.add(beams.mesh);
   const wash = washRoof(model.covers[1].material, model.lamps);
   let beaming = false;
+  // Some grounds greet their players with a light show.
+  const lightShow = site.show && !still && buildShow(model.lamps);
+  if (lightShow) scene.add(lightShow.group, lightShow.heart);
   const cut = new THREE.Plane(new THREE.Vector3(0, 1, 0), 1e4);
-  model.roof.traverse((o) => { if (o.material && o !== beams.mesh) o.material.clippingPlanes = [cut]; });
+  model.roof.traverse((o) => { if (o.material && !o.material.isShaderMaterial) o.material.clippingPlanes = [cut]; });
   const tint = new THREE.Color();
+  const LAMP = new THREE.Color('#FFF0D2');
   function applyLamps() {
     const { dark } = look;
+    const gone = lightShow?.dim ?? 0;
+    // During the show the lamps light up in groups; a few of them already light their part well.
+    if (lightShow?.on) {
+      const sum = [[0, 0], [0, 0], [0, 0], [0, 0]];
+      model.lamps.forEach((l) => { sum[l.bank][0] += lightShow.lampAt(l); sum[l.bank][1] += 1; });
+      sum.forEach(([light, n], i) => { lamps.banks[i] = Math.min(1, (light / n) * (1 + 0.4 * gone)); });
+    }
     const on = lamps.mean;
     const strong = lerp(0.75, 1, dark);
-    floods.forEach((f, i) => { f.intensity = lamps.banks[i] * lerp(0.7, 1.28, dark) * strong; });
+    floods.forEach((f, i) => { f.color.set('#EEF4FF').lerp(LAMP, gone); f.intensity = lamps.banks[i] * lerp(0.7, 1.28, dark) * strong; });
     // Until they are lit, a dark stadium really is dark.
-    hemi.intensity = look.fill * (1 - dark * (0.55 - 0.3 * Math.min(on, 1))) + flash * 1.6;
+    hemi.intensity = look.fill * (1 - dark * (0.55 - 0.3 * Math.min(on, 1))) * (1 - 0.5 * gone) + flash * 1.6;
     ground.night.value = dark * Math.min(on, 1);
     beams.uniforms.banks.value.fromArray(lamps.banks);
     beams.uniforms.power.value = dark * (0.1 + 0.12 * (look.wet + look.snow) + 6 * look.fog);
     wash.fromArray(lamps.banks).multiplyScalar(0.55 * dark);
     beaming = beams.uniforms.power.value * on > 0.002;
     model.lamps.forEach((l, i) => {
-      const k = lamps.banks[l.bank];
+      const k = lightShow?.on ? lightShow.lampAt(l) : lamps.banks[l.bank];
       // They come on yellowish and turn white.
       const warm = 1.6 * k * (1 - k);
       model.bulbs.setColorAt(i, tint.setRGB(1, 1 - 0.35 * warm, 1 - 0.8 * warm).multiplyScalar(lerp(0.34, 1, k)));
@@ -160,8 +172,8 @@ function start(renderer, site) {
     });
     model.bulbs.instanceColor.needsUpdate = model.glow.geometry.attributes.color.needsUpdate = true;
     model.glow.visible = on > 0.01;
-    model.led.emissiveIntensity = 0.3 * dark;
-    model.glazed.emissiveIntensity = 0.7 * dark;
+    model.led.emissiveIntensity = 0.3 * dark * (1 + 0.8 * gone);
+    model.glazed.emissiveIntensity = 0.7 * dark * (1 - 0.6 * gone);
     model.covers[1].material.emissive.set('#8FA3BD');
     model.covers[1].material.emissiveIntensity = 0.13 * dark * on;
   }
@@ -176,6 +188,13 @@ function start(renderer, site) {
     if (turn.left < 0.003) Object.assign(turn, { left: 0, speed: 0 });
     look = turn.left ? blend(look, turn.to, k) : turn.to;
     applyLight();
+  }
+
+  function playShow(dt) {
+    if (!lightShow.step(dt)) lamps.set(look.flood);
+    applyLamps();
+    // The rooms in the building are dimmed with the rest.
+    model.night?.(look.dark * (1 - 0.6 * lightShow.dim));
   }
 
   // ---- Filter: hour, month, weather and crowd. ----
@@ -252,7 +271,19 @@ function start(renderer, site) {
 
   // Does the sun, or the rain, reach this seat? Asked of the model itself.
   const toSky = sightLine(walls);
-  const reaches = (seat, dir) => toSky(v3(seat.x + Math.sin(seat.ry) * 0.25, seat.y + 1.24, seat.z + Math.cos(seat.ry) * 0.25), dir, 0.5) === Infinity;
+  const reaches = (seat, dir) => toSky(eyeOf(seat), dir, 0.5) === Infinity;
+  // The eye of whoever sits there, 1.2 metres over the floor. In a front row people sit well
+  // back from the rail, which there may run right through the view, as it does in the ground.
+  function eyeOf(seat) {
+    const [x, z] = [Math.sin(seat.ry), Math.cos(seat.ry)];
+    const behind = model.seats.some((s) => {
+      const [dx, dz] = [s.x - seat.x, s.z - seat.z];
+      const ahead = dx * x + dz * z;
+      return ahead > 0.4 && ahead < 1.8 && Math.abs(dx * z - dz * x) < 0.6 && Math.abs(s.y - seat.y) < 1.3;
+    });
+    const lean = behind ? 0.1 : -0.3;
+    return v3(seat.x + x * lean, seat.y + (seat.bare ? 1.45 : 1.2), seat.z + z * lean);
+  }
   const sunOn = (x, z) => toSky(v3(x, 1, z), look.from, 0.5) === Infinity;
   function airAt(seat) {
     const w = WEATHER[now.weather];
@@ -390,7 +421,7 @@ function start(renderer, site) {
   function sit(seat) {
     chosen = seat;
     canvas.style.cursor = '';
-    const pos = v3(seat.x + Math.sin(seat.ry) * 0.25, seat.y + 1.24, seat.z + Math.cos(seat.ry) * 0.25);
+    const pos = eyeOf(seat);
     const to = v3(0, 0.5, seat.z * 0.25).sub(pos);
     const next = { kind: 'seat', near: false, close: false, pos, yaw: Math.atan2(to.x, to.z), pitch: Math.atan2(to.y, Math.hypot(to.x, to.z)) - 0.015, fov: camera.aspect < 0.8 ? 72 : 60 };
     const far = camera.position.distanceTo(pos);
@@ -407,6 +438,7 @@ function start(renderer, site) {
   function describe(seat, line = '', more = '', air = '') {
     $('seat').textContent = nameOf(seat) + line;
     $('about').textContent = site.about(seat);
+    $('veil').textContent = line && site.veiled?.(seat) ? '시야방해석' : '';
     $('goal').textContent = more;
     $('air').textContent = air;
     $('buy').hidden = !seat.open;
@@ -543,6 +575,7 @@ function start(renderer, site) {
   const trail = () => history.state?.trail ?? [here()];
   function visit(address) {
     if (address === here()) return;
+    if (lightShow) lightShow.end();
     history.pushState({ trail: [...trail(), address] }, '', address ? `#${address}` : location.pathname + location.search);
     show(address);
   }
@@ -754,7 +787,10 @@ function start(renderer, site) {
       return;
     }
     // A tap during the opening flight hurries it along.
-    if (arriving) { if (flight) flight.seconds = Math.min(flight.seconds, 1.6); return; }
+    if (arriving) {
+      if (flight) { flight.seconds = Math.min(flight.seconds, 1.6); if (lightShow) lightShow.go((1 - flight.t) * flight.seconds + 6); }
+      return;
+    }
     if (flight || wide) return;
     aimAt(e);
     const [label, wall] = labelHit();
@@ -842,9 +878,12 @@ function start(renderer, site) {
   let shown = HAZE;
   function arrive() {
     setLook(4.2);
+    // Whoever follows a link to a seat gets there sooner.
+    const seconds = here() ? 2.4 : 6.4;
+    // The show goes on for five seconds after the landing; then all lamps come on.
+    if (lightShow) lightShow.go(seconds + 6);
     fly({ ...HOME, target: HOME.target.clone() }, {
-      // Whoever follows a link to a seat gets there sooner.
-      seconds: here() ? 2.4 : 6.4,
+      seconds,
       via: site.via,
       aims: site.aims,
       tick: (k) => showLand(Math.min(clamp((k - 0.02) * 4, 0, 1), lerp(1, HAZE, clamp((k - 0.4) * 4, 0, 1)))),
@@ -881,6 +920,7 @@ function start(renderer, site) {
   showLand(0);
   Object.assign(cam, FAR, { target: FAR.target.clone() });
   put(pose(cam));
+  if (lightShow) lightShow.start();
   applyLight();
   sun.shadow.autoUpdate = false;
   sun.shadow.needsUpdate = true;
@@ -917,7 +957,7 @@ function start(renderer, site) {
   const WHITE = new THREE.Color('#E8E9FF');
   const tiny = new THREE.WebGLRenderTarget(1, 1);
   function frame(at) {
-    const busy = arriving || flight || turn.left || (asking && !$('home').hidden) || fingers.size || look.fall || flash || banners.raised;
+    const busy = arriving || flight || turn.left || (asking && !$('home').hidden) || fingers.size || look.fall || flash || banners.raised || lightShow?.on;
     if (awake === Infinity && !arriving) awake = at + 1500;
     if (busy) wake();
     if (at > awake) {
@@ -933,6 +973,7 @@ function start(renderer, site) {
       follow(dt);
       if (spot && Math.abs(look.dark - spotDark) > (turn.left ? 0.12 : 0.001)) spotlight();
     }
+    if (lightShow?.on) playShow(dt);
     const weather = WEATHER[now.weather];
     const lit = fall.step(dt, time, camera, weather, look, still);
     if (lit !== flash) {
@@ -999,7 +1040,7 @@ function start(renderer, site) {
     renderer.render(scene, camera);
     pace = lerp(pace, gap, 0.03);
     if (pace > 0.03 && time > judge && !document.hidden) relieve();
-    const shine = Math.max(look.dark * lamps.mean * (1 - soft), soft * 0.35);
+    const shine = Math.max(look.dark * lamps.mean * (1 - soft), soft * 0.35, 0.5 * (lightShow?.dim ?? 0));
     if (glaring && shine > 0.02) glare(shine, 1 - soft);
     if (asking && !flight && !$('home').hidden) askNext();
     requestAnimationFrame(frame);
@@ -1020,5 +1061,5 @@ function start(renderer, site) {
     document.body.classList.add('drawn');
     setTimeout(prepare);
   }));
-  if (debug) window.stadium = { pick: (x, y) => { aimAt({ clientX: x, clientY: y }); return seatAt(labelHit()[1]); }, cam, camera, renderer, scene, model, fly, sit, openBlock, seatIn, overview, show, visit, change, sun, lamps, teams, tune: (on) => { glaring = on; } };
+  if (debug) window.stadium = { pick: (x, y) => { aimAt({ clientX: x, clientY: y }); return seatAt(labelHit()[1]); }, cam, camera, renderer, scene, model, fly, sit, openBlock, seatIn, overview, show, visit, change, play: lightShow, sun, lamps, teams, tune: (on) => { glaring = on; } };
 }

@@ -36,6 +36,8 @@ open({
   bearers,
   priceOf,
   about: (s) => (s.kind === 'BOX' ? '방 하나를 통째로 빌리는 자리예요.' : s.open ? `${kindOf(s)} 성인 ${priceOf(s).toLocaleString()}원` : s.kind === 'NONE' ? '좌석도에서 판매하지 않는 자리예요.' : '홈 팬과 원정 팬 사이에 비워 두는 구역이에요.'),
+  // Rows behind a rail, as https://myseatcheck.com lists them: the front sections upstairs.
+  veiled: (s) => /^2[BDFHKMPR]$/.test(s.section) && s.line < 3,
   rowName: rowNameOf,
   sectionName: nameOf,
   floods: [[-50, -40], [-50, 40], [50, -40], [50, 40]].map(([x, z]) => [x, 44, z]),

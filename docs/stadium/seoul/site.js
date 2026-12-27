@@ -36,6 +36,8 @@ open({
   bearers,
   priceOf,
   about: (s) => (s.kind === 'BOX' ? '방 하나를 통째로 빌리는 자리예요.' : s.open ? `${kindOf(s)} 성인 ${priceOf(s).toLocaleString()}원` : '평소에는 열지 않는 구역이에요.'),
+  // The row behind the dark rail upstairs (https://myseatcheck.com).
+  veiled: (s) => s.line === 41,
   // The boxes have a single row.
   rowName: (s) => (s.kind === 'BOX' ? '' : ` ${s.line}열 ${s.no}번`),
   sectionName: (s) => (s.kind === 'BOX' ? `${s.zone}석 스카이박스` : `${s.zone}석 ${{ Y: 'J', Z: 'M' }[s.section] ?? s.section}구역`),

@@ -358,7 +358,8 @@ export function crowd(seats, limit, { pool, queues: kinds, side, first, loyal: c
       turns.forEach((k) => {
         const s = seats[people[k]];
         const gap = seat ? Math.hypot(s.x - seat.x, s.y - seat.y, s.z - seat.z) : 99;
-        const gone = gap <= 0.3 || busy.has(s);
+        // The seats right beside the viewer stay free, or a head would fill half the picture.
+        const gone = gap <= 0.3 || busy.has(s) || (gap < 1.7 && Math.abs(s.y - seat.y) < 0.1);
         const ring = k < present && !gone && rings.find((r) => gap < r.reach && r.n < r.room);
         if (ring) {
           const turn = ((k * 0.618) % 1) * 0.6 - 0.3;
@@ -535,13 +536,13 @@ export function gateBoxes(gates, group, { at, facing }, colors) {
 }
 
 // A metal handrail on a low wall: posts two metres apart and four bars.
-export function handrail({ at }, bars, t0, t1, y) {
+export function handrail({ at }, bars, t0, t1, y, tall = 0.84) {
   const off = 0.05;
   const n = Math.max(1, Math.round((at(t0, off).distanceTo(at(lerp(t0, t1, 0.5), off)) + at(lerp(t0, t1, 0.5), off).distanceTo(at(t1, off))) / 2));
   for (let i = 0; i <= n; i++) {
     const t = lerp(t0, t1, i / n);
-    bars.push([at(t, off, y), at(t, off, y + 0.84)]);
-    if (i < n) for (const h of [0.21, 0.42, 0.63, 0.84]) bars.push([at(t, off, y + h), at(lerp(t0, t1, (i + 1) / n), off, y + h)]);
+    bars.push([at(t, off, y), at(t, off, y + tall)]);
+    if (i < n) for (const h of [0.25, 0.5, 0.75, 1].map((k) => k * tall)) bars.push([at(t, off, y + h), at(lerp(t0, t1, (i + 1) / n), off, y + h)]);
   }
 }
 

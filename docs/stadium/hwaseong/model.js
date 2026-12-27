@@ -555,7 +555,8 @@ export function buildStadium({ people, rough, kit }) {
     for (const part of parts) {
       add(sweep(() => [[-0.05, 0], [-0.05, INNER.y + CURB], [0.15, INNER.y + CURB], [0.15, INNER.y]], ...part, 60, M), concrete);
       stands.push(add(sweep(steps(INNER), ...part, 60, M), treads));
-      handrail(bars, ...part, INNER.y + CURB);
+      // As high as the eyes of the first row.
+      handrail(bars, ...part, INNER.y + CURB, 1.05);
     }
   }
   // Wide openings onto the track at the four corners, lettered clockwise like the gates

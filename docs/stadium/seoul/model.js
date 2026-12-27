@@ -358,7 +358,7 @@ export function buildStadium({ people, rough, kit }) {
     root.add(mesh);
   }
   // The kerb in front of row 41 comes up to the knee; a dark railing stands on it.
-  const kerb = LOFT.y + 0.8;
+  const kerb = LOFT.y + 0.55;
   const lip = LOFT.off - 0.9;
   add(sheet(() => [[lip0, BOX.top], [lip, BOX.top + 0.4], [lip - 0.05, kerb - 0.5], [lip + 0.03, kerb], [lip + 0.4, kerb], [lip + 0.4, LOFT.y], [LOFT.off, LOFT.y]], 0, 2 * Math.PI, M), pale);
   // Row 47 ends in a passage in front of the ways in, a high step below row 48.
@@ -373,9 +373,9 @@ export function buildStadium({ people, rough, kit }) {
   const [slim, fat, wires] = [[], [], []];
   for (let side = 0; side < 8; side++) {
     const wide = half(side, lip + 0.2);
-    fat.push([spot(side, -wide, lip + 0.2, kerb + 0.62), spot(side, wide, lip + 0.2, kerb + 0.62)]);
-    for (const h of [0.19, 0.38]) wires.push([spot(side, -wide, lip + 0.2, kerb + h), spot(side, wide, lip + 0.2, kerb + h)]);
-    for (let i = 0, n = Math.round((2 * wide) / 3); i <= n; i++) { const m = lerp(-wide, wide, i / n); fat.push([spot(side, m, lip + 0.2, kerb), spot(side, m, lip + 0.2, kerb + 0.62)]); }
+    fat.push([spot(side, -wide, lip + 0.2, kerb + 0.87), spot(side, wide, lip + 0.2, kerb + 0.87)]);
+    for (const h of [0.28, 0.57]) wires.push([spot(side, -wide, lip + 0.2, kerb + h), spot(side, wide, lip + 0.2, kerb + h)]);
+    for (let i = 0, n = Math.round((2 * wide) / 3); i <= n; i++) { const m = lerp(-wide, wide, i / n); fat.push([spot(side, m, lip + 0.2, kerb), spot(side, m, lip + 0.2, kerb + 0.87)]); }
     // In front of the boxes a single low pipe on the wall, clear of the view from the seats.
     const over = half(side, lowOff + 0.23);
     bars.push([spot(side, -over, lowOff + 0.23, BOX.y + 0.78), spot(side, over, lowOff + 0.23, BOX.y + 0.78)]);
@@ -497,7 +497,7 @@ export function buildStadium({ people, rough, kit }) {
     const [{ side, section }] = list;
     const ink = new THREE.MeshBasicMaterial({ transparent: true, map: print(64, 64, (c) => { c.clearRect(0, 0, 64, 64); c.fillStyle = '#26292D'; c.font = `700 60px ${FACE}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(section, 32, 35); }) });
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5), ink);
-    sign.position.copy(spot(side, list.reduce((sum, s) => sum + s.m, 0) / list.length, lip + 0.41, kerb - 0.38));
+    sign.position.copy(spot(side, list.reduce((sum, s) => sum + s.m, 0) / list.length, lip + 0.41, kerb - 0.28));
     sign.rotation.y = turnOf(side) + Math.PI;
     root.add(sign);
   }

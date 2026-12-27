@@ -36,6 +36,8 @@ open({
   bearers,
   priceOf,
   about: (s) => (s.open ? `${ZONES[s.zone]} 성인 ${priceOf(s).toLocaleString()}원` : '열지 않는 구역이에요.'),
+  // The front row sits behind the rail; no list exists, this is what a regular says of it.
+  veiled: (s) => s.line === 1 && !s.level && !s.back,
   nameOf: (s) => (s.level ? '4층' : '북쪽 관중석'),
   // Floodlights hang along both main roofs and shine across the pitch.
   floods: [[-60, -45], [-60, 45], [60, -45], [60, 45]].map(([x, z]) => [x, 62, z]),

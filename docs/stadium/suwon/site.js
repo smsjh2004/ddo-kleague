@@ -37,6 +37,7 @@ open({
     const price = priceOf(s);
     return price ? `${ZONES[s.zone]} 성인 ${price.toLocaleString()}원` : ZONES[s.zone];
   },
+  veiled: (s) => s.veiled,
   sectionName: (s) => (s.sky ? '스카이박스' : NAMES[s.zone + s.section] ?? `${s.zone}${s.section} 구역`),
   nameOf: () => '',
   floods: [[-52, -40], [-52, 40], [52, -40], [52, 40]].map(([x, z]) => [x, 58, z]),
