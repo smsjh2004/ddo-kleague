@@ -49,6 +49,7 @@ export default function LogFacts({ theme, log, goods = [], expenses = [], onExpa
     ['함께', companion],
     weather && ['날씨', weather],
     judged && ['판정', `${log.refereeScore}점`],
+    log.refereeName && ['심판', log.refereeName],
     goods.length > 0 && ['착용', goods.map((g) => g.name).join(', ')],
     ...expenses.map((e) => [CATEGORY[e.category] || '기타', `${formatWon(e.amount)}${e.memo ? ` · ${e.memo}` : ''}`]),
   ].filter(Boolean);

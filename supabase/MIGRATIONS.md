@@ -26,6 +26,7 @@ Order is the order the files entered the repository. A new database runs
 | 14 | `migration_security_fixes.sql` | 2026-12-20 | yes (2026-12-20, rerun with the sign-up date fix) |
 | 15 | `migration_report_block.sql` | 2026-12-20 | yes (2026-12-20) |
 | 16 | `migration_departed_friends.sql` | 2026-12-26 | yes (2026-12-26) |
+| 17 | `migration_referee_name.sql` | 2026-12-28 | yes (2026-12-28) |
 
 The files added on 2026-07-13 arrived in one commit, so their order within
 that day is a best guess from what each depends on; check before replaying

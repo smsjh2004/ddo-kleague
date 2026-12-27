@@ -101,6 +101,8 @@ const logRow = (userId, log) => ({
   companion_friend_ids: log.companionFriendIds && log.companionFriendIds.length > 0 ? log.companionFriendIds : null,
   weather: log.weather || '☀️맑음',
   referee_score: log.refereeScore,
+  // Left out by logs from before it existed, so they never overwrite it.
+  ...(log.refereeName === undefined ? null : { referee_name: log.refereeName || null }),
   updated_at: new Date().toISOString(),
 });
 
@@ -134,10 +136,20 @@ async function replaceLinks(column, id, rows) {
   if (rows.length > 0) await must(supabase.from('goods_logs').insert(rows));
 }
 
+const isNoRefereeName = (error) => error.code === 'PGRST204' && /referee_name/.test(error.message || '');
+
 async function writeLog(userId, log) {
   const photos = photosOf(log);
   const { stored, error } = await storeAll(photos, (uri) => uploadPhoto(`${userId}/logs/${log.id}`, uri));
-  await must(supabase.from('diary_logs').upsert(logRow(userId, { ...log, photos: stored, photo: stored[0] || null })));
+  const row = logRow(userId, { ...log, photos: stored, photo: stored[0] || null });
+  const { error: refused } = await supabase.from('diary_logs').upsert(row);
+  // Until supabase/migration_referee_name.sql has run there is no such column. The diary is
+  // saved without the name; one with a name also stays queued, to be sent whole later.
+  if (refused && isNoRefereeName(refused)) {
+    const { referee_name: name, ...rest } = row;
+    await must(supabase.from('diary_logs').upsert(rest));
+    if (name) throw Object.assign(new Error('심판 이름 칸이 아직 없어요.'), { code: '42703' });
+  } else if (refused) throw refused;
   if (error) throw error;
 }
 
@@ -244,6 +256,7 @@ export async function listDiaryLogs(userId) {
     companionFriendIds: r.companion_friend_ids || [],
     weather: r.weather || '☀️맑음',
     refereeScore: r.referee_score,
+    refereeName: r.referee_name || '',
   }));
 }
 

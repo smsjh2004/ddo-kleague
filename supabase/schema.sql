@@ -44,7 +44,8 @@ create table if not exists diary_logs (
   companion text,
   companion_friend_ids uuid[], -- profiles picked as companions (see FriendsScreen)
   weather text,
-  referee_score int check (referee_score between 0 and 100),
+  referee_score int check (referee_score between 0 and 100), -- null: 평가 안 함
+  referee_name text check (char_length(referee_name) <= 20),
   created_at timestamptz default now(),
   updated_at timestamptz default now()
 );

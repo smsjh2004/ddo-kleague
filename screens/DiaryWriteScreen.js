@@ -138,6 +138,9 @@ export default function DiaryWriteScreen({
   const [selectedGoodsIds, setSelectedGoodsIds] = useState([]);
   const [goodsPickerVisible, setGoodsPickerVisible] = useState(false);
   const [refereeScore, setRefereeScore] = useState(50);
+  const [refereeSkipped, setRefereeSkipped] = useState(false); // saved as no score at all
+  const [refereeName, setRefereeName] = useState('');
+  const [namingReferee, setNamingReferee] = useState(false);
   const sliderWidthRef = useRef(250);
   const scoreAt = (x) => Math.round(Math.max(0, Math.min(1, (x - 12) / sliderWidthRef.current)) * 100);
   // Where the finger went down, and whether this touch became a horizontal drag.
@@ -252,7 +255,9 @@ export default function DiaryWriteScreen({
       const own = isOwnWeather(editLogData.weather);
       setWeather(own ? OTHER_WEATHER : editLogData.weather || WEATHERS[0]);
       setWeatherText(own && editLogData.weather !== OTHER_WEATHER ? editLogData.weather : '');
-      setRefereeScore(editLogData.refereeScore !== undefined ? editLogData.refereeScore : 50);
+      setRefereeScore(editLogData.refereeScore ?? 50);
+      setRefereeSkipped(editLogData.refereeScore === null);
+      setRefereeName(editLogData.refereeName || '');
       setSelectedGoodsIds(existingGoodsIds || []);
 
       if (existingExpenses && existingExpenses.length > 0) {
@@ -407,7 +412,8 @@ export default function DiaryWriteScreen({
       companion: finalCompanion,
       companionFriendIds: companionChip === '친구' ? slotFriendIds : [],
       weather: weather === OTHER_WEATHER ? ownWeather(weatherText) : weather,
-      refereeScore,
+      refereeScore: refereeSkipped ? null : refereeScore,
+      refereeName: refereeName.trim(),
     };
 
     // A row left without an amount is not a 0원 expense; drop it.
@@ -1058,10 +1064,58 @@ export default function DiaryWriteScreen({
 
             {/* Referee Evaluation Slider */}
             <View style={styles.inputGroup}>
-              <Text style={[styles.inputLabel, { color: activeColors.textBody, marginBottom: 8 }]}>
-                심판 판정 {refereeScore}점
-              </Text>
-              
+              <View style={styles.refereeHead}>
+                <Text style={[styles.inputLabel, { color: activeColors.textBody, marginBottom: 0, marginRight: 'auto' }]}>
+                  심판 판정{refereeSkipped ? '' : ` ${refereeScore}점`}
+                </Text>
+                {/* Once written, the button carries the name and the field can fold away. */}
+                <TouchableOpacity
+                  style={[styles.refereeBtn, {
+                    flexShrink: 1,
+                    borderColor: namingReferee || refereeName.trim() ? ink : activeColors.borderColor,
+                    backgroundColor: activeColors.bgCard,
+                  }]}
+                  onPress={() => setNamingReferee((v) => !v)}
+                  activeOpacity={0.7}
+                  hitSlop={{ top: 6, bottom: 6 }}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: namingReferee }}
+                  accessibilityLabel={refereeName.trim() ? `심판 ${refereeName.trim()}, 이름 고치기` : '심판 이름 적기'}
+                >
+                  <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: '800', color: activeColors.textBody }}>{refereeName.trim() || '심판 이름 적기'}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.refereeBtn, {
+                    borderColor: refereeSkipped ? ink : activeColors.borderColor,
+                    backgroundColor: refereeSkipped ? ink : activeColors.bgCard,
+                  }]}
+                  onPress={() => setRefereeSkipped((v) => !v)}
+                  activeOpacity={0.7}
+                  hitSlop={{ top: 6, bottom: 6 }}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: refereeSkipped }}
+                  accessibilityLabel="심판 판정 평가 안 함"
+                >
+                  <Text style={{ fontSize: 13, fontWeight: '800', color: refereeSkipped ? (isDark ? '#101828' : '#ffffff') : activeColors.textBody }}>평가 안 함</Text>
+                </TouchableOpacity>
+              </View>
+
+              <Fold open={namingReferee}>
+              <TextInput
+                style={[styles.formInput, { marginBottom: 12, backgroundColor: activeColors.bgInput, borderColor: activeColors.borderColor, color: activeColors.textBody }]}
+                placeholder="심판 이름"
+                placeholderTextColor={activeColors.textMuted}
+                value={refereeName}
+                onChangeText={setRefereeName}
+                maxLength={20}
+                accessibilityLabel="심판 이름"
+                autoFocus
+                returnKeyType="done"
+                onSubmitEditing={() => setNamingReferee(false)}
+              />
+              </Fold>
+
+              <Fold open={!refereeSkipped}>
               {/* Status comment bubble */}
               {(() => {
                 const status = getRefereeStatus(refereeScore);
@@ -1114,6 +1168,7 @@ export default function DiaryWriteScreen({
                 <Text style={{ fontSize: 10, color: activeColors.textMuted, fontWeight: '700' }}>보통</Text>
                 <Text style={{ fontSize: 10, color: activeColors.textMuted, fontWeight: '700' }}>최고</Text>
               </View>
+              </Fold>
             </View>
 
             {/* Master ON/OFF switch for expense tracking */}
@@ -1802,6 +1857,8 @@ const styles = StyleSheet.create({
   ledgerTotalLabel: { fontSize: 15, fontWeight: '800' },
   ledgerTotalValue: { fontSize: 17, fontWeight: '900', fontVariant: ['tabular-nums'] },
   ledgerChip: { flexDirection: 'row', alignItems: 'center', gap: 4, borderStyle: 'dashed' },
+  refereeHead: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 },
+  refereeBtn: { minHeight: 36, paddingHorizontal: 14, borderRadius: 18, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   sliderTouch: { height: 48, justifyContent: 'center', paddingHorizontal: 12 },
   sliderTrackArea: { justifyContent: 'center' },
   sliderTrack: { height: 6, borderRadius: 3, width: '100%' },
