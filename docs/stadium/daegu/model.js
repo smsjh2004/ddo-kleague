@@ -461,8 +461,8 @@ export function buildStadium({ people, rough, kit }) {
   fans.meshes.forEach((m) => root.add(m));
   const shell = new THREE.Group();
   root.add(shell);
-  const outside = buildOutside(shell, { rough });
+  const outside = buildOutside(shell, { rough, kit });
   const skin = new Set([...made.skin, dusk]);
-  shell.traverse((o) => { if (o.material) [o.material].flat().forEach((m) => { if (m !== outside.own) skin.add(m); }); });
-  return { root, covers: made.covers, stands, seats, roof, glow, bulbs, lamps: made.lamps, led, glazed, board, fans, flags: [], outside: outside.group, detail: (eye) => { made0.detail(eye); benches(eye); }, spotlight, mark, names, skin: [...skin, outside.own, wide], lit: outside.lit, corners, night: (dark) => { wide.emissiveIntensity = 0.7 * dark; outside.night(dark); } };
+  shell.traverse((o) => { if (o.material) [o.material].flat().forEach((m) => { if (!outside.own.includes(m)) skin.add(m); }); });
+  return { root, covers: made.covers, stands, seats, roof, glow, bulbs, lamps: made.lamps, led, glazed, board, fans, flags: [], outside: outside.group, detail: (eye) => { made0.detail(eye); benches(eye); }, spotlight, mark, names, skin: [...skin, ...outside.own, wide], lit: outside.lit, corners, night: (dark) => { wide.emissiveIntensity = 0.7 * dark; outside.night(dark); } };
 }

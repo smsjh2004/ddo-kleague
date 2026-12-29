@@ -1,6 +1,7 @@
 // Takes the picture each stadium page shows until its 3D is ready: the first frame, once wide
 // and once for upright phones. Run after changing how a stadium looks from outside:
 //   node scripts/stadium-posters.mjs
+//   node scripts/stadium-posters.mjs incheon   (only this one)
 import { Buffer } from 'node:buffer';
 import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -11,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 const CHROME = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const docs = fileURLToPath(new URL('../docs/', import.meta.url));
-const PAGES = { hwaseong: 'stadium/', seoul: 'stadium/seoul/', suwon: 'stadium/suwon/', jeonju: 'stadium/jeonju/', daegu: 'stadium/daegu/' };
+const PAGES = { hwaseong: 'stadium/', seoul: 'stadium/seoul/', suwon: 'stadium/suwon/', jeonju: 'stadium/jeonju/', daegu: 'stadium/daegu/', incheon: 'stadium/incheon/' };
 // The sizes go with #poster in docs/stadium/style.css.
 const SHAPES = { wide: [1400, 1000], tall: [700, 1350] };
 const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json' };
@@ -44,7 +45,8 @@ await send('Page.addScriptToEvaluateOnNewDocument', { source: `
     document.head.insertAdjacentHTML('beforeend', '<style>header, #card, #poster, #loading { display: none !important; }</style>');
     new MutationObserver(() => { if (document.body.classList.contains('drawn')) window.requestAnimationFrame = () => 0; }).observe(document.body, { attributes: true });
   });` });
-for (const [name, page] of Object.entries(PAGES)) {
+const only = process.argv.slice(2);
+for (const [name, page] of Object.entries(PAGES).filter(([name]) => !only.length || only.includes(name))) {
   for (const [shape, [width, height]] of Object.entries(SHAPES)) {
     await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
     await send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/${page}` });

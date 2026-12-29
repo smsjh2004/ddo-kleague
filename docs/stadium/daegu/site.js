@@ -54,6 +54,8 @@ open({
   upright: 0.78,
   tilt: (s) => (s.level ? 0.2 : 0.5),
   ceiling: 19,
+  // SHOPS: the ground floor, seen from the car park in the east; the walk goes along z.
+  // street: { pos: v3(81.5, 2.6, -9), yaw: -Math.PI / 2, pitch: 0.15, walk: [-50, 60], via: [v3(120, 62, 62), v3(112, 20, 14)], name: '1층 상가', about: 'MD샵 · 식당 · 카페' },
   // The arrival: over the roof, low over the pitch, and back up.
   via: [v3(96, 80, 104), v3(38, 44, 52), v3(8, 13, 30), v3(0, 8, 8), v3(-3, 26, 34)],
   aims: [v3(0, 8, 0), v3(0, 5, 0), v3(-14, 7, -16), v3(-5, 8, -50), v3(0, 4, -30)],

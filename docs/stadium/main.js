@@ -67,7 +67,7 @@ function start(renderer, site) {
   const showLand = (k) => {
     model.outside.visible = k > 0.001;
     // Nets and the like stay partly clear.
-    land.forEach((m) => { m.opacity = k * (m.userData.clear ?? 1); m.transparent = m.opacity < 1 || Boolean(m.userData.fades); });
+    land.forEach((m) => { m.userData.shown = k; m.opacity = k * (m.userData.clear ?? 1); m.transparent = m.opacity < 1 || Boolean(m.userData.fades); });
   };
 
   // Clear things with two sides are drawn once. Drawn twice, back and front, each would have
@@ -75,7 +75,7 @@ function start(renderer, site) {
   scene.traverse((o) => [o.material].flat().forEach((m) => { if (m) m.forceSinglePass = true; }));
 
   // ---- Sky and light: one look blends into the next. ----
-  const sky = buildSky(scene, site.sky);
+  const sky = buildSky(scene, site.sky, site.dusk);
   scene.fog = new THREE.FogExp2('#fff', 0);
   const plan = { value: roofPlan(renderer, model.covers, small ? 512 : 1024) };
   const ground = { plan, wet: { value: 0 }, snow: { value: 0 }, night: model.fans.uniforms.night };
@@ -97,12 +97,15 @@ function start(renderer, site) {
   scene.add(sun, sun.target, hemi, ...floods);
   const teams = buildMatch(scene, KITS, floods);
 
-  const now = { month: 10, hour: 19.5, weather: 'clear', crowd: AVERAGE };
+  // The middle of the evening glow in a month, to the ten minutes of the slider.
+  const sunset = (month) => { let h = 16; while (sunAt(month, h).y > 0.012) h += 1 / 6; return Math.round(h * 6) / 6; };
+  const now = { month: 10, hour: site.dusk ? sunset(10) : 19.5, weather: 'clear', crowd: AVERAGE };
   // `look` runs after `to`: `left` is how much of the way remains, `speed` picks up to `rate`.
   const turn = { to: STUDIO, left: 0, speed: 0, rate: 1 };
-  // A ground with a light show is dark from the first picture on.
-  let look = site.show ? lookAt(now.month, now.hour, now.weather, site.place) : STUDIO;
+  // A ground with a light show is dark from the first picture on, one with a sunset red.
+  let look = site.show || site.dusk ? lookAt(now.month, now.hour, now.weather, site.place) : STUDIO;
   let flash = 0;
+  const GLOW = ['#EA7258', '#FFAA8C', '#7A4A86', '#FF6A2E'].map((c) => new THREE.Color(c));
   function applyLight() {
     const { uniforms } = sky;
     uniforms.top.value.copy(look.top);
@@ -111,6 +114,9 @@ function start(renderer, site) {
     uniforms.dir.value.copy(look.from);
     uniforms.disc.value = look.disc;
     uniforms.base.value = look.base;
+    uniforms.ember.value = look.ember;
+    uniforms.west.value.copy(look.west);
+    uniforms.night.value = look.dark;
     scene.fog.color.copy(look.low);
     scene.fog.density = look.fog;
     ground.wet.value = look.wet;
@@ -119,6 +125,15 @@ function start(renderer, site) {
     hemi.color.copy(look.sky);
     hemi.groundColor.copy(look.land);
     sun.intensity = look.power;
+    // The red sky lights the place as well.
+    if (site.dusk) {
+      scene.fog.color.lerp(GLOW[0], look.ember * 0.72);
+      // Far roofs and towers fade into it.
+      scene.fog.density += look.ember * 0.0009;
+      hemi.color.lerp(GLOW[1], look.ember * 0.6);
+      hemi.groundColor.lerp(GLOW[2], look.ember * 0.45);
+      sun.color.lerp(GLOW[3], look.ember * 0.62);
+    }
     sun.position.copy(look.from).multiplyScalar(320).add(sun.target.position);
     // The floodlights are only for the ground; the land outside stays dark.
     const { dark } = look;
@@ -157,7 +172,7 @@ function start(renderer, site) {
     const strong = lerp(0.75, 1, dark);
     floods.forEach((f, i) => { f.color.set('#EEF4FF').lerp(LAMP, gone); f.intensity = lamps.banks[i] * lerp(0.7, 1.28, dark) * strong; });
     // Until they are lit, a dark stadium really is dark.
-    hemi.intensity = look.fill * (1 - dark * (0.55 - 0.3 * Math.min(on, 1))) * (1 - 0.5 * gone) + flash * 1.6;
+    hemi.intensity = look.fill * (1 - dark * (0.55 - 0.3 * Math.min(on, 1))) * (1 - 0.5 * gone) * (site.dusk ? 1 + 0.55 * look.ember : 1) + flash * 1.6;
     ground.night.value = dark * Math.min(on, 1);
     beams.uniforms.banks.value.fromArray(lamps.banks);
     beams.uniforms.power.value = dark * (0.1 + 0.12 * (look.wet + look.snow) + 6 * look.fog);
@@ -215,8 +230,10 @@ function start(renderer, site) {
     $('month').setAttribute('aria-valuetext', `${now.month}월`);
     document.querySelectorAll('[data-hour]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.hour) === now.hour)));
     const day = sunAt(now.month, now.hour).y > 0;
-    $('day').setAttribute('aria-pressed', String(day));
-    $('night').setAttribute('aria-pressed', String(!day));
+    const red = Boolean($('dusk')) && Math.abs(now.hour - sunset(now.month)) < 0.3;
+    $('dusk')?.setAttribute('aria-pressed', String(red));
+    $('day').setAttribute('aria-pressed', String(day && !red));
+    $('night').setAttribute('aria-pressed', String(!day && !red));
     document.querySelectorAll('[data-weather]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.weather === now.weather)));
   }
   function change(part, seconds) {
@@ -266,6 +283,7 @@ function start(renderer, site) {
   detents($('crowd'), [$('average')], [AVERAGE], seatCrowd);
   $('day').onclick = () => change({ hour: 14 }, 1.2);
   $('night').onclick = () => change({ hour: 20 }, 1.2);
+  if ($('dusk')) $('dusk').onclick = () => change({ hour: sunset(now.month) }, 1.2);
   document.querySelectorAll('[data-weather]').forEach((b) => { b.onclick = () => change({ weather: b.dataset.weather }, 1.2); });
   showFilter();
 
@@ -309,7 +327,7 @@ function start(renderer, site) {
     return view;
   };
   // Zoomed out past the stands, the view of the whole ground rises over the roof: 0 to 1.
-  const [RIM, TOP] = [150, 430];
+  const [RIM, TOP] = [150, site.top ?? 430];
   const climb = (c) => (c.kind === 'orbit' && c.inside && !c.near && !c.close ? clamp((c.dist - RIM) / (TOP - RIM), 0, 1) : 0);
   // Facing one stand, the camera looks at the seats opposite it, wherever it is turned.
   const standAt = (c) => {
@@ -368,6 +386,30 @@ function start(renderer, site) {
       fov: [from.fov, to.fov],
     };
   }
+  // Round the stadium and nearer, with the stadium in the middle of the picture all the way.
+  function circle(next, { seconds, sweep, done, tick }) {
+    const from = pose(cam);
+    const [middle, fov] = [cam.target.clone(), camera.fov];
+    const round = (pos, target) => { const d = pos.clone().sub(target); return { yaw: Math.atan2(d.x, d.z), up: Math.asin(d.y / d.length()), far: d.length() }; };
+    const a = round(from.pos, middle);
+    Object.assign(cam, next);
+    if (still) { put(pose(cam)); tick?.(1); done?.(); return; }
+    const to = pose(cam);
+    const b = round(to.pos, cam.target);
+    // On round the way it already turns, by at least most of `sweep`.
+    const turn = b.yaw - a.yaw + 2 * Math.PI * Math.ceil((sweep * 0.6 - (b.yaw - a.yaw)) / (2 * Math.PI));
+    const look = to.aim.clone().sub(to.pos).normalize();
+    const lift = Math.asin(look.y) + b.up;
+    const at = v3(0, 0, 0);
+    const place = (k) => {
+      at.lerpVectors(middle, cam.target, k);
+      const pos = dirOf(a.yaw + turn * k, lerp(a.up, b.up, k)).multiplyScalar(a.far * (b.far / a.far) ** k).add(at);
+      // At the end one looks a little over the middle, as the pose there does; never beside it.
+      const ahead = dirOf(a.yaw + turn * k + Math.PI, lift * THREE.MathUtils.smoothstep(k, 0.4, 1) - lerp(a.up, b.up, k));
+      return { pos, aim: ahead.multiplyScalar(60).add(pos), fov: lerp(fov, to.fov, k) };
+    };
+    flight = { t: 0, seconds, done, tick, place };
+  }
   const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
   const FAR = { kind: 'orbit', inside: false, fov: 34, ...site.far };
   const HOME = { kind: 'orbit', near: false, close: false, inside: true, yaw: 0, fov: 52, ...site.home };
@@ -412,6 +454,19 @@ function start(renderer, site) {
     seatPeople(null);
     model.fans.show(true);
     light(null);
+  }
+  // Outside at the shops on the ground floor: one walks along them.
+  const strolling = () => Boolean(site.street) && cam.kind === 'seat' && !chosen;
+  function stroll() {
+    const { pos, yaw, pitch, name, about, via } = site.street;
+    leaveBlock();
+    model.names.visible = false;
+    fly({ kind: 'seat', near: false, close: false, pos: pos.clone(), yaw, pitch, fov: camera.aspect < 0.8 ? 74 : 58 }, { seconds: 2.8, via });
+    for (const id of ['veil', 'goal', 'air']) $(id).textContent = '';
+    $('seat').textContent = name;
+    $('about').textContent = about;
+    $('buy').hidden = $('keep').hidden = $('back').hidden = true;
+    showPicked(true);
   }
   function showPicked(on) {
     $('picked').hidden = !on;
@@ -514,7 +569,7 @@ function start(renderer, site) {
     return row[Math.floor(row.length * (list.some((s) => s.back) ? 0.12 : 0.5))];
   }
   function overview(yaw = HOME.yaw) {
-    const lift = cam.kind === 'seat' ? [v3(camera.position.x * 0.35, 38, camera.position.z * 0.35)] : [];
+    const lift = strolling() ? [...site.street.via].reverse() : cam.kind === 'seat' ? [v3(camera.position.x * 0.35, 38, camera.position.z * 0.35)] : [];
     leaveBlock();
     model.names.visible = true;
     // Turn the short way round.
@@ -562,6 +617,7 @@ function start(renderer, site) {
     return { seat: row[0]?.no ? row.find((s) => s.no === Number(k)) : row[k - 1], sitting: true };
   }
   function show(address) {
+    if (address === 'shops' && site.street) { stroll(); view = address; return; }
     const { zone, seat, sitting } = find(address);
     if (seat) (sitting ? sit : openBlock)(seat);
     else if (zone && zone !== 'x') {
@@ -637,6 +693,7 @@ function start(renderer, site) {
     b.onpointerenter = (e) => { if (e.pointerType === 'mouse') zone = b.dataset.zone; };
     b.onpointerleave = () => { zone = null; };
   });
+  if ($('shops')) $('shops').onclick = () => visit('shops');
   document.querySelectorAll('#zones button').forEach((b) => { b.onclick = () => visit(b.dataset.zone); });
 
   // Drag turns, wheel or pinch zooms, a tap picks a seat.
@@ -750,6 +807,11 @@ function start(renderer, site) {
       cam.pitch = clamp(cam.pitch + dy * 0.004, cam.close ? Math.min(LOW, block.tilt) : cam.near ? LOW : lerp(0.12, 0.42, Math.min(1, climb(cam) * 4)), cam.close ? 1 : 1.35);
     } else {
       const k = cam.fov / innerHeight / 57.3;
+      if (strolling()) {
+        cam.pos.z = clamp(cam.pos.z + dx * k * 22, ...site.street.walk);
+        cam.pitch = clamp(cam.pitch + dy * k * (mouse ? -1.6 : 1.2), -0.15, 0.6);
+        return;
+      }
       cam.yaw += dx * k * 1.2;
       // A mouse moved up looks up, as from the air; a finger pulls the picture along.
       cam.pitch = clamp(cam.pitch + dy * k * (mouse ? -1.6 : 1.2), -1.2, 1.2);
@@ -791,7 +853,7 @@ function start(renderer, site) {
       if (flight) { flight.seconds = Math.min(flight.seconds, 1.6); if (lightShow) lightShow.go((1 - flight.t) * flight.seconds + 6); }
       return;
     }
-    if (flight || wide) return;
+    if (flight || wide || strolling()) return;
     aimAt(e);
     const [label, wall] = labelHit();
     if (label) { visit(blockAt(seatIn(label.userData))); return; }
@@ -882,11 +944,13 @@ function start(renderer, site) {
     const seconds = here() ? 2.4 : 6.4;
     // The show goes on for five seconds after the landing; then all lamps come on.
     if (lightShow) lightShow.go(seconds + 6);
-    fly({ ...HOME, target: HOME.target.clone() }, {
-      seconds,
+    const go = site.circle ? circle : fly;
+    go({ ...HOME, target: HOME.target.clone() }, {
+      seconds: site.circle ? seconds * 0.86 : seconds,
+      sweep: site.circle,
       via: site.via,
       aims: site.aims,
-      tick: (k) => showLand(Math.min(clamp((k - 0.02) * 4, 0, 1), lerp(1, HAZE, clamp((k - 0.4) * 4, 0, 1)))),
+      tick: (k) => showLand(site.circle ? clamp((k - 0.06) * 3, 0, 1) * Math.max(HAZE, clamp((0.8 - k) * 4, 0, 1)) : Math.min(clamp((k - 0.02) * 4, 0, 1), lerp(1, HAZE, clamp((k - 0.4) * 4, 0, 1)))),
       done: () => {
         showLand(HAZE);
         shown = HAZE;
@@ -899,6 +963,7 @@ function start(renderer, site) {
   }
 
   let sharp = 1;
+  let lid = 1;
   function resize() {
     // Coarse screens get a little more than they can show, which calms the far stands.
     renderer.setPixelRatio(clamp(devicePixelRatio, 1.25, small ? 1.6 : 2) * sharp);
@@ -987,7 +1052,7 @@ function start(renderer, site) {
       f.t = Math.min(1, f.t + dt / f.seconds);
       const k = (1 - Math.cos(f.t * Math.PI)) / 2;
       Object.assign(eased, { yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist, fov: cam.fov });
-      put({ pos: f.path.getPoint(k), aim: f.aim.getPoint(k), fov: lerp(...f.fov, k) });
+      put(f.place ? f.place(k) : { pos: f.path.getPoint(k), aim: f.aim.getPoint(k), fov: lerp(...f.fov, k) });
       f.tick?.(k);
       if (f.t === 1) { flight = null; f.done?.(); }
     } else {
@@ -1014,7 +1079,12 @@ function start(renderer, site) {
     if (inside) model.board.group.children.forEach((one) => { one.visible = true; });
     const board = inside || high > 0.15 || site.boardShows(camera.position, model.board.group);
     const bare = roofless();
-    const roof = !bare && (inside || high > 0.15 || site.roofShows(camera.position));
+    // The roof opens from the side of the camera and closes again; it is never gone at a blow.
+    const shut = bare ? 0 : arriving && flight?.place ? 1 - THREE.MathUtils.smoothstep((1 - Math.cos(flight.t * Math.PI)) / 2, 0.5, 0.93) : inside || site.roofShows(camera.position) ? 1 : THREE.MathUtils.smoothstep(high, 0.02, 0.3);
+    lid = still || arriving || bare ? shut : clamp(shut, lid - dt * 1.6, lid + dt * 1.6);
+    if (lid !== shut) wake();
+    const roof = lid > 0.999;
+    model.drapes?.forEach((one) => { one.visible = !cam.close; });
     // Hidden, it still casts its shadow, so that is drawn first.
     if (sun.shadow.needsUpdate && !board) {
       model.board.group.visible = true;
@@ -1023,7 +1093,7 @@ function start(renderer, site) {
       renderer.setRenderTarget(null);
     }
     model.board.group.visible = board;
-    cut.constant = roof ? 1e4 : 10;
+    cut.constant = roof ? 1e4 : lerp(10, 135, lid);
     cut.normal.set(-camera.position.x, 0, -camera.position.z).normalize();
     if (bare) { cut.normal.set(0, 1, 0); cut.constant = -1e4; }
     beams.mesh.visible = beaming && roof;

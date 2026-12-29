@@ -52,7 +52,8 @@ li button { flex: 1; min-height: 44px; padding: 0 12px; border-radius: 14px; bac
 #wide[aria-pressed="false"] .in, #wide[aria-pressed="true"] .out { display: none; }
 #filter summary { justify-content: center; width: 48px; padding: 0; margin-left: auto; }
 .panel { width: 316px; max-height: calc(100dvh - 100px); padding: 4px 16px 16px; overflow-y: auto; }
-.two, .sort { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.two, .three, .sort { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.three { grid-template-columns: repeat(3, 1fr); }
 .sort { grid-template-columns: repeat(4, 1fr); margin-top: 14px; }
 .panel button { min-height: 44px; border-radius: 14px; background: var(--raised); font-size: 14px; font-weight: 700; }
 .panel button[aria-pressed="true"] { background: #fff; color: var(--ink); }
@@ -98,6 +99,15 @@ dd { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.35; white-spac
 [data-stadium="daegu"] [data-zone="E"] { --zone: #25AFF5; }
 [data-stadium="daegu"] [data-zone="S"] { --zone: #F2C200; }
 [data-stadium="daegu"] [data-zone="N"] { --zone: #FF5C8F; }
+[data-stadium="incheon"] [data-zone="W"] { --zone: #FF7A5C; }
+[data-stadium="incheon"] [data-zone="S"] { --zone: #F2C200; }
+[data-stadium="incheon"] [data-zone="N"] { --zone: #D9A58C; }
+/* Panes of tinted glass let the evening through. */
+[data-stadium="incheon"] { --raised: rgba(255, 255, 255, .11); --soft: #DCCFE2; }
+[data-stadium="incheon"] :is(#card, #pick, #filter, #wide, nav button) { background: rgba(43, 22, 56, .64); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .17); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); }
+[data-stadium="incheon"] #zones button.on { background: rgba(255, 255, 255, .2); }
+[data-stadium="incheon"] #wave[aria-pressed="true"] { background: #fff; }
+[data-stadium="incheon"] #buy:disabled { color: #E3D9E8; }
 #picked { display: grid; grid-template-columns: minmax(min-content, 1fr) auto; align-items: center; gap: 10px 24px; padding: 12px 12px 12px 22px; white-space: nowrap; }
 h2 { font-size: 22px; font-weight: 700; line-height: 1.3; letter-spacing: -.03em; }
 #about { margin-top: 2px; white-space: normal; word-break: keep-all; }
@@ -114,6 +124,8 @@ nav button:first-of-type { padding-left: 12px; }
 #buy small { font-size: 12px; font-weight: 500; }
 .app { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; border-radius: 16px; color: #fff; font-size: 14px; font-weight: 700; text-decoration: none; }
 #home { position: relative; }
+#home .more { display: flex; gap: 6px; margin-top: 6px; }
+#shops { flex: 1; min-height: 44px; border-radius: 16px; background: var(--raised); font-size: 14px; font-weight: 700; }
 #home .app { position: absolute; top: 12px; right: 8px; padding: 0 16px; background: var(--raised); }
 #keep { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr; gap: 6px; margin-left: -10px; }
 #keep .app { padding: 0 18px 0 14px; background: var(--raised); }
@@ -149,6 +161,7 @@ header, #card { transition: opacity .5s; }
 @media (max-width: 760px) {
   #home { width: calc(100vw - 24px); }
   #home .app { position: static; margin-top: 6px; }
+  #home .more .app { flex: 1.4; margin-top: 0; }
   #zones button { min-width: 0; padding: 8px 4px 8px 9px; white-space: normal; word-break: keep-all; }
   #zones i { display: none; }
   #zones b { gap: 5px; font-size: 14px; }

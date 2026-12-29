@@ -48,15 +48,15 @@ open({
   // The town stays in sight through the open corners.
   haze: 1,
   sky: 1750,
-  far: { target: v3(0, 10, 0), yaw: -2.2, pitch: 0.42, dist: 520 },
+  far: { target: v3(0, 14, 0), yaw: -2.5, pitch: 0.4, dist: 440 },
   home: { target: v3(0, 6, -6), pitch: 0.5, dist: 136 },
   upright: 1.1,
   // Upstairs the camera stays under the roof.
   tilt: (s) => (!s.level ? 0.55 : 0.16),
   ceiling: 30,
-  // The arrival: over the open corner, low over the pitch, and back up.
-  via: [v3(-130, 110, 170), v3(-60, 58, 82), v3(-12, 14, 40), v3(0, 9, 10), v3(-4, 34, 44)],
-  aims: [v3(0, 10, 0), v3(0, 6, 0), v3(18, 8, -20), v3(6, 10, -70), v3(0, 5, -40)],
+  // The arrival: round the ground, nearer all the time, until the roof opens.
+  circle: 2.5,
+  top: 320,
   boardShows: (eye, group) => {
     group.children[0].visible = eye.z < 88;
     group.children[1].visible = eye.z > -88;

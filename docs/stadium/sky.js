@@ -56,7 +56,7 @@ const MOON = new THREE.Vector3(-120, 190, 130).normalize();
 
 export const STUDIO = {
   top: new THREE.Color('#F3F5F8'), low: new THREE.Color('#F3F5F8'), sun: new THREE.Color('#FFFFFF'), sky: new THREE.Color('#FFFFFF'), land: new THREE.Color('#AEB6C2'),
-  power: 2.6, fill: 1.9, flood: 0, dark: 0, disc: 0, fog: 0, wet: 0, snow: 0, fall: 0, base: 0, from: MOON.clone(),
+  power: 2.6, fill: 1.9, flood: 0, dark: 0, disc: 0, fog: 0, wet: 0, snow: 0, fall: 0, base: 0, from: MOON.clone(), ember: 0, west: new THREE.Vector3(-1, 0, 0),
 };
 export function lookAt(month, hour, name, place) {
   const w = WEATHER[name];
@@ -78,6 +78,9 @@ export function lookAt(month, hour, name, place) {
     fill: lerp(a[3], b[3], k) + (1 - w.sun) * (1 - w.gloom) * 1.6 * (1 - dark),
     flood, dark, disc: w.sun * smoothstep(high, -3, 1),
     fog: w.fog, wet: w.wet, snow: w.snow, fall: w.fall, base: 1 - w.grey * 0.6,
+    // How far the clouds glow from below, before and after sunset, and where the sun really is.
+    ember: smoothstep(high, -11, -3) * (1 - smoothstep(high, 5, 15)) * (1 - w.grey),
+    west: from.clone(),
     from: high > -1.5 ? from.setY(Math.max(from.y, 0.05)).normalize() : MOON.clone(),
   };
 }
@@ -88,21 +91,70 @@ export function blend(a, b, k) {
   return out;
 }
 
-export function buildSky(scene, far = 1500) {
-  const uniforms = { top: { value: new THREE.Color() }, low: { value: new THREE.Color() }, warm: { value: new THREE.Color() }, dir: { value: new THREE.Vector3(0, 1, 0) }, disc: { value: 0 }, base: { value: 0 } };
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(far, 24, 16), new THREE.ShaderMaterial({
+// A ground by the sea in the west has its evenings painted out: gold over the place where the
+// sun went down, rose and violet above it, a band of pink over the blue shadow of the earth
+// opposite, and thin clouds lit from below.
+const DUSK = `uniform float ember; uniform vec3 west; uniform float night;
+float spin(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float soft(vec2 p) {
+  vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(spin(i), spin(i + vec2(1.0, 0.0)), f.x), mix(spin(i + vec2(0.0, 1.0)), spin(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float puffs(vec2 p) { float s = 0.0; float a = 0.5; for (int i = 0; i < 5; i++) { s += a * soft(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.3; a *= 0.5; } return s; }
+vec3 evening(vec3 c, vec3 n) {
+  float h = max(n.y, 0.0);
+  vec2 way = normalize(west.xz + vec2(1e-5));
+  float to = dot(normalize(n.xz + vec2(1e-5)), way) * 0.5 + 0.5;
+  float close = pow(to, 2.2);
+  // Amber, deep coral, twilight purple.
+  vec3 near = mix(vec3(1.0, 0.45, 0.06), vec3(1.0, 0.17, 0.09), smoothstep(0.01, 0.15, h));
+  near = mix(near, vec3(0.80, 0.10, 0.20), smoothstep(0.12, 0.30, h));
+  near = mix(near, vec3(0.30, 0.08, 0.40), smoothstep(0.26, 0.52, h));
+  near = mix(near, vec3(0.075, 0.045, 0.27), smoothstep(0.46, 0.92, h));
+  vec3 away = mix(vec3(0.17, 0.09, 0.38), vec3(0.80, 0.21, 0.27), smoothstep(0.01, 0.15, h));
+  away = mix(away, vec3(0.32, 0.10, 0.42), smoothstep(0.14, 0.38, h));
+  away = mix(away, vec3(0.075, 0.045, 0.27), smoothstep(0.36, 0.90, h));
+  vec3 glow = mix(away, near, close);
+  // A wide soft light round the place of the sun.
+  glow += vec3(1.0, 0.62, 0.20) * pow(to, 26.0) * exp(-h * 7.0) * 0.75;
+  glow += vec3(1.0, 0.30, 0.12) * pow(to, 7.0) * exp(-h * 3.0) * 0.34;
+  // It darkens from above once the sun is well down.
+  glow *= mix(1.0, 0.16, smoothstep(-0.03, -0.17, west.y) * mix(0.75, 1.0, h));
+  c = mix(c, glow * 0.9, ember * 0.97);
+  // The first stars, high up and away from the sun.
+  vec2 grid = n.xz / (h + 0.45) * 95.0;
+  float star = spin(floor(grid));
+  float dot1 = smoothstep(0.17, 0.0, length(fract(grid) - 0.5)) * step(0.982, star);
+  c += vec3(1.0, 0.93, 1.0) * dot1 * smoothstep(0.30, 0.62, h) * (0.35 + 0.65 * fract(star * 341.0)) * ember;
+  // Long thin clouds, drawn out across the way to the sun.
+  vec2 p = n.xz / (h + 0.16);
+  p = vec2(dot(p, way) * 1.25, dot(p, vec2(-way.y, way.x)) * 0.62);
+  float veil = puffs(p * 2.1 + 3.1 + 0.7 * puffs(p * 1.3)) + 0.16 * (puffs(vec2(p.x * 11.0, p.y * 3.4)) - 0.5);
+  float body = smoothstep(0.44, 0.72, veil) * smoothstep(0.015, 0.09, n.y) * (1.0 - 0.45 * smoothstep(0.55, 1.0, h));
+  float edge = smoothstep(0.46, 0.60, veil) - smoothstep(0.62, 0.80, veil);
+  vec3 lit = mix(vec3(0.95, 0.27, 0.27), vec3(1.0, 0.34, 0.10), close) + mix(vec3(0.26, 0.15, 0.14), vec3(0.50, 0.34, 0.08), close) * edge;
+  lit = mix(lit, vec3(0.72, 0.20, 0.42), smoothstep(0.34, 0.80, h) * 0.75);
+  vec3 dim = mix(vec3(0.24, 0.10, 0.40), vec3(0.50, 0.09, 0.22), close);
+  vec3 cloud = mix(lit, dim, smoothstep(0.58, 0.86, veil)) * mix(1.0, 0.20, smoothstep(-0.03, -0.17, west.y));
+  vec3 plain = mix(vec3(0.92, 0.95, 0.98), vec3(0.03, 0.04, 0.08), night);
+  return mix(c, mix(plain, cloud, smoothstep(0.0, 0.5, ember)), body * mix(0.34, 0.86, ember) * (1.0 - 0.7 * night * (1.0 - ember)));
+}
+`;
+export function buildSky(scene, far = 1500, dusk = false) {
+  const uniforms = { top: { value: new THREE.Color() }, low: { value: new THREE.Color() }, warm: { value: new THREE.Color() }, dir: { value: new THREE.Vector3(0, 1, 0) }, disc: { value: 0 }, base: { value: 0 }, ember: { value: 0 }, west: { value: new THREE.Vector3(-1, 0, 0) }, night: { value: 0 } };
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(far, dusk ? 48 : 24, dusk ? 32 : 16), new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
     uniforms,
     vertexShader: 'varying vec3 v; void main() { v = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `uniform vec3 top; uniform vec3 low; uniform vec3 warm; uniform vec3 dir; uniform float disc; uniform float base; varying vec3 v;
-void main() {
+${dusk ? DUSK : ''}void main() {
   vec3 n = normalize(v);
   float near = max(dot(n, dir), 0.0);
   vec3 c = mix(low, top, smoothstep(-0.02, 0.55, n.y));
-  c = mix(c, dot(c, vec3(0.3, 0.6, 0.1)) * vec3(0.5, 0.58, 0.68), base * smoothstep(0.0, -0.2, n.y));
+${dusk ? '  c = evening(c, n);\n' : ''}  c = mix(c, dot(c, vec3(0.3, 0.6, 0.1)) * ${dusk ? 'mix(vec3(0.5, 0.58, 0.68), vec3(0.86, 0.56, 0.62), ember)' : 'vec3(0.5, 0.58, 0.68)'}, base * smoothstep(0.0, -0.2, n.y));
   c += warm * disc * (pow(near, 12.0) * 0.16 + pow(near, 220.0) * 0.5);
-  gl_FragColor = vec4(mix(c, vec3(1.0, 0.97, 0.9), disc * smoothstep(0.99955, 0.9998, near)), 1.0);
+  gl_FragColor = vec4(mix(c, vec3(1.0, 0.97, 0.9), disc * ${dusk ? 'smoothstep(mix(0.99955, 0.9983, ember), mix(0.9998, 0.9989, ember), near)' : 'smoothstep(0.99955, 0.9998, near)'}), 1.0);
 #include <colorspace_fragment>
 }`,
   }));
