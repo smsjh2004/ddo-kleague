@@ -6,7 +6,7 @@ import { withTimeout } from './async';
 export const LEGAL_VERSION = '2027-02-01';
 const KEY = 'kleague_consent_pending';
 
-// The fan agrees before the Kakao page opens, so there is no account yet. The
+// The fan agrees before the login page opens, so there is no account yet. The
 // record waits on the device until the session arrives, also after a restart.
 export const rememberConsent = () => storage.setItem(KEY, {
   terms_version: LEGAL_VERSION,

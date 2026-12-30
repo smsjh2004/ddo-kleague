@@ -17,10 +17,11 @@ const ITEMS = [
 
 const LOGINS = {
   kakao: { name: '카카오', bg: '#FEE500', text: '#191919' },
+  google: { name: 'Google', bg: '#FFFFFF', text: '#1F1F1F', border: '#747775' },
   apple: { name: 'Apple', bg: '#000000', text: '#FFFFFF' },
 };
 
-// Asked before the Kakao or Apple login opens; nothing is collected until all are checked.
+// Asked before any login opens; nothing is collected until all are checked.
 export default function ConsentSheet({ theme = 'light', provider = 'kakao', visible, onClose, onAgree }) {
   const insets = useSafeAreaInsets();
   const colors = Colors[theme];
@@ -77,7 +78,7 @@ export default function ConsentSheet({ theme = 'light', provider = 'kakao', visi
               </View>
             ))}
             <PressableScale
-              style={[styles.button, { backgroundColor: all ? login.bg : colors.bgTag }]}
+              style={[styles.button, { backgroundColor: all ? login.bg : colors.bgTag }, all && login.border && { borderWidth: 1, borderColor: login.border }]}
               disabled={!all}
               onPress={onAgree}
               accessibilityState={{ disabled: !all }}

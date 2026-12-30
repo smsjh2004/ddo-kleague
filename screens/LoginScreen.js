@@ -9,19 +9,22 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors } from '../constants/Colors';
-import { signInWithApple, signInWithKakao } from '../utils/auth';
+import { signInWithApple, signInWithGoogle, signInWithKakao } from '../utils/auth';
 import { AppleButton, HAS_APPLE_LOGIN } from '../utils/appleAuth';
 import { showAlert } from '../utils/appAlert';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Carousel, { Dots } from '../components/ui/Carousel';
 import { Bubble, ScheduleShowcase, DiaryShowcase, AnalysisShowcase, WalletShowcase, BingoShowcase } from '../components/ui/LoginShowcase';
+import GoogleMark from '../components/ui/GoogleMark';
 import PressableScale from '../components/ui/PressableScale';
 import FadeInUp from '../components/ui/FadeInUp';
 import ConsentSheet from '../components/ConsentSheet';
 import { rememberConsent } from '../utils/consent';
 
-// iOS cannot open Apple's or Kakao's sheet while the consent sheet is closing.
+// iOS cannot open a login sheet while the consent sheet is closing.
 const sheetClosed = () => new Promise((resolve) => { setTimeout(resolve, Platform.OS === 'ios' ? 600 : 0); });
+
+const SIGN_IN = { kakao: signInWithKakao, google: signInWithGoogle, apple: signInWithApple };
 
 // Feature intro shown before login: a caption bubble over a real-screen
 // showcase, swiped through, with the login buttons always available below.
@@ -55,7 +58,7 @@ export default function LoginScreen({ theme = 'light', onLoggedIn }) {
     try {
       await rememberConsent();
       await sheetClosed();
-      const session = await (provider === 'apple' ? signInWithApple() : signInWithKakao());
+      const session = await SIGN_IN[provider]();
       if (session && onLoggedIn) {
         onLoggedIn(session);
       }
@@ -99,23 +102,38 @@ export default function LoginScreen({ theme = 'light', onLoggedIn }) {
         <View style={styles.footer}>
           <Dots count={SLIDES.length} index={index} color={ink} track={activeColors.borderColor} onSelect={setIndex} />
           <PressableScale
-            style={[styles.kakaoBtn, loading && styles.kakaoBtnDisabled]}
+            style={[styles.loginBtn, styles.kakaoBtn, loading && styles.disabled]}
             onPress={() => ask('kakao')}
             disabled={loading}
             accessibilityLabel="카카오로 시작하기"
           >
-            {loading ? (
+            {loading && provider === 'kakao' ? (
               <ActivityIndicator size="small" color="#191919" />
             ) : (
               <>
                 <Ionicons name="chatbubble" size={18} color="#191919" />
-                <Text style={styles.kakaoBtnText}>카카오로 시작하기</Text>
+                <Text style={styles.loginText}>카카오로 시작하기</Text>
+              </>
+            )}
+          </PressableScale>
+          <PressableScale
+            style={[styles.loginBtn, styles.googleBtn, loading && styles.disabled]}
+            onPress={() => ask('google')}
+            disabled={loading}
+            accessibilityLabel="Google로 계속하기"
+          >
+            {loading && provider === 'google' ? (
+              <ActivityIndicator size="small" color="#1F1F1F" />
+            ) : (
+              <>
+                <GoogleMark />
+                <Text style={styles.loginText}>Google로 계속하기</Text>
               </>
             )}
           </PressableScale>
           {HAS_APPLE_LOGIN && (
-            <View style={loading && styles.kakaoBtnDisabled} pointerEvents={loading ? 'none' : 'auto'}>
-              <AppleButton dark={isDark} radius={styles.kakaoBtn.borderRadius} style={styles.appleBtn} onPress={() => ask('apple')} />
+            <View style={loading && styles.disabled} pointerEvents={loading ? 'none' : 'auto'}>
+              <AppleButton dark={isDark} radius={styles.loginBtn.borderRadius} style={styles.appleBtn} onPress={() => ask('apple')} />
             </View>
           )}
           <Text style={[styles.legal, { color: activeColors.textMuted }]}>만 14세 이상만 이용할 수 있어요. 약관은 다음 단계에서 확인해요.</Text>
@@ -136,18 +154,19 @@ const styles = StyleSheet.create({
   brandTagline: { fontSize: 15, fontWeight: '600' },
   slide: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   footer: { paddingHorizontal: 24, paddingTop: 8, paddingBottom: 20, gap: 16 },
-  kakaoBtn: {
+  loginBtn: {
     flexDirection: 'row',
     gap: 8,
     width: '100%',
     height: 54,
     borderRadius: 14,
-    backgroundColor: '#FEE500',
     alignItems: 'center',
     justifyContent: 'center',
   },
+  kakaoBtn: { backgroundColor: '#FEE500' },
+  googleBtn: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#747775' },
   appleBtn: { width: '100%', height: 54 },
-  kakaoBtnDisabled: { opacity: 0.6 },
-  kakaoBtnText: { color: '#191919', fontSize: 16, fontWeight: '800' },
+  disabled: { opacity: 0.6 },
+  loginText: { color: '#191919', fontSize: 16, fontWeight: '800' },
   legal: { fontSize: 11, fontWeight: '500', textAlign: 'center' },
 });

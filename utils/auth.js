@@ -15,12 +15,13 @@ export { isAuthCallbackUrl } from './oauthFlow';
 export const consumeAuthCallbackUrl = createCallbackConsumer(() => supabase?.auth);
 let signInPromise = null;
 
-async function openKakaoLogin() {
+// Kakao and Google both sign in on their own web page and come back by link.
+async function openWebLogin(provider) {
   const client = supabase;
   if (!client) throw new Error('로그인 서버가 설정되지 않았어요.');
   const isWeb = Platform.OS === 'web';
   const { data, error } = await withTimeout(client.auth.signInWithOAuth({
-    provider: 'kakao',
+    provider,
     options: {
       redirectTo: isWeb ? window.location.origin : BRIDGE_REDIRECT_URL,
       skipBrowserRedirect: true,
@@ -81,7 +82,8 @@ const once = (open) => {
   if (!signInPromise) signInPromise = open().finally(() => { signInPromise = null; });
   return signInPromise;
 };
-export const signInWithKakao = () => once(openKakaoLogin);
+export const signInWithKakao = () => once(() => openWebLogin('kakao'));
+export const signInWithGoogle = () => once(() => openWebLogin('google'));
 export const signInWithApple = () => once(openAppleLogin);
 
 export async function signOut() {

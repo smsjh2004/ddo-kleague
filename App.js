@@ -124,9 +124,9 @@ export default function App() {
   // Android paints the status bar itself; match the screen so its icons stay visible.
   const statusBg = activeColors.bgApp;
 
-  // Kakao's profile photo shows up under different keys depending on how
+  // The Kakao or Google profile photo shows up under different keys depending on how
   // Supabase normalizes it - check the common ones.
-  const getKakaoAvatarUrl = (currentSession) => {
+  const getLoginAvatarUrl = (currentSession) => {
     const metadata = currentSession?.user?.user_metadata || {};
     return metadata.avatar_url || metadata.picture || '';
   };
@@ -394,7 +394,7 @@ export default function App() {
     if (!session) return;
     setIsLoading(true);
     try {
-      const chosenAvatarUrl = selections.avatar || getKakaoAvatarUrl(session);
+      const chosenAvatarUrl = selections.avatar || getLoginAvatarUrl(session);
       const savedProfile = await withTimeout(saveProfileForSession(session.user.id, { ...selections, avatarUrl: chosenAvatarUrl }));
       auth.updateProfile(savedProfile);
       setShowTutorial(true);
@@ -663,7 +663,7 @@ export default function App() {
         <OnboardingScreen
           theme={theme}
           onComplete={handleOnboardingComplete}
-          defaultAvatarUrl={getKakaoAvatarUrl(session)}
+          defaultAvatarUrl={getLoginAvatarUrl(session)}
         />
         <AppAlertHost theme={theme} />
       </>

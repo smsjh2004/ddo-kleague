@@ -24,7 +24,7 @@ export function createCallbackConsumer(getAuth, timeoutMs = 15000) {
       // Keep the server's reason: log it and show its code. No tokens are included.
       const reason = params.get('error_code') || params.get('error');
       console.warn('[auth] callback error:', reason, params.get('error_description') || '');
-      return Promise.reject(new Error(`카카오 로그인을 끝내지 못했어요. 다시 시도해 주세요. (${reason})`));
+      return Promise.reject(new Error(`로그인을 끝내지 못했어요. 다시 시도해 주세요. (${reason})`));
     }
     // Only a PKCE code is accepted, and it can be exchanged only with the
     // verifier this device stored when its own login started. Tokens in the
@@ -47,7 +47,7 @@ export function createCallbackConsumer(getAuth, timeoutMs = 15000) {
   };
 }
 
-// Android can report "dismiss" before the Kakao deep link arrives. Wait only
+// Android can report "dismiss" before the login deep link arrives. Wait only
 // while a foreground grace period or the overall login deadline permits it.
 export function waitForNativeRedirect({ linking, appState, openBrowser, timeoutMs = 120000, graceMs = 4000 }) {
   return new Promise((resolve, reject) => {
