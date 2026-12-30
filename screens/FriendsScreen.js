@@ -455,6 +455,7 @@ export default function FriendsScreen({
         <Text style={[styles.sectionLabel, { color: activeColors.textMuted }]}>친구 추가</Text>
         <View style={styles.searchRow}>
           <TextInput
+            autoCorrect={false}
             style={[styles.searchInput, { backgroundColor: activeColors.bgInput, borderColor: activeColors.borderColor, color: activeColors.textBody }]}
             placeholder="친구코드"
             placeholderTextColor={activeColors.textMuted}

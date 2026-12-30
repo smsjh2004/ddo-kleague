@@ -134,6 +134,8 @@ export default function ProfileEditScreen({
 
         <Text style={[styles.label, { color: activeColors.textBody }]}>닉네임</Text>
         <TextInput
+          autoCorrect={false}
+          autoCapitalize="none"
           style={[styles.input, { backgroundColor: activeColors.bgInput, borderColor: activeColors.borderColor, color: activeColors.textBody }]}
           accessibilityLabel="닉네임"
           value={localNickname}

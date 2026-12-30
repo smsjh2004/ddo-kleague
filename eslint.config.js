@@ -54,6 +54,7 @@ module.exports = defineConfig([
     files: SCREENS,
     rules: {
       'diary/use-record-of': 'error',
+      'diary/no-safe-area-view-in-modal': 'error',
       'no-console': 'error',
       'no-restricted-imports': ['error', {
         ...banned(),

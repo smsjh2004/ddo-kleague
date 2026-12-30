@@ -75,9 +75,10 @@ export async function deleteProfileRemote(userId) {
 // supabase/functions/delete-account. Everything else cascades off it, so this
 // alone is a full purge. Returns false if the call failed, letting the caller
 // fall back to deleting just the profile row.
-export async function deleteAccountRemote() {
+// appleCode lets the server also end the Sign in with Apple link.
+export async function deleteAccountRemote(appleCode) {
   const result = await safeCall('계정 삭제', () =>
-    supabase.functions.invoke('delete-account', { method: 'POST' })
+    supabase.functions.invoke('delete-account', { method: 'POST', body: { appleCode } })
   );
   return result?.ok === true;
 }

@@ -94,6 +94,7 @@ function MarkingEditor({ closet, look, balance, cell, onChange, onDraft, colors,
           </View>
           <View style={styles.markRow}>
             <TextInput
+              autoCorrect={false}
               value={name}
               onChangeText={(t) => { setName(t); typing(t, number); }}
               onFocus={() => typing(name, number)}

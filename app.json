@@ -3,7 +3,7 @@
     "name": "또직관",
     "slug": "kleague-diary-app",
     "version": "1.0.0",
-    "runtimeVersion": "3",
+    "runtimeVersion": "4",
     "updates": {
       "url": "https://u.expo.dev/eaa0a9f8-3d1c-4e39-af92-4a9f4a31ec8a"
     },
@@ -15,9 +15,16 @@
       "**/*"
     ],
     "ios": {
-      "supportsTablet": true,
+      "supportsTablet": false,
       "bundleIdentifier": "com.kleaguediary.app",
+      "usesAppleSignIn": true,
+      "config": {
+        "usesNonExemptEncryption": false
+      },
       "infoPlist": {
+        "CFBundleName": "또직관",
+        "CFBundleDevelopmentRegion": "ko",
+        "CFBundleLocalizations": ["ko"],
         "NSPhotoLibraryUsageDescription": "직관 사진을 일지에 첨부하기 위해 사진 라이브러리 접근 권한이 필요합니다.",
         "NSCameraUsageDescription": "직관 현장 사진을 촬영해 일지에 첨부하기 위해 카메라 접근 권한이 필요합니다."
       }
@@ -53,19 +60,21 @@
           "backgroundColor": "#080E20"
         }
       ],
+      "expo-apple-authentication",
       [
         "expo-image-picker",
         {
           "photosPermission": "직관 사진을 일지에 첨부하기 위해 사진 라이브러리 접근 권한이 필요합니다.",
-          "cameraPermission": false,
+          "cameraPermission": "직관 현장 사진을 촬영해 일지에 첨부하기 위해 카메라 접근 권한이 필요합니다.",
           "microphonePermission": false
         }
       ],
       [
         "react-native-google-mobile-ads/app.plugin.js",
         {
-          "androidAppId": "ca-app-pub-2308444497321939~4607420846",
-          "iosAppId": "ca-app-pub-3940256099942544~1458002511"
+          "androidAppId": "ca-app-pub-4109398994978664~6972392282",
+          "iosAppId": "ca-app-pub-4109398994978664~4162396118",
+          "skAdNetworkItems": ["cstr6suwn9.skadnetwork"]
         }
       ],
       [

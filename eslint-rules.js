@@ -13,6 +13,14 @@ module.exports = {
         },
       }),
     },
+    'no-safe-area-view-in-modal': {
+      meta: { type: 'problem', schema: [], messages: { hook: 'Pad with useSafeAreaInsets instead: on iOS SafeAreaView gives no padding inside a Modal, so the header and its Back button sat under the clock where no tap reaches.' } },
+      create: (context) => ({
+        "JSXElement[openingElement.name.name='Modal'] JSXOpeningElement[name.name='SafeAreaView']"(node) {
+          context.report({ node, messageId: 'hook' });
+        },
+      }),
+    },
     'use-record-of': {
       meta: { type: 'problem', schema: [], messages: { count: 'Count results with recordOf(logs, myTeam) from utils/achievements. Counting by hand divided by watched games too, which made win rates wrong.' } },
       create: (context) => ({

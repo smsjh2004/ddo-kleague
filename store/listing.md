@@ -114,7 +114,7 @@ K리그 직관 기록을 티켓처럼 남기고, 승률·지출·원정 구장�
 
 ### 설명 (4,000자 이내)
 
-Google Play의 "자세한 설명"과 같은 내용을 씁니다.
+로그인 안내 한 줄만 다르고 Google Play의 "자세한 설명"과 같습니다. 실제로 올라가는 글은 [app-store.json](app-store.json)이고, `npx eas-cli@latest metadata:push`로 올립니다. 고칠 때는 그 파일을 고칩니다.
 
 ### 키워드 (100자 이내, 쉼표로 구분, 띄어쓰기 없이)
 
@@ -122,17 +122,29 @@ Google Play의 "자세한 설명"과 같은 내용을 씁니다.
 
 ### 지원 URL / 마케팅 URL
 
-- 지원 URL: `docs/index.html` 게시 주소 (문의 메일 안내를 한 줄 추가 권장)
+- 지원 URL: https://ddojik.com (맨 아래에 문의 메일이 있습니다)
 - 마케팅 URL: 없음 (선택 항목)
 
 ### 연령 등급 설문 예상 답변
 
 - 모든 폭력·성적·공포·도박 항목: 없음
 - 사용자 제작 콘텐츠: 예 (친구에게만 공개) → 신고·차단 기능 요구가 있을 수 있음
-- 웹 무제한 접근: 아니요
-- 예상 등급: 4+ 또는 12+
+- 광고: 예 / 채팅: 아니요 / 웹 무제한 접근: 아니요
+- 소셜 미디어: 아니요 (일지는 서로 수락한 친구에게만 보이고, 공개 피드, 좋아요, 댓글, 공유가 없음). 이런 기능을 넣으면 답을 바꿔야 함
+- App Store Connect 화면에서 직접 답합니다. EAS 28.5.0은 2026년 7월에 생긴 "소셜 미디어" 항목을 몰라서 `metadata:push`가 연령 등급에서 실패합니다. 그래서 app-store.json에서 뺐습니다.
 
 ### 심사 메모 (App Review Information)
 
-- 데모 계정: 카카오 로그인만 있어서 심사용 카카오 테스트 계정을 따로 만들어 아이디·비밀번호를 적어야 합니다. (계정은 직접 만들어 주세요.)
-- 메모 예시: "본 앱은 K리그 팬이 직접 다녀온 경기를 기록하는 개인 일지 앱입니다. 포인트는 앱 안 캐릭터 꾸미기에만 쓰이며 현금이나 실물로 바꿀 수 없습니다. 보상형 광고 시청 시 포인트가 지급됩니다."
+- "로그인 필요"는 끕니다. 심사자는 본인 Apple 계정으로 로그인할 수 있습니다. 심사에서 계정을 요구하면 카카오 테스트 계정을 App Store Connect에 직접 적습니다.
+- 연락처(이름, 전화번호, 이메일)는 공개 저장소에 두지 않고 App Store Connect에 직접 적습니다.
+- 메모에 붙여 넣을 글:
+
+> This is a personal diary app for Korean football fans to record the matches they attended. It is an unofficial fan app, not affiliated with the K League or its clubs.
+>
+> How to sign in: tap "Continue with Apple" on the first screen, tick the three consent boxes, then choose any nickname and club. No test account is needed.
+>
+> Account deletion: My page (last tab) > Settings (gear icon) > 회원탈퇴. For Apple accounts the Sign in with Apple token is revoked.
+>
+> User content: diaries are visible only to friends both sides accepted. Reporting and blocking are in the friend and diary menus.
+>
+> Points only buy items for the in-app character. They have no cash value and cannot be bought. Watching a rewarded ad is optional. The app shows non-personalized ads only and does not track users, so there is no tracking prompt.

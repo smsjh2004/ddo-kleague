@@ -102,6 +102,7 @@ export default function GoodsModal({
 
             <Text style={[styles.label, { color: activeColors.textBody }]}>이름</Text>
             <TextInput
+              autoCorrect={false}
               style={[styles.input, { backgroundColor: activeColors.bgInput, borderColor: activeColors.borderColor, color: activeColors.textBody }]}
               accessibilityLabel="굿즈 이름"
               placeholderTextColor={activeColors.textMuted}

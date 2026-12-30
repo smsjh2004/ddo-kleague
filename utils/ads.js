@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import mobileAds, {
   BannerAd,
   BannerAdSize,
@@ -18,14 +19,27 @@ export function initAds() {
   return initPromise;
 }
 
-// __DEV__ always serves Google's official test ad units so development
-// builds never request/click real ads. Replace the production ids below
-// with the real ones from the AdMob console before release.
-export const AD_UNIT_IDS = {
-  banner: __DEV__ ? TestIds.BANNER : 'ca-app-pub-2308444497321939/1115878330',
-  interstitial: __DEV__ ? TestIds.INTERSTITIAL : 'ca-app-pub-2308444497321939/1913688751',
-  rewarded: __DEV__ ? TestIds.REWARDED : 'ca-app-pub-2308444497321939/7820621553',
+const TEST_UNITS = { banner: TestIds.BANNER, interstitial: TestIds.INTERSTITIAL, rewarded: TestIds.REWARDED };
+const UNITS = {
+  android: {
+    banner: 'ca-app-pub-4109398994978664/4900762714',
+    interstitial: 'ca-app-pub-4109398994978664/4859089633',
+    rewarded: 'ca-app-pub-4109398994978664/8634683118',
+  },
+  ios: {
+    banner: 'ca-app-pub-4109398994978664/5789027928',
+    interstitial: 'ca-app-pub-4109398994978664/4312294724',
+    rewarded: 'ca-app-pub-4109398994978664/3739724283',
+  },
 };
+
+// __DEV__ always serves Google's official test ad units so development
+// builds never request/click real ads.
+export const AD_UNIT_IDS = __DEV__ ? TEST_UNITS : UNITS[Platform.OS];
+
+// iOS shows only ads that are not personalized, so the app never tracks and
+// needs no tracking permission (ATT).
+export const AD_REQUEST = { requestNonPersonalizedAdsOnly: Platform.OS === 'ios' };
 
 export { BannerAd, BannerAdSize };
 
@@ -71,9 +85,9 @@ function showFullScreen(create, loadedEvent) {
 }
 
 export function showInterstitialAd() {
-  return showFullScreen(() => InterstitialAd.createForAdRequest(AD_UNIT_IDS.interstitial), AdEventType.LOADED);
+  return showFullScreen(() => InterstitialAd.createForAdRequest(AD_UNIT_IDS.interstitial, AD_REQUEST), AdEventType.LOADED);
 }
 
 export function showRewardedAd() {
-  return showFullScreen(() => RewardedAd.createForAdRequest(AD_UNIT_IDS.rewarded), RewardedAdEventType.LOADED);
+  return showFullScreen(() => RewardedAd.createForAdRequest(AD_UNIT_IDS.rewarded, AD_REQUEST), RewardedAdEventType.LOADED);
 }

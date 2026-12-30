@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Modal from './ui/AppModal';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Colors } from '../constants/Colors';
 import { PRIVACY_TEXT, TERMS_TEXT } from '../constants/legal';
@@ -15,10 +15,19 @@ const ITEMS = [
   { key: 'privacy', label: '개인정보 수집·이용에 동의해요', title: '개인정보 처리방침', text: PRIVACY_TEXT },
 ];
 
-// Asked before the Kakao page opens; nothing is collected until all are checked.
-export default function ConsentSheet({ theme = 'light', visible, onClose, onAgree }) {
+const LOGINS = {
+  kakao: { name: '카카오', bg: '#FEE500', text: '#191919' },
+  apple: { name: 'Apple', bg: '#000000', text: '#FFFFFF' },
+};
+
+// Asked before the Kakao or Apple login opens; nothing is collected until all are checked.
+export default function ConsentSheet({ theme = 'light', provider = 'kakao', visible, onClose, onAgree }) {
+  const insets = useSafeAreaInsets();
   const colors = Colors[theme];
   const isDark = theme === 'dark';
+  // Black would not stand out on the dark sheet, so Apple's colors swap.
+  const login = provider === 'apple' && isDark ? { name: 'Apple', bg: '#FFFFFF', text: '#000000' } : LOGINS[provider];
+  const agree = `동의하고 ${login.name}로 계속하기`;
   const ink = isDark ? '#F2F4F7' : colors.brandNavy;
   const [checked, setChecked] = useState({});
   const [reading, setReading] = useState(null);
@@ -46,14 +55,14 @@ export default function ConsentSheet({ theme = 'light', visible, onClose, onAgre
   return (
     <Modal visible={visible} transparent={!reading} animationType="slide" onRequestClose={() => (reading ? setReading(null) : onClose())}>
       {reading ? (
-        <SafeAreaView style={{ flex: 1, backgroundColor: colors.bgBody }}>
+        <View style={{ flex: 1, paddingTop: insets.top, paddingBottom: insets.bottom, backgroundColor: colors.bgBody }}>
           <ScreenHeader theme={theme} title={reading.title} onBack={() => setReading(null)} />
           <ScrollView contentContainerStyle={styles.doc}><LegalText text={reading.text} color={colors.textBody} /></ScrollView>
-        </SafeAreaView>
+        </View>
       ) : (
         <View style={styles.backdrop}>
           <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="닫기" />
-          <SafeAreaView edges={['bottom']} style={[styles.sheet, { backgroundColor: colors.bgCard }]}>
+          <View style={[styles.sheet, { paddingBottom: 20 + insets.bottom, backgroundColor: colors.bgCard }]}>
             <Text style={[styles.title, { color: ink }]}>시작하기 전에 확인해 주세요</Text>
             {row('all', '모두 확인하고 동의해요', all, () => setChecked(all ? {} : { age: true, terms: true, privacy: true }), true)}
             <View style={[styles.line, { backgroundColor: colors.borderColor }]} />
@@ -68,15 +77,15 @@ export default function ConsentSheet({ theme = 'light', visible, onClose, onAgre
               </View>
             ))}
             <PressableScale
-              style={[styles.button, { backgroundColor: all ? '#FEE500' : colors.bgTag }]}
+              style={[styles.button, { backgroundColor: all ? login.bg : colors.bgTag }]}
               disabled={!all}
               onPress={onAgree}
               accessibilityState={{ disabled: !all }}
-              accessibilityLabel="동의하고 카카오로 계속하기"
+              accessibilityLabel={agree}
             >
-              <Text style={[styles.buttonText, { color: all ? '#191919' : colors.textMuted }]}>동의하고 카카오로 계속하기</Text>
+              <Text style={[styles.buttonText, { color: all ? login.text : colors.textMuted }]}>{agree}</Text>
             </PressableScale>
-          </SafeAreaView>
+          </View>
         </View>
       )}
     </Modal>
@@ -85,7 +94,7 @@ export default function ConsentSheet({ theme = 'light', visible, onClose, onAgre
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0, 0, 0, 0.5)' },
-  sheet: { width: '100%', maxWidth: 480, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 24, paddingBottom: 20, borderTopLeftRadius: 24, borderTopRightRadius: 24 },
+  sheet: { width: '100%', maxWidth: 480, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 24, borderTopLeftRadius: 24, borderTopRightRadius: 24 },
   title: { fontSize: 18, fontWeight: '900', marginBottom: 12 },
   row: { flexDirection: 'row', alignItems: 'center' },
   check: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 },

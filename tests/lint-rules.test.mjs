@@ -24,6 +24,7 @@ test('the app\'s own rules catch what they are for, and only that', async () => 
     ['screens/X.js', "console.log('x');\n", 'no-console'],
     ['utils/x.js', "import LoginScreen from '../screens/LoginScreen';\nLoginScreen();\n", 'import/no-restricted-paths'],
     ['screens/X.js', "import { calculateOutcome } from '../utils/achievements';\nexport const n = (logs) => logs.filter((l) => calculateOutcome(l, 'a') === '승').length;\n", 'diary/use-record-of'],
+    ['screens/X.js', "import Modal from '../components/ui/AppModal';\nimport { SafeAreaView } from 'react-native-safe-area-context';\nexport const x = <Modal><SafeAreaView /></Modal>;\n", 'diary/no-safe-area-view-in-modal'],
     ['utils/x.js', '// eslint-disable-next-line no-undef\nmissing();\n', 'diary/explained-disable'],
   ];
   for (const [file, code, rule] of cases) assert.deepEqual(await rulesFor(file, code), [rule], code);

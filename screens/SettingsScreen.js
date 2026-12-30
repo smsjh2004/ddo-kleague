@@ -5,6 +5,7 @@ import {
   TouchableOpacity,
   ScrollView,
   Linking,
+  Platform,
   StyleSheet,
 } from 'react-native';
 import { Colors } from '../constants/Colors';
@@ -327,17 +328,22 @@ export default function SettingsScreen({
           />
         </View>
 
-        <Text style={[styles.sectionLabel, { color: activeColors.textMuted }]}>프리미엄</Text>
-        <View style={[styles.sectionCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
-          <SettingsRow
-            icon="diamond-outline"
-            iconColor={activeColors.textMuted}
-            textColor={activeColors.textBody}
-            label={isPremium ? '프리미엄 이용 중' : '프리미엄 업그레이드'}
-            value={!PREMIUM_ENABLED ? '준비 중' : isPremium ? '해지하기' : '업그레이드'}
-            onPress={PREMIUM_ENABLED ? handleUpgradePress : undefined}
-          />
-        </View>
+        {/* App Review turns down features that are shown but do not work yet. */}
+        {(PREMIUM_ENABLED || Platform.OS !== 'ios') && (
+          <>
+            <Text style={[styles.sectionLabel, { color: activeColors.textMuted }]}>프리미엄</Text>
+            <View style={[styles.sectionCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>
+              <SettingsRow
+                icon="diamond-outline"
+                iconColor={activeColors.textMuted}
+                textColor={activeColors.textBody}
+                label={isPremium ? '프리미엄 이용 중' : '프리미엄 업그레이드'}
+                value={!PREMIUM_ENABLED ? '준비 중' : isPremium ? '해지하기' : '업그레이드'}
+                onPress={PREMIUM_ENABLED ? handleUpgradePress : undefined}
+              />
+            </View>
+          </>
+        )}
 
         <Text style={[styles.sectionLabel, { color: activeColors.textMuted }]}>정보</Text>
         <View style={[styles.sectionCard, { backgroundColor: activeColors.bgCard, borderColor: activeColors.borderColor }]}>

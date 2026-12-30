@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import { newId } from '../utils/ids';
 import Modal from '../components/ui/AppModal';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import BottomInset from '../components/BottomInset';
 import { homeStadium, seasonOf, stadiumName, teamsOf } from '../constants/TeamData';
@@ -61,6 +61,7 @@ export default function DiaryWriteScreen({
   myTeam = '',
   onViewLog,
 }) {
+  const insets = useSafeAreaInsets();
   const [step, setStep] = useState(1);
   const [newGoodsModalVisible, setNewGoodsModalVisible] = useState(false);
   
@@ -683,6 +684,7 @@ export default function DiaryWriteScreen({
             <View style={styles.inputGroup}>
               <Text style={[styles.inputLabel, { color: activeColors.textBody }]}>경기장</Text>
               <TextInput
+                autoCorrect={false}
                 style={[styles.formInput, { backgroundColor: activeColors.bgInput, borderColor: activeColors.borderColor, color: activeColors.textBody }]}
                 accessibilityLabel="경기장"
                 value={stadium}
@@ -834,6 +836,7 @@ export default function DiaryWriteScreen({
                             </>
                           ) : (
                             <TextInput
+                              autoCorrect={false}
                               style={{ flex: 1, fontSize: 13, fontWeight: '700', color: activeColors.textBody, padding: 0 }}
                               placeholder="이름"
                               placeholderTextColor={activeColors.textMuted}
@@ -914,6 +917,7 @@ export default function DiaryWriteScreen({
               {companionChip === '기타' && (
                 <View style={{ marginTop: 10 }}>
                   <TextInput
+                    autoCorrect={false}
                     style={[styles.formInput, { backgroundColor: activeColors.bgInput, borderColor: activeColors.borderColor, color: activeColors.textBody }]}
                     placeholder="이름"
                     placeholderTextColor={activeColors.textMuted}
@@ -985,7 +989,7 @@ export default function DiaryWriteScreen({
               animationType="slide"
               onRequestClose={() => setGoodsPickerVisible(false)}
             >
-              <SafeAreaView style={[webContentWidth, { flex: 1, backgroundColor: activeColors.bgApp }]}>
+              <View style={[webContentWidth, { flex: 1, paddingTop: insets.top, paddingBottom: insets.bottom, backgroundColor: activeColors.bgApp }]}>
                 <View style={[styles.goodsPickerHeader, { backgroundColor: activeColors.bgApp, borderBottomColor: activeColors.borderColor }]}>
                   <View style={styles.goodsPickerHeaderBtn} />
                   <Text style={[styles.goodsPickerHeaderTitle, { color: activeColors.brandNavy }]}>굿즈 보관함</Text>
@@ -1055,7 +1059,7 @@ export default function DiaryWriteScreen({
                     <Text style={styles.nextBtnText}>완료</Text>
                   </TouchableOpacity>
                 </View>
-              </SafeAreaView>
+              </View>
               {/* Inside the picker so the form opens above it (iOS cannot show a sibling modal). */}
               {goodsPickerVisible && goodsForm}
             </Modal>
@@ -1102,6 +1106,7 @@ export default function DiaryWriteScreen({
 
               <Fold open={namingReferee}>
               <TextInput
+                autoCorrect={false}
                 style={[styles.formInput, { marginBottom: 12, backgroundColor: activeColors.bgInput, borderColor: activeColors.borderColor, color: activeColors.textBody }]}
                 placeholder="심판 이름"
                 placeholderTextColor={activeColors.textMuted}

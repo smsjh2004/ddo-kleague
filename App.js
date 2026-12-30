@@ -62,6 +62,8 @@ import useSchedule from './hooks/useSchedule';
 import useCharacter, { localToday } from './hooks/useCharacter';
 import { sendConsent } from './utils/consent';
 import { askForStoreUpdate } from './utils/storeUpdate';
+import { askApple, HAS_APPLE_LOGIN } from './utils/appleAuth';
+import { usesApple } from './utils/appleAccount';
 import { earnings, earningsGained, POINTS, cleanAd } from './utils/characterPoints';
 import { totalBingoLines } from './constants/stadiumBingo';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -576,13 +578,25 @@ export default function App() {
   // no network - fall back to deleting the profile row, which still wipes
   // every piece of user data the client can reach.
   const handleWithdraw = async () => {
+    let appleCode;
+    if (usesApple(session?.user)) {
+      // Apple asks the fan to confirm; closing its sheet keeps the account.
+      // Any other failure must not stop the account from being deleted.
+      try {
+        const credential = await askApple();
+        if (HAS_APPLE_LOGIN && !credential) return;
+        appleCode = credential?.authorizationCode;
+      } catch (error) {
+        reportError(error, { source: 'apple confirm' });
+      }
+    }
     setIsLoading(true);
     try {
       if (session) {
         // The server function removes the photos and then the account. Only if
         // it is unreachable does the app clean up itself, photos first (they
         // need the session), and a failure stops here with the account intact.
-        const purged = await withTimeout(deleteAccountRemote());
+        const purged = await withTimeout(deleteAccountRemote(appleCode));
         if (!purged) {
           await withTimeout(removeAllPhotos(session.user.id));
           if (!(await withTimeout(deleteProfileRemote(session.user.id)))) throw new Error('profile delete failed');

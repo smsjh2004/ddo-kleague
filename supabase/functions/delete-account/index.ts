@@ -18,6 +18,7 @@
 //
 // Deploy:  npx supabase functions deploy delete-account
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { revokeApple } from './apple.js';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -27,6 +28,7 @@ const CORS_HEADERS = {
 
 const BUCKET = 'photos';
 const PAGE = 100;
+const APPLE_CLIENT_ID = 'com.kleaguediary.app';
 
 // Every file path under a folder, following subfolders and paging past 100.
 async function listFiles(admin: ReturnType<typeof createClient>, folder: string): Promise<string[]> {
@@ -79,6 +81,22 @@ Deno.serve(async (req) => {
 
   const { error: deleteError } = await admin.auth.admin.deleteUser(user.id);
   if (deleteError) return json({ error: deleteError.message }, 500);
+
+  // Last, and never a reason to fail: the account is already gone. Accounts
+  // without Apple login send no code.
+  const { appleCode } = await req.json().catch(() => ({}));
+  if (typeof appleCode === 'string' && appleCode) {
+    try {
+      await revokeApple(appleCode, {
+        clientId: APPLE_CLIENT_ID,
+        teamId: Deno.env.get('APPLE_TEAM_ID')!,
+        keyId: Deno.env.get('APPLE_KEY_ID')!,
+        privateKey: Deno.env.get('APPLE_PRIVATE_KEY')!,
+      });
+    } catch (e) {
+      console.error('Apple token not revoked:', (e as Error).message);
+    }
+  }
 
   return json({ ok: true });
 });

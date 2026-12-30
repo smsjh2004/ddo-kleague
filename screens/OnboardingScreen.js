@@ -231,6 +231,8 @@ export default function OnboardingScreen({ theme = 'light', onComplete, defaultA
                 닉네임
               </Text>
               <TextInput
+                autoCorrect={false}
+                autoCapitalize="none"
                 style={[
                   styles.input,
                   {

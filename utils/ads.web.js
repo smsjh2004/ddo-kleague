@@ -2,6 +2,7 @@
 // this stub keeps `expo start --web` working. Real behavior only exists on
 // iOS/Android via ads.js (Metro picks this file automatically for web).
 export const AD_UNIT_IDS = { banner: '', interstitial: '', rewarded: '' };
+export const AD_REQUEST = {};
 
 export function initAds() {
   return Promise.resolve();

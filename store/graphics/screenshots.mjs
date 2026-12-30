@@ -1,7 +1,10 @@
 // Google Play phone screenshots: 7 slides, 1080x1920 (9:16), each with a
 // headline and the app screen inside a phone frame. Renders with headless Chrome.
 // Run: node store/graphics/screenshots.mjs
-import { writeFileSync, mkdtempSync, copyFileSync, mkdirSync } from "node:fs";
+// App Store (6.9 inch, 1290x2796): node store/graphics/screenshots.mjs ios
+//   Real iPhone captures go in screens-ios/<shot>.png and are used as they are.
+//   Until then the Android screen stands in, with its status bar covered.
+import { writeFileSync, mkdtempSync, copyFileSync, mkdirSync, existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -9,7 +12,8 @@ import { dirname, join } from "node:path";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const CHROME = "C:/Program Files/Google/Chrome/Application/chrome.exe";
-const OUT = join(HERE, "screenshots");
+const IOS = process.argv[2] === "ios";
+const OUT = join(HERE, IOS ? "screenshots-ios" : "screenshots");
 const NAVY = "#0B1F45", CREAM = "#F6F3EC", ORANGE = "#F26A21", YELLOW = "#FFD23F";
 
 // Order is the order shown in the store: the strongest screens come first.
@@ -23,9 +27,18 @@ const slides = [
   { shot: "wal", tag: "직관 지출", title: ["직관에 쓴 돈도", "<em>깔끔하게</em> 정리"], sub: "티켓, 식음료, 굿즈를 항목별로 모아 봐요" },
 ];
 
-const W = 1080, H = 1920;
+const W = 1080, H = IOS ? 2341 : 1920;
+const ZOOM = IOS ? 1290 / W : 1;
+const PIXELS = IOS ? "1290,2796" : `${W},${H}`;
+const iphone = (shot) => join(HERE, "screens-ios", `${shot}.png`);
+// These Android screens show a match we keep out of promotion: iPhone captures only.
+const IPHONE_ONLY = ["diary-ticket", "detail", "ana"];
 // Phone: screen 740 wide keeps the 1080x2400 ratio; it runs off the bottom edge.
-const SW = 740, SH = Math.round(SW * 2400 / 1080), BEZEL = 24, PHONE_TOP = 540;
+const SW = IOS ? 860 : 740, SH = Math.round(SW * 2400 / 1080), BEZEL = 24, PHONE_TOP = 540;
+
+const iosTop = (shot) => existsSync(iphone(shot)) ? "" : `<div class="bar"><span>9:41</span>
+  <svg width="112" height="32" viewBox="0 0 112 32"><path d="M0 20h6v8H0zM9 15h6v13H9zM18 10h6v18h-6zM27 4h6v24h-6z"/>
+  <rect x="55" y="6" width="48" height="22" rx="7" fill="none" stroke="#000" stroke-width="2.5" opacity=".5"/><rect x="59" y="10" width="40" height="14" rx="4"/><path d="M106 13v8c3-1 3-7 0-8z" opacity=".5"/></svg></div><div class="island"></div>`;
 
 const page = (s, i) => {
   const dark = i % 2 === 0;
@@ -33,6 +46,7 @@ const page = (s, i) => {
   const accent = dark ? YELLOW : ORANGE, soft = dark ? "rgba(255,255,255,.72)" : "rgba(11,31,69,.66)";
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
   * { margin: 0; box-sizing: border-box; }
+  html { zoom: ${ZOOM}; }
   body { width: ${W}px; height: ${H}px; overflow: hidden; position: relative; background: ${bg};
     font-family: "Malgun Gothic", sans-serif; color: ${ink}; }
   .ring { position: absolute; border-radius: 50%; border: 3px solid ${ink}; opacity: .06; }
@@ -45,10 +59,13 @@ const page = (s, i) => {
   .phone { position: absolute; left: ${(W - SW) / 2 - BEZEL}px; top: ${PHONE_TOP}px; padding: ${BEZEL}px;
     border-radius: 112px; background: linear-gradient(145deg, #2b2f36, #0d0f12);
     box-shadow: 0 0 0 4px #3a3f47 inset, 0 50px 90px rgba(0,0,0,${dark ? ".45" : ".22"}), 0 14px 30px rgba(0,0,0,.2); }
-  .screen { width: ${SW}px; height: ${SH}px; border-radius: 90px; overflow: hidden; position: relative; background: #fff; }
-  .screen img { display: block; width: ${SW}px; height: ${SH}px; }
+  .screen { width: ${SW}px; height: ${IOS && existsSync(iphone(s.shot)) ? "auto" : `${SH}px`}; border-radius: 90px; overflow: hidden; position: relative; background: #fff; }
+  .screen img { display: block; width: ${SW}px; height: ${IOS && existsSync(iphone(s.shot)) ? "auto" : `${SH}px`}; }
   .cam { position: absolute; top: 26px; left: 50%; width: 28px; height: 28px; margin-left: -14px;
     border-radius: 50%; background: #0b0c0e; box-shadow: 0 0 0 3px #1c1f24; }
+  .bar { position: absolute; inset: 0 0 auto; height: 92px; background: #fff; color: #000; display: flex;
+    justify-content: space-between; padding: 30px 62px 0 78px; font: 600 32px/1 Arial, sans-serif; }
+  .island { position: absolute; top: 22px; left: 50%; width: 236px; height: 62px; margin-left: -118px; border-radius: 31px; background: #000; }
 </style></head><body>
   <div class="ring" style="width:1300px;height:1300px;left:-110px;top:1180px"></div>
   <div class="ring" style="width:520px;height:520px;left:280px;top:1570px"></div>
@@ -57,19 +74,25 @@ const page = (s, i) => {
     <h1>${s.title.join("<br>")}</h1>
     <p>${s.sub}</p>
   </div>
-  <div class="phone"><div class="screen"><img src="${s.shot}.png"><div class="cam"></div></div></div>
+  <div class="phone"><div class="screen"><img src="${s.shot}.png">${IOS ? iosTop(s.shot) : `<div class="cam"></div>`}</div></div>
 </body></html>`;
 };
 
 mkdirSync(OUT, { recursive: true });
 const tmp = mkdtempSync(join(tmpdir(), "ddo-shots-"));
-slides.forEach((s, i) => {
-  copyFileSync(join(HERE, "screens", `${s.shot}.png`), join(tmp, `${s.shot}.png`));
+slides.filter((s) => !IOS || existsSync(iphone(s.shot)) || !IPHONE_ONLY.includes(s.shot)).forEach((s, i) => {
+  copyFileSync(IOS && existsSync(iphone(s.shot)) ? iphone(s.shot) : join(HERE, "screens", `${s.shot}.png`), join(tmp, `${s.shot}.png`));
   const html = join(tmp, `s${i}.html`);
   writeFileSync(html, page(s, i));
   const out = join(OUT, `${String(i + 1).padStart(2, "0")}-${s.shot}.png`);
   execFileSync(CHROME, ["--headless=new", "--disable-gpu", "--hide-scrollbars", `--user-data-dir=${join(tmp, "profile")}`,
-    `--window-size=${W},${H}`, "--force-device-scale-factor=1", "--virtual-time-budget=3000",
+    `--window-size=${PIXELS}`, "--force-device-scale-factor=1", "--virtual-time-budget=3000",
     `--screenshot=${out}`, "file:///" + html.replace(/\\/g, "/")], { stdio: "ignore" });
+  // App Store Connect refuses pictures with transparency.
+  if (IOS) {
+    const flat = join(tmp, "flat.png");
+    execFileSync("ffmpeg", ["-v", "error", "-y", "-i", out, "-pix_fmt", "rgb24", "-update", "1", flat]);
+    copyFileSync(flat, out);
+  }
   console.log("wrote", out);
 });

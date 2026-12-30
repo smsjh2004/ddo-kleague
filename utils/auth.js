@@ -5,6 +5,7 @@ import { supabase, resetAuthClient } from './supabaseClient';
 import { withTimeout } from './async';
 import { SITE_URL } from '../constants/site';
 import { createCallbackConsumer, waitForNativeRedirect } from './oauthFlow';
+import { askApple } from './appleAuth';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -56,12 +57,32 @@ async function openKakaoLogin() {
   throw new Error('로그인이 취소됐거나 끝나지 않았어요. 다시 시도해 주세요.');
 }
 
-export function signInWithKakao() {
-  if (!signInPromise) {
-    signInPromise = openKakaoLogin().finally(() => { signInPromise = null; });
+// Resolves null when the fan closes Apple's sheet.
+async function openAppleLogin() {
+  const client = supabase;
+  if (!client) throw new Error('로그인 서버가 설정되지 않았어요.');
+  let credential;
+  try {
+    credential = await askApple();
+  } catch (error) {
+    // Apple's own message is in English.
+    console.warn('[auth] apple:', error.code, error.message);
+    throw new Error('Apple 로그인을 끝내지 못했어요. 다시 시도해 주세요.');
   }
-  return signInPromise;
+  if (!credential) return null;
+  if (!credential.identityToken) throw new Error('Apple 로그인을 끝내지 못했어요. 다시 시도해 주세요.');
+  if (client !== supabase) throw new Error('로그인 상태가 초기화됐어요. 다시 시도해 주세요.');
+  const { data, error } = await withTimeout(client.auth.signInWithIdToken({ provider: 'apple', token: credential.identityToken }));
+  if (error) throw error;
+  return data.session;
 }
+
+const once = (open) => {
+  if (!signInPromise) signInPromise = open().finally(() => { signInPromise = null; });
+  return signInPromise;
+};
+export const signInWithKakao = () => once(openKakaoLogin);
+export const signInWithApple = () => once(openAppleLogin);
 
 export async function signOut() {
   if (!supabase) return;

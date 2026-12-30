@@ -5,10 +5,12 @@ import {
   View,
   ActivityIndicator,
   Image,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors } from '../constants/Colors';
-import { signInWithKakao } from '../utils/auth';
+import { signInWithApple, signInWithKakao } from '../utils/auth';
+import { AppleButton, HAS_APPLE_LOGIN } from '../utils/appleAuth';
 import { showAlert } from '../utils/appAlert';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Carousel, { Dots } from '../components/ui/Carousel';
@@ -18,8 +20,11 @@ import FadeInUp from '../components/ui/FadeInUp';
 import ConsentSheet from '../components/ConsentSheet';
 import { rememberConsent } from '../utils/consent';
 
+// iOS cannot open Apple's or Kakao's sheet while the consent sheet is closing.
+const sheetClosed = () => new Promise((resolve) => { setTimeout(resolve, Platform.OS === 'ios' ? 600 : 0); });
+
 // Feature intro shown before login: a caption bubble over a real-screen
-// showcase, swiped through, with the Kakao button always available below.
+// showcase, swiped through, with the login buttons always available below.
 const SLIDES = [
   { brand: true },
   { Showcase: ScheduleShowcase, text: '내 팀 경기와 홈·원정을 달력에서 한눈에.\n다녀온 경기는 바로 일지로 남겨요.' },
@@ -34,16 +39,23 @@ export default function LoginScreen({ theme = 'light', onLoggedIn }) {
   const isDark = theme === 'dark';
   const ink = isDark ? '#F2F4F7' : activeColors.brandNavy;
   const [loading, setLoading] = useState(false);
+  const [provider, setProvider] = useState('kakao');
   const [index, setIndex] = useState(0);
 
   const [asking, setAsking] = useState(false);
 
-  const handleKakaoLogin = async () => {
+  const ask = (next) => {
+    setProvider(next);
+    setAsking(true);
+  };
+
+  const handleLogin = async () => {
     setAsking(false);
     setLoading(true);
     try {
       await rememberConsent();
-      const session = await signInWithKakao();
+      await sheetClosed();
+      const session = await (provider === 'apple' ? signInWithApple() : signInWithKakao());
       if (session && onLoggedIn) {
         onLoggedIn(session);
       }
@@ -88,7 +100,7 @@ export default function LoginScreen({ theme = 'light', onLoggedIn }) {
           <Dots count={SLIDES.length} index={index} color={ink} track={activeColors.borderColor} onSelect={setIndex} />
           <PressableScale
             style={[styles.kakaoBtn, loading && styles.kakaoBtnDisabled]}
-            onPress={() => setAsking(true)}
+            onPress={() => ask('kakao')}
             disabled={loading}
             accessibilityLabel="카카오로 시작하기"
           >
@@ -101,10 +113,15 @@ export default function LoginScreen({ theme = 'light', onLoggedIn }) {
               </>
             )}
           </PressableScale>
+          {HAS_APPLE_LOGIN && (
+            <View style={loading && styles.kakaoBtnDisabled} pointerEvents={loading ? 'none' : 'auto'}>
+              <AppleButton dark={isDark} radius={styles.kakaoBtn.borderRadius} style={styles.appleBtn} onPress={() => ask('apple')} />
+            </View>
+          )}
           <Text style={[styles.legal, { color: activeColors.textMuted }]}>만 14세 이상만 이용할 수 있어요. 약관은 다음 단계에서 확인해요.</Text>
         </View>
       </View>
-      <ConsentSheet theme={theme} visible={asking} onClose={() => setAsking(false)} onAgree={handleKakaoLogin} />
+      <ConsentSheet theme={theme} provider={provider} visible={asking} onClose={() => setAsking(false)} onAgree={handleLogin} />
     </SafeAreaView>
   );
 }
@@ -129,6 +146,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  appleBtn: { width: '100%', height: 54 },
   kakaoBtnDisabled: { opacity: 0.6 },
   kakaoBtnText: { color: '#191919', fontSize: 16, fontWeight: '800' },
   legal: { fontSize: 11, fontWeight: '500', textAlign: 'center' },
