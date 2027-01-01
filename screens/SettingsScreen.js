@@ -157,7 +157,7 @@ export default function SettingsScreen({
   };
 
   const confirmLogout = () => {
-    showAlert('로그아웃', '로그아웃할까요?', [
+    showAlert('로그아웃할까요?', '', [
       { text: '취소', style: 'cancel' },
       { text: '로그아웃', style: 'destructive', onPress: onLogout },
     ]);

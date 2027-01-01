@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { ScrollView, View, Text, StyleSheet } from 'react-native';
 import Modal from './ui/AppModal';
+import PressableScale from './ui/PressableScale';
 import { Colors } from '../constants/Colors';
+import { Popup, Radius } from '../constants/theme';
 import { registerAlertListener } from '../utils/appAlert';
 
 // Mounted once near the app root. Confirmations, validation errors, and other
@@ -22,7 +24,13 @@ export default function AppAlertHost({ theme = 'light' }) {
   const buttons = alertData.buttons && alertData.buttons.length > 0
     ? alertData.buttons
     : [{ text: '확인' }];
-  const isMultiButton = buttons.length > 1;
+  const ink = isDark ? '#F2F4F7' : activeColors.brandNavy;
+  // The last button is the main one, unless it only closes the dialog.
+  const paint = (btn, idx) => {
+    if (btn.style === 'destructive') return { fill: '#D92D20', text: '#FFFFFF' };
+    if (idx < buttons.length - 1 || (btn.style === 'cancel' && buttons.length > 1)) return { fill: activeColors.bgTag, text: activeColors.textBody };
+    return { fill: ink, text: isDark ? '#0B1F45' : '#FFFFFF' };
+  };
 
   const handlePress = (btn) => {
     setAlertData(null);
@@ -32,46 +40,23 @@ export default function AppAlertHost({ theme = 'light' }) {
   return (
     <Modal transparent visible animationType="fade" onRequestClose={() => setAlertData(null)}>
       <View style={styles.overlay}>
-        <View style={[styles.card, { backgroundColor: activeColors.bgCard }]}>
-          {alertData.title ? (
-            <Text style={[styles.title, { color: isDark ? '#ffffff' : activeColors.brandNavy }]}>
-              {alertData.title}
-            </Text>
-          ) : null}
-          {alertData.message ? (
-            <Text style={[styles.message, { color: activeColors.textBody }]}>
-              {alertData.message}
-            </Text>
-          ) : null}
-
-          <View style={[styles.btnRow, { borderTopColor: activeColors.borderColor }]}>
+        <View style={[styles.card, { backgroundColor: activeColors.bgCard }]} accessibilityViewIsModal>
+          <ScrollView style={styles.text} alwaysBounceVertical={false}>
+            {alertData.title ? <Text style={[styles.title, { color: ink }]} accessibilityRole="header">{alertData.title}</Text> : null}
+            {alertData.message ? <Text style={[styles.message, { color: isDark ? activeColors.textMuted : '#475467' }]}>{alertData.message}</Text> : null}
+          </ScrollView>
+          <View style={[styles.buttons, buttons.length > 2 && { flexDirection: 'column' }]}>
             {buttons.map((btn, idx) => {
-              const isLast = idx === buttons.length - 1;
-              const isPrimary = isMultiButton && isLast && btn.style !== 'cancel';
-              const isDestructive = btn.style === 'destructive';
+              const { fill, text } = paint(btn, idx);
               return (
-                <TouchableOpacity
+                <PressableScale
                   key={idx}
-                  style={[
-                    styles.btn,
-                    idx > 0 && { borderLeftWidth: 1, borderLeftColor: activeColors.borderColor },
-                    isPrimary && !isDestructive && { backgroundColor: isDark ? activeColors.brandRed : activeColors.brandNavy },
-                    isDestructive && { backgroundColor: 'rgba(238, 50, 36, 0.1)' },
-                  ]}
+                  containerStyle={buttons.length > 2 ? null : { flex: 1 }}
+                  style={[styles.btn, { backgroundColor: fill }]}
                   onPress={() => handlePress(btn)}
-                  activeOpacity={0.7}
                 >
-                  <Text
-                    style={[
-                      styles.btnText,
-                      { color: activeColors.textBody },
-                      isPrimary && !isDestructive && { color: '#ffffff', fontWeight: '900' },
-                      isDestructive && { color: '#EE3224', fontWeight: '900' },
-                    ]}
-                  >
-                    {btn.text}
-                  </Text>
-                </TouchableOpacity>
+                  <Text style={[styles.btnText, { color: text }]}>{btn.text}</Text>
+                </PressableScale>
               );
             })}
           </View>
@@ -82,47 +67,12 @@ export default function AppAlertHost({ theme = 'light' }) {
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 32,
-  },
-  card: {
-    width: '100%',
-    maxWidth: 320,
-    borderRadius: 14,
-    paddingTop: 20,
-    paddingHorizontal: 20,
-    overflow: 'hidden',
-  },
-  title: {
-    fontSize: 15.5,
-    fontWeight: '900',
-    textAlign: 'center',
-    marginBottom: 8,
-  },
-  message: {
-    fontSize: 13,
-    fontWeight: '600',
-    textAlign: 'center',
-    lineHeight: 19,
-    marginBottom: 20,
-  },
-  btnRow: {
-    flexDirection: 'row',
-    borderTopWidth: 1,
-    marginHorizontal: -20,
-  },
-  btn: {
-    flex: 1,
-    height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  btnText: {
-    fontSize: 14,
-    fontWeight: '800',
-  },
+  overlay: { flex: 1, backgroundColor: Popup.dim, alignItems: 'center', justifyContent: 'center', padding: 28 },
+  card: { width: '100%', maxWidth: 340, maxHeight: '85%', borderRadius: Radius.sheet, paddingTop: 26, paddingHorizontal: 20, paddingBottom: 20, boxShadow: Popup.card },
+  text: { flexGrow: 0, flexShrink: 1, paddingHorizontal: 4 },
+  title: { fontSize: 18, lineHeight: 25, fontWeight: '800' },
+  message: { fontSize: 14.5, lineHeight: 22, fontWeight: '500', marginTop: 6 },
+  buttons: { flexDirection: 'row', gap: 8, marginTop: 22 },
+  btn: { minHeight: 50, borderRadius: Radius.md, paddingHorizontal: 12, paddingVertical: 8, alignItems: 'center', justifyContent: 'center' },
+  btnText: { fontSize: 15.5, fontWeight: '800', textAlign: 'center' },
 });

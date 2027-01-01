@@ -16,7 +16,7 @@ export const POINTS = {
 export const AD_REWARD = { min: 30, max: 100, step: 10 };
 
 // Rewarded ads count at most this many times a day.
-export const AD_DAILY_LIMIT = 5;
+const AD_DAILY_LIMIT = 5;
 
 // 직관 경험치(=counted diary entries) needed for each level.
 const LEVELS = [

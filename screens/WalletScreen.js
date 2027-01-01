@@ -257,7 +257,7 @@ export default function WalletScreen({
 
   const handleSwipeDelete = (item) => {
     closeSwipeRow(item.id);
-    showAlert('지출 내역 삭제', '이 지출 내역을 삭제할까요? 삭제하면 되돌릴 수 없어요.', [
+    showAlert('이 지출 내역을 삭제할까요?', '삭제하면 되돌릴 수 없어요.', [
       { text: '취소', style: 'cancel' },
       { text: '삭제', style: 'destructive', onPress: () => onDeleteExpense(item.id) },
     ]);

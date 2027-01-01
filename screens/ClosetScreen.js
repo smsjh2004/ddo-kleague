@@ -10,7 +10,7 @@ import { showAlert } from '../utils/appAlert';
 import { haptic } from '../utils/motion';
 import {
   ANIMALS, SLOTS, itemStatus, buyItem, setMarking, toggleEquip, lookFor, cleanMarking,
-  registerMarking, isSavedMarking, isWornMarking, markingPrice, adsLeft, claimAd, AD_REWARD, AD_DAILY_LIMIT,
+  registerMarking, isSavedMarking, isWornMarking, markingPrice, adsLeft, claimAd, AD_REWARD,
   ANIMAL_PRICE, animalStatus, buyAnimal, chooseAnimal,
 } from '../utils/characterPoints';
 import { showRewardedAd } from '../utils/ads';
@@ -302,7 +302,7 @@ export default function ClosetScreen({ theme = 'light', character, myTeam, isAdF
               if (!r.ok) return;
               setCloset(r.closet);
               haptic.success();
-              showReward({ gain: { rows: [{ key: 'ad', label: '광고 보고 받기', count: 1, amount: r.amount }], total: r.amount }, look, mood: 'win', title: '포인트를 받았어요!', subtitle: `오늘 ${AD_DAILY_LIMIT - left + 1}/${AD_DAILY_LIMIT}번째` });
+              showReward({ gain: { rows: [{ key: 'ad', label: '광고 보고 받기', count: 1, amount: r.amount }], total: r.amount }, look, mood: 'win' });
             } finally {
               setAdBusy(false);
             }

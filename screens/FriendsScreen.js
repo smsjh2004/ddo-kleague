@@ -182,7 +182,7 @@ export default function FriendsScreen({
 
   const confirmUnblock = (row) => {
     const name = row.blocked_nickname || '이 사용자';
-    showAlert('차단 해제', `${name}님의 차단을 풀까요? 친구 관계는 다시 요청해야 해요.`, [
+    showAlert(`${name}님의 차단을 풀까요?`, '친구 관계는 다시 요청해야 해요.', [
       { text: '취소', style: 'cancel' },
       {
         text: '해제',
@@ -267,14 +267,14 @@ export default function FriendsScreen({
   const handleAcceptRequest = (profile) => change(() => acceptFriendRequest(profile.id, userId));
 
   const handleRejectRequest = (profile) => {
-    showAlert('친구 요청 거절', `${profile.nickname}님의 친구 요청을 거절할까요?`, [
+    showAlert(`${profile.nickname}님의 친구 요청을 거절할까요?`, '', [
       { text: '취소', style: 'cancel' },
       { text: '거절', style: 'destructive', onPress: () => change(() => rejectFriendRequest(profile.id, userId)) },
     ]);
   };
 
   const confirmCancelRequest = (id, name) => {
-    showAlert('요청 취소', name ? `${name}님에게 보낸 친구 요청을 취소할까요?` : '보낸 친구 요청을 취소할까요?', [
+    showAlert(name ? `${name}님에게 보낸 친구 요청을 취소할까요?` : '보낸 친구 요청을 취소할까요?', '', [
       { text: '닫기', style: 'cancel' },
       {
         text: '요청 취소',
@@ -288,7 +288,7 @@ export default function FriendsScreen({
   };
 
   const confirmRemove = (profile) => {
-    showAlert('친구 삭제', `${profile.nickname}님을 친구 목록에서 삭제할까요?`, [
+    showAlert(`${profile.nickname}님을 친구 목록에서 삭제할까요?`, '', [
       { text: '취소', style: 'cancel' },
       { text: '삭제', style: 'destructive', onPress: () => change(() => removeFriend(userId, profile.id)) },
     ]);

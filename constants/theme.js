@@ -31,6 +31,13 @@ export const Motion = {
 
 export const Gold = '#F5B301';
 
+// Dim and shadows of everything that pops up over a screen.
+export const Popup = {
+  dim: 'rgba(0, 14, 36, 0.56)',
+  card: '0 24px 48px -12px rgba(0, 14, 36, 0.45), 0 4px 12px rgba(0, 14, 36, 0.16)',
+  sheet: '0 -12px 40px rgba(0, 14, 36, 0.28)',
+};
+
 // 승/무/패 badges on list rows and feed cards.
 export const OutcomeColors = { 승: '#10B981', 무: '#64748B', 패: '#EE3224', 관전: '#475467' };
 
