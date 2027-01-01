@@ -4,15 +4,13 @@ import { readFileSync } from 'node:fs';
 
 const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
-test('every login the screen offers has a sign-in call and a consent button', () => {
+test('every login the screen offers has a sign-in call', () => {
   const screen = read('screens/LoginScreen.js');
-  const offered = [...screen.matchAll(/ask\('(\w+)'\)/g)].map((m) => m[1]).sort();
+  const offered = [...screen.matchAll(/login\('(\w+)'\)/g)].map((m) => m[1]).sort();
   assert.deepEqual(offered, ['apple', 'google', 'kakao']);
   const calls = screen.match(/const SIGN_IN = \{(.+)\}/)[1];
-  const consent = read('components/ConsentSheet.js').match(/const LOGINS = \{([\s\S]+?)\n\};/)[1];
   offered.forEach((key) => {
     assert.match(calls, new RegExp(`\\b${key}:`));
-    assert.match(consent, new RegExp(`\\b${key}:`));
   });
 });
 

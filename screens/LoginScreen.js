@@ -5,7 +5,6 @@ import {
   View,
   ActivityIndicator,
   Image,
-  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors } from '../constants/Colors';
@@ -18,11 +17,6 @@ import { Bubble, ScheduleShowcase, DiaryShowcase, AnalysisShowcase, WalletShowca
 import GoogleMark from '../components/ui/GoogleMark';
 import PressableScale from '../components/ui/PressableScale';
 import FadeInUp from '../components/ui/FadeInUp';
-import ConsentSheet from '../components/ConsentSheet';
-import { rememberConsent } from '../utils/consent';
-
-// iOS cannot open a login sheet while the consent sheet is closing.
-const sheetClosed = () => new Promise((resolve) => { setTimeout(resolve, Platform.OS === 'ios' ? 600 : 0); });
 
 const SIGN_IN = { kakao: signInWithKakao, google: signInWithGoogle, apple: signInWithApple };
 
@@ -45,20 +39,11 @@ export default function LoginScreen({ theme = 'light', onLoggedIn }) {
   const [provider, setProvider] = useState('kakao');
   const [index, setIndex] = useState(0);
 
-  const [asking, setAsking] = useState(false);
-
-  const ask = (next) => {
+  const login = async (next) => {
     setProvider(next);
-    setAsking(true);
-  };
-
-  const handleLogin = async () => {
-    setAsking(false);
     setLoading(true);
     try {
-      await rememberConsent();
-      await sheetClosed();
-      const session = await SIGN_IN[provider]();
+      const session = await SIGN_IN[next]();
       if (session && onLoggedIn) {
         onLoggedIn(session);
       }
@@ -103,7 +88,7 @@ export default function LoginScreen({ theme = 'light', onLoggedIn }) {
           <Dots count={SLIDES.length} index={index} color={ink} track={activeColors.borderColor} onSelect={setIndex} />
           <PressableScale
             style={[styles.loginBtn, styles.kakaoBtn, loading && styles.disabled]}
-            onPress={() => ask('kakao')}
+            onPress={() => login('kakao')}
             disabled={loading}
             accessibilityLabel="카카오로 시작하기"
           >
@@ -118,7 +103,7 @@ export default function LoginScreen({ theme = 'light', onLoggedIn }) {
           </PressableScale>
           <PressableScale
             style={[styles.loginBtn, styles.googleBtn, loading && styles.disabled]}
-            onPress={() => ask('google')}
+            onPress={() => login('google')}
             disabled={loading}
             accessibilityLabel="Google로 계속하기"
           >
@@ -133,13 +118,12 @@ export default function LoginScreen({ theme = 'light', onLoggedIn }) {
           </PressableScale>
           {HAS_APPLE_LOGIN && (
             <View style={loading && styles.disabled} pointerEvents={loading ? 'none' : 'auto'}>
-              <AppleButton dark={isDark} radius={styles.loginBtn.borderRadius} style={styles.appleBtn} onPress={() => ask('apple')} />
+              <AppleButton dark={isDark} radius={styles.loginBtn.borderRadius} style={styles.appleBtn} onPress={() => login('apple')} />
             </View>
           )}
-          <Text style={[styles.legal, { color: activeColors.textMuted }]}>만 14세 이상만 이용할 수 있어요. 약관은 다음 단계에서 확인해요.</Text>
+          <Text style={[styles.legal, { color: activeColors.textMuted }]}>만 14세 이상만 이용할 수 있어요.</Text>
         </View>
       </View>
-      <ConsentSheet theme={theme} provider={provider} visible={asking} onClose={() => setAsking(false)} onAgree={handleLogin} />
     </SafeAreaView>
   );
 }

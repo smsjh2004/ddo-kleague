@@ -299,7 +299,7 @@ function generateFriendCode() {
   return code;
 }
 
-// Returns the user's friend code, generating and persisting one on first use.
+// Returns the user's friend code, making one when the account has none yet.
 // Retries a few times on the (unlikely) unique-constraint collision.
 export async function ensureFriendCode(userId) {
   return friendCall('친구코드 확인', async () => {
@@ -309,8 +309,10 @@ export async function ensureFriendCode(userId) {
 
     for (let i = 0; i < 3; i++) {
       const code = generateFriendCode();
-      const upd = await supabase.from('profiles').update({ friend_code: code }).eq('id', userId).select('friend_code').single();
-      if (!upd.error) return { data: upd.data.friend_code, error: null };
+      const upd = await supabase.from('profiles').update({ friend_code: code }).eq('id', userId).is('friend_code', null).select('friend_code').maybeSingle();
+      if (upd.data) return { data: upd.data.friend_code, error: null };
+      // No row without a code: another call made one first. Use that one.
+      if (!upd.error) return supabase.from('profiles').select('friend_code').eq('id', userId).single().then(({ data, error }) => ({ data: data?.friend_code, error }));
     }
     return { data: null, error: { message: '친구코드를 만들지 못했어요' } };
   });

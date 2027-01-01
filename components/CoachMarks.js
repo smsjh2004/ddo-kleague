@@ -1,14 +1,17 @@
 // First-visit coach marks: dims the screen, lights up one part at a time and
 // explains it in a speech bubble. Each screen passes its own steps; once the
-// last step (or 건너뛰기) is pressed the screen is remembered and never shown
-// again on this phone.
+// last step (or 건너뛰기) is pressed the account remembers the screen and never
+// shows it again, on any phone.
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, PixelRatio, Platform, View, Text, TouchableOpacity, StyleSheet, useWindowDimensions } from 'react-native';
 import Modal from './ui/AppModal';
 import Svg, { Path } from 'react-native-svg';
 import { Colors } from '../constants/Colors';
 import { storage } from '../utils/storage';
-import { COACH_SEEN_KEY, holeFor, bubbleFor, hasSeen, markSeen } from '../utils/coachMarks';
+import { supabase } from '../utils/api';
+import { USE_DUMMY_DATA } from '../constants/devFlags';
+import { holeFor, bubbleFor } from '../utils/coachMarks';
+import { needsGuide, finishGuide } from '../utils/coachSeen';
 import { useReduceMotion } from '../utils/motion';
 
 const DIM = 'rgba(8, 14, 28, 0.72)';
@@ -89,7 +92,6 @@ export default function CoachMarks({ id, steps, theme = 'light', active = true, 
   const [hole, setHole] = useState(null);
   const [bubbleH, setBubbleH] = useState(0);
   const reduce = useReduceMotion();
-  const seenRef = useRef(null);
   // Opacity of the whole guide, of the patch that closes the hole, and of the
   // bubble with its ring. Only these move between steps: the hole and the
   // bubble change place while they cannot be seen.
@@ -138,10 +140,8 @@ export default function CoachMarks({ id, steps, theme = 'light', active = true, 
     if (!active || index >= 0) return undefined;
     let cancelled = false;
     (async () => {
-      const seen = await storage.getItem(COACH_SEEN_KEY, {});
-      seenRef.current = seen;
-      if (cancelled || hasSeen(seen, id)) return;
-      await wait(delay);
+      const [needed] = await Promise.all([!USE_DUMMY_DATA && supabase && needsGuide(supabase, storage, id).catch(() => false), wait(delay)]);
+      if (!needed) return;
       if (!cancelled && alive.current) show(0);
     })();
     return () => { cancelled = true; };
@@ -150,9 +150,7 @@ export default function CoachMarks({ id, steps, theme = 'light', active = true, 
   const finish = () => {
     if (closed.current) return;
     closed.current = true;
-    const next = markSeen(seenRef.current, id);
-    seenRef.current = next;
-    void storage.setItem(COACH_SEEN_KEY, next);
+    void finishGuide(supabase, storage, id).catch(() => {});
     // The screen goes back to normal under the dim, then the dim lifts.
     onFinish?.();
     fade(cover, 1, ms(120));

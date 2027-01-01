@@ -26,6 +26,7 @@ import {
   supabase,
   listFriends,
   getCharacter,
+  ensureFriendCode,
 } from './utils/api';
 import { withTimeout } from './utils/async';
 import { USE_DUMMY_DATA, DUMMY_TEAM, PREVIEW_SCREEN, PREMIUM_ENABLED } from './constants/devFlags';
@@ -45,6 +46,7 @@ import AdBanner from './components/AdBanner';
 import { Colors, applyAccentColor } from './constants/Colors';
 import { webContentWidth } from './constants/sharedStyles';
 import LoginScreen from './screens/LoginScreen';
+import ConsentScreen from './screens/ConsentScreen';
 import OnboardingScreen from './screens/OnboardingScreen';
 import TutorialScreen from './screens/TutorialScreen';
 import CalendarScreen from './screens/CalendarScreen';
@@ -60,7 +62,8 @@ import SaveStamp, { showSaveStamp } from './components/SaveStamp';
 import RewardSheet, { showReward } from './components/RewardSheet';
 import useSchedule from './hooks/useSchedule';
 import useCharacter, { localToday } from './hooks/useCharacter';
-import { sendConsent } from './utils/consent';
+import { hasAgreed, rememberConsent, sendConsent } from './utils/consent';
+import { forgetPhoneGuides } from './utils/coachSeen';
 import { askForStoreUpdate } from './utils/storeUpdate';
 import { askApple, HAS_APPLE_LOGIN } from './utils/appleAuth';
 import { usesApple } from './utils/appleAccount';
@@ -98,6 +101,7 @@ export default function App() {
   const [friends, setFriends] = useState([]);
   const [pendingFriendCode, setPendingFriendCode] = useState(null);
   const [showTutorial, setShowTutorial] = useState(false);
+  const [agreedUser, setAgreedUser] = useState(null);
   // Dev preview of a first-run screen; finishing it drops into the normal flow.
   const [previewDone, setPreviewDone] = useState(false);
   // Edits made while the server reads are still in flight, replayed over them.
@@ -164,15 +168,20 @@ export default function App() {
     Promise.resolve().then(initAds).catch(() => {});
   }, []);
 
-  // The agreement given on the login screen, saved once the account is known.
+  // An agreement the server did not get yet.
   const sessionUserId = session?.user.id;
   useEffect(() => {
-    if (sessionUserId && supabase) void sendConsent(supabase).catch(() => {});
+    if (sessionUserId && supabase) void sendConsent(supabase, sessionUserId).catch(() => {});
   }, [sessionUserId]);
 
   // User content is not part of the login gate. Failed reads retain that user's
   // cache; an account switch invalidates every late result from the old user.
   const readyUserId = auth.status === 'ready' && hasProfile ? session?.user.id : null;
+  // Right after signing up, and for accounts from before codes were made then.
+  const friendCode = profile?.friend_code;
+  useEffect(() => {
+    if (readyUserId && !friendCode && !USE_DUMMY_DATA) void ensureFriendCode(readyUserId).catch(() => {});
+  }, [readyUserId, friendCode]);
   // Once per launch, when the main screen is up to show the question.
   useEffect(() => {
     if (readyUserId) void askForStoreUpdate().catch(() => {});
@@ -390,12 +399,31 @@ export default function App() {
     }
   }, [loadError]);
 
+  const handleAgree = async () => {
+    await rememberConsent(sessionUserId);
+    setAgreedUser(sessionUserId);
+    void sendConsent(supabase, sessionUserId).catch(() => {});
+  };
+
+  // Logging in already made an account with an email. Nothing else is in it
+  // before sign-up, so refusing the terms removes it.
+  const handleDecline = async () => {
+    setIsLoading(true);
+    try {
+      await withTimeout(deleteAccountRemote()).catch(() => {});
+      await auth.reset();
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const handleOnboardingComplete = async (selections) => {
     if (!session) return;
     setIsLoading(true);
     try {
       const chosenAvatarUrl = selections.avatar || getLoginAvatarUrl(session);
       const savedProfile = await withTimeout(saveProfileForSession(session.user.id, { ...selections, avatarUrl: chosenAvatarUrl }));
+      await forgetPhoneGuides(storage);
       auth.updateProfile(savedProfile);
       setShowTutorial(true);
     } catch {
@@ -612,7 +640,7 @@ export default function App() {
       // including the pre-account shared cache.
       cacheReady.current = false;
       await queue?.stop();
-      await Promise.all(['kleague_logs', 'kleague_expenses', 'kleague_goods', 'kleague_links', 'kleague_outbox', 'kleague_closet', 'kleague_sent_names', 'kleague_bingo_stamped']
+      await Promise.all(['kleague_logs', 'kleague_expenses', 'kleague_goods', 'kleague_links', 'kleague_outbox', 'kleague_closet', 'kleague_sent_names', 'kleague_bingo_stamped', 'kleague_coach_seen', 'kleague_consent_pending']
         .flatMap((key) => (userId ? [key, `${key}:${userId}`] : [key]))
         .map((key) => storage.removeItem(key)));
     } catch {
@@ -650,6 +678,17 @@ export default function App() {
       <>
         <StatusBar barStyle={theme === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={statusBg} />
         <LoginScreen theme={theme} />
+        <AppAlertHost theme={theme} />
+      </>
+    );
+  }
+
+  // A new account agrees to the terms first; one with a profile already has.
+  if (!hasProfile && agreedUser !== sessionUserId && !hasAgreed(session.user)) {
+    return (
+      <>
+        <StatusBar barStyle={theme === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={statusBg} />
+        <ConsentScreen theme={theme} onAgree={handleAgree} onDecline={handleDecline} />
         <AppAlertHost theme={theme} />
       </>
     );
