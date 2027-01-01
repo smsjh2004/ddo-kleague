@@ -102,6 +102,10 @@ dd { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.35; white-spac
 [data-stadium="incheon"] [data-zone="W"] { --zone: #FF7A5C; }
 [data-stadium="incheon"] [data-zone="S"] { --zone: #F2C200; }
 [data-stadium="incheon"] [data-zone="N"] { --zone: #D9A58C; }
+[data-stadium="ulsan"] [data-zone="W"] { --zone: #FFC21A; }
+[data-stadium="ulsan"] [data-zone="E"] { --zone: #3F86FF; }
+[data-stadium="ulsan"] [data-zone="N"] { --zone: #1FC98C; }
+[data-stadium="ulsan"] [data-zone="S"] { --zone: #F0384F; }
 /* Panes of tinted glass let the evening through. */
 [data-stadium="incheon"] { --raised: rgba(255, 255, 255, .11); --soft: #DCCFE2; }
 [data-stadium="incheon"] :is(#card, #pick, #filter, #wide, nav button) { background: rgba(43, 22, 56, .64); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .17); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); }

@@ -646,6 +646,7 @@ function start(renderer, site) {
   // ---- What the first screen tells: the next match, last season at home, and each stand. ----
   Object.keys(ZONES).forEach((zone) => {
     const list = model.seats.filter((s) => s.zone === zone && s.open).map(priceOf).filter(Boolean);
+    if (!list.length) return;
     const [low, high] = [Math.min(...list), Math.max(...list)].map((n) => n.toLocaleString());
     $(`price${zone}`).textContent = low === high ? `${high}원` : `${low}~\u200b${high}원`;
   });

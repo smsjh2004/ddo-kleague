@@ -19,7 +19,7 @@ export function seatGeometry(rough, flat = false) {
   const w = 0.2;
   const quads = [];
   const quad = (a, b, c, d, low, high = low) => quads.push([[a, b, c, d], [low, low, high, high]]);
-  quad([-w, 0.43, 0.2], [w, 0.43, 0.2], [w, 0.41, -0.18], [-w, 0.41, -0.18], 1, 0.6);
+  quad([-w, 0.43, 0.2], [w, 0.43, 0.2], [w, 0.42, -0.19], [-w, 0.42, -0.19], 1, 0.6);
   if (!flat) quad([-w, 0.3, 0.16], [w, 0.3, 0.16], [w, 0.43, 0.2], [-w, 0.43, 0.2], 0.45, 0.85);
   if (rough) {
     quad([-w, 0.42, -0.18], [w, 0.42, -0.18], [w * 0.9, 0.84, -0.27], [-w * 0.9, 0.84, -0.27], 0.6, 1);
@@ -34,6 +34,10 @@ export function seatGeometry(rough, flat = false) {
         quad(p0, p1, p2, p3, a, b);
         const rear = ([x, y, z]) => [x, y, z - 0.03];
         quad(rear(p1), rear(p0), rear(p3), rear(p2), a * 0.6, b * 0.75);
+        // The edge all round has the thickness of the shell.
+        if (!i) quad(rear(p0), p0, p3, rear(p3), a * 0.8, b * 0.95);
+        if (i === 2) quad(p1, rear(p1), rear(p2), p2, a * 0.8, b * 0.95);
+        if (y1 > 0.8) quad(p3, p2, rear(p2), rear(p3), 1.1);
       }
     }
     quad([-w, 0.41, -0.18], [-w, 0.3, 0.12], [-w, 0.43, 0.2], [-w, 0.43, 0], 0.5, 0.8);
