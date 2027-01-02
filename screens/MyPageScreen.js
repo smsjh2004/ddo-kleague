@@ -48,6 +48,8 @@ export default function MyPageScreen({
   userId,
   pendingFriendCode,
   onConsumeFriendCode,
+  noticesRequested = false,
+  onNoticesOpened,
   friends = [],
   onFriendsChange,
   character,
@@ -55,7 +57,8 @@ export default function MyPageScreen({
   const activeColors = Colors[theme];
   const isDark = theme === 'dark';
 
-  const [settingsVisible, setSettingsVisible] = useState(false);
+  const [settingsPage, setSettingsPage] = useState(noticesRequested ? 'notices' : null); // list, notices
+  const settingsVisible = !!settingsPage;
   const [profileEditVisible, setProfileEditVisible] = useState(false);
   const [activeSubScreen, setActiveSubScreen] = useState(null); // achievements, friends, goods, bingo, closet
   const coach = { scroll: useRef(null), closet: useRef(null), achievements: useRef(null), friends: useRef(null), goods: useRef(null), bingo: useRef(null) };
@@ -64,11 +67,18 @@ export default function MyPageScreen({
   // friends subscreen; FriendsScreen consumes the code from there.
   useEffect(() => {
     if (pendingFriendCode) {
-      setSettingsVisible(false);
+      setSettingsPage(null);
       setProfileEditVisible(false);
       setActiveSubScreen('friends');
     }
   }, [pendingFriendCode]);
+
+  // The dialog after an update opens this tab on the notices, once.
+  useEffect(() => {
+    if (!noticesRequested) return;
+    setSettingsPage('notices');
+    onNoticesOpened();
+  }, [noticesRequested, onNoticesOpened]);
 
   const achievements = useMemo(
     () => getAchievements(logs, myTeam, goods, goodsLogLinks),
@@ -86,7 +96,7 @@ export default function MyPageScreen({
   const ink = isDark ? '#F2F4F7' : activeColors.brandNavy;
 
   useBack(settingsVisible || profileEditVisible || !!activeSubScreen, () => {
-    if (settingsVisible) setSettingsVisible(false);
+    if (settingsVisible) setSettingsPage(null);
     else if (profileEditVisible) setProfileEditVisible(false);
     else setActiveSubScreen(null);
   });
@@ -96,7 +106,8 @@ export default function MyPageScreen({
       <SettingsScreen
         theme={theme}
         myTeam={myTeam}
-        onBack={() => setSettingsVisible(false)}
+        initialDetail={settingsPage === 'notices' ? 'notices' : null}
+        onBack={() => setSettingsPage(null)}
         onLogout={onLogout}
         onWithdraw={onWithdraw}
         themeMode={themeMode}
@@ -222,7 +233,7 @@ export default function MyPageScreen({
             <View style={styles.headerTopLeft}>
               <Text style={styles.headerCardTitle}>마이페이지</Text>
             </View>
-            <TouchableOpacity accessibilityRole="button" hitSlop={6} onPress={() => setSettingsVisible(true)} style={styles.headerIconBtn} accessibilityLabel="설정">
+            <TouchableOpacity accessibilityRole="button" hitSlop={6} onPress={() => setSettingsPage('list')} style={styles.headerIconBtn} accessibilityLabel="설정">
               <Ionicons name="settings-outline" size={18} color="#ffffff" />
             </TouchableOpacity>
           </View>

@@ -20,6 +20,7 @@ import Segmented from '../components/ui/Segmented';
 import ScreenHeader from '../components/ui/ScreenHeader';
 import CustomColorScreen from './CustomColorScreen';
 import LegalText from '../components/LegalText';
+import NoticeList from '../components/NoticeList';
 import { PRIVACY_TEXT, TERMS_TEXT } from '../constants/legal';
 import { BUNDLED_NOTICES, hasUnread, loadNotices, markNoticesRead } from '../utils/notices';
 
@@ -70,6 +71,7 @@ function SettingsRow({ icon, iconColor, label, value, onPress, textColor, showCh
 export default function SettingsScreen({
   theme = 'light',
   myTeam,
+  initialDetail = null,
   onBack,
   onLogout,
   onWithdraw,
@@ -84,7 +86,7 @@ export default function SettingsScreen({
 }) {
   const activeColors = Colors[theme];
   const isDark = theme === 'dark';
-  const [detailKey, setDetailKey] = useState(null);
+  const [detailKey, setDetailKey] = useState(initialDetail);
   const [pendingAccent, setPendingAccent] = useState(customAccent || '');
   const [notices, setNotices] = useState(BUNDLED_NOTICES);
   const [unread, setUnread] = useState(false);
@@ -92,11 +94,12 @@ export default function SettingsScreen({
   useEffect(() => {
     let live = true;
     void loadNotices().then(async (list) => {
+      if (initialDetail === 'notices') await markNoticesRead(list);
       const fresh = await hasUnread(list);
       if (live) { setNotices(list); setUnread(fresh); }
     });
     return () => { live = false; };
-  }, []);
+  }, [initialDetail]);
 
   const openNotices = () => {
     setUnread(false);
@@ -185,13 +188,7 @@ export default function SettingsScreen({
   const DETAIL_CONTENT = {
     notices: {
       title: '공지사항',
-      render: () => notices.map((n) => (
-        <View key={n.id} style={[styles.noticeItem, { borderColor: activeColors.borderColor }]}>
-          <Text style={[styles.rowValue, { color: activeColors.textMuted }]}>{n.date}</Text>
-          <Text style={[styles.noticeTitle, { color: isDark ? '#ffffff' : activeColors.brandNavy }]}>{n.title}</Text>
-          <Text style={[styles.noticeBody, { color: activeColors.textBody }]}>{n.body}</Text>
-        </View>
-      )),
+      render: () => <NoticeList notices={notices} theme={theme} />,
     },
     terms: { title: '서비스 이용약관', render: () => <LegalText text={TERMS_TEXT} color={activeColors.textBody} /> },
     privacy: { title: '개인정보 처리방침', render: () => <LegalText text={PRIVACY_TEXT} color={activeColors.textBody} /> },
@@ -284,7 +281,7 @@ export default function SettingsScreen({
     return (
       <View style={{ flex: 1, backgroundColor: activeColors.bgBody }}>
         <ScreenHeader theme={theme} title={detail.title} onBack={closeDetail} />
-        <ScrollView contentContainerStyle={styles.scrollContainer} keyboardShouldPersistTaps="handled">{detail.render()}</ScrollView>
+        <ScrollView key={detailKey} contentContainerStyle={styles.scrollContainer} keyboardShouldPersistTaps="handled">{detail.render()}</ScrollView>
       </View>
     );
   }
@@ -456,23 +453,6 @@ const styles = StyleSheet.create({
   divider: {
     height: 1,
     marginLeft: 44,
-  },
-  noticeItem: {
-    borderWidth: 1,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    marginBottom: 10,
-  },
-  noticeTitle: {
-    fontSize: 13.5,
-    fontWeight: '900',
-  },
-  noticeBody: {
-    fontSize: 12.5,
-    fontWeight: '600',
-    lineHeight: 19,
-    marginTop: 10,
   },
   themeModeBlock: {
     paddingHorizontal: 14,

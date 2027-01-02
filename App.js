@@ -65,6 +65,8 @@ import useCharacter, { localToday } from './hooks/useCharacter';
 import { hasAgreed, rememberConsent, sendConsent } from './utils/consent';
 import { forgetPhoneGuides } from './utils/coachSeen';
 import { askForStoreUpdate } from './utils/storeUpdate';
+import { BUNDLED_NOTICES } from './utils/notices';
+import { skipUpdateNews, tellUpdateNews } from './utils/updateNews';
 import { askApple, HAS_APPLE_LOGIN } from './utils/appleAuth';
 import { usesApple } from './utils/appleAccount';
 import { earnings, earningsGained, POINTS, cleanAd } from './utils/characterPoints';
@@ -100,6 +102,7 @@ export default function App() {
   const [goodsLogLinks, setGoodsLogLinksState] = useState([]);
   const [friends, setFriends] = useState([]);
   const [pendingFriendCode, setPendingFriendCode] = useState(null);
+  const [noticesRequested, setNoticesRequested] = useState(false);
   const [showTutorial, setShowTutorial] = useState(false);
   const [agreedUser, setAgreedUser] = useState(null);
   // Dev preview of a first-run screen; finishing it drops into the normal flow.
@@ -182,10 +185,20 @@ export default function App() {
   useEffect(() => {
     if (readyUserId && !friendCode && !USE_DUMMY_DATA) void ensureFriendCode(readyUserId).catch(() => {});
   }, [readyUserId, friendCode]);
-  // Once per launch, when the main screen is up to show the question.
+  // Once per launch, when the main screen is up. One dialog at a time: the
+  // question about a newer version waits for the next launch.
+  const openNotices = () => {
+    setNoticesRequested(true);
+    setActiveTab('mypage');
+  };
+  const isNewHere = auth.status === 'signedOut';
   useEffect(() => {
-    if (readyUserId) void askForStoreUpdate().catch(() => {});
-  }, [readyUserId]);
+    const ask = async () => {
+      if (isNewHere) await skipUpdateNews(BUNDLED_NOTICES, storage);
+      if (configReady && readyUserId && !(await tellUpdateNews(BUNDLED_NOTICES, storage, showAlert, openNotices))) await askForStoreUpdate();
+    };
+    void ask().catch(() => {});
+  }, [configReady, readyUserId, isNewHere]);
   const character = useCharacter({ userId: readyUserId, logs, myTeam, goods, goodsLogLinks, send: (op) => outbox.current?.push(op) });
   const applyCharacterRef = useRef(null);
   applyCharacterRef.current = character.applyRemote;
@@ -880,6 +893,8 @@ export default function App() {
             friends={friends}
             onFriendsChange={setFriends}
             onConsumeFriendCode={() => setPendingFriendCode(null)}
+            noticesRequested={noticesRequested}
+            onNoticesOpened={() => setNoticesRequested(false)}
             character={character}
           />
         )}

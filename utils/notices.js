@@ -1,5 +1,6 @@
 import { storage } from './storage';
 import { withTimeout } from './async';
+import { installedNotices } from './updateNews';
 import { SITE_URL } from '../constants/site';
 import bundled from '../docs/notices.json';
 
@@ -16,7 +17,7 @@ export async function loadNotices() {
   try {
     const response = await withTimeout(fetch(NOTICES_URL), 5000);
     const list = response.ok ? await response.json() : null;
-    if (Array.isArray(list) && list.length > 0 && list.every(isNotice)) return list;
+    if (Array.isArray(list) && list.length > 0 && list.every(isNotice)) return installedNotices(list, bundled);
   } catch { /* Offline: the bundled notices still show. */ }
   return bundled;
 }
