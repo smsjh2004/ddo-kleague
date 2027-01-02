@@ -144,7 +144,7 @@ export default function LogDetail({ theme = 'light', log, author, team, goods, e
               </View>
             )}
             <Text style={[styles.nickname, { color: colors.textBody }]} numberOfLines={1}>{author?.nickname || '알 수 없음'}</Text>
-            <View style={styles.stars} accessible accessibilityLabel={`별점 ${log.rating}점`}>
+            <View style={styles.stars} accessible accessibilityLabel={log.rating ? `별점 ${log.rating}점` : '별점 없음'}>
               {[0, 1, 2, 3, 4].map((i) => (
                 <Ionicons key={i} name="star" size={16} color={i < log.rating ? Accent.orange : colors.borderColor} />
               ))}

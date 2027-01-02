@@ -185,6 +185,7 @@ export default function AnalysisScreen({ theme = 'light', logs: allLogs = [], my
     };
 
     played.forEach((log) => {
+      if (log.weather === '') return; // not written down
       const w = log.weather || '☀️맑음';
       if (!weatherMap[w]) {
         weatherMap[w] = { wins: 0, draws: 0, losses: 0, total: 0 };

@@ -50,7 +50,7 @@ test('the cup rounds that were played have their teams and grounds', () => {
 test('companions are counted person by person, and going alone is nobody', () => {
   const logs = [
     { companion: '민수, 지영', o: '승' }, { companion: '지영,민수', o: '패' }, { companion: '민수, 민수', o: '승' },
-    { companion: '혼관', o: '승' }, { companion: '', o: '무' },
+    { companion: '혼관', o: '승' }, { companion: '혼관', o: '무' }, { companion: '', o: '패' },
   ];
   const { mates, alone } = companionRecords(logs, (l) => l.o);
   assert.deepEqual(mates.map((m) => [m.name, m.total, m.wins]), [['민수', 3, 2], ['지영', 2, 1]]);

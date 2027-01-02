@@ -89,11 +89,31 @@ export function toAutofill(match) {
   };
 }
 
-// The last month before `year` with several games of the team, or of anyone
-// when the team has none: where a fan starts writing down the past season.
-export function lastPlayedMonth(schedule, team, year) {
-  const past = schedule.filter((m) => m.date < `${year}-`);
-  const mine = past.filter((m) => m.home.trim() === team || m.away.trim() === team);
-  const months = (mine.length ? mine : past).map((m) => m.date.slice(0, 7)).sort().reverse();
-  return months.find((month, i) => months[i + 2] === month) || months[0] || null;
+// The team's finished games with a score, oldest first: what a fan can write
+// down in one go.
+export function finishedGames(schedule, team, today) {
+  const mine = (team || '').trim();
+  if (!mine) return [];
+  return (schedule || [])
+    .filter((m) => (m.home.trim() === mine || m.away.trim() === mine) && hasScore(m) && isMatchOver(m, today))
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+// A diary that only says the fan was there. What they did not tell stays empty,
+// so it never counts as going alone or as a sunny day.
+export function attendedLog(match, id) {
+  const { league, ...game } = toAutofill(match);
+  return {
+    ...game,
+    id,
+    rating: null,
+    photos: [],
+    photo: null,
+    review: '',
+    companion: '',
+    companionFriendIds: [],
+    weather: '',
+    refereeScore: null,
+    refereeName: '',
+  };
 }

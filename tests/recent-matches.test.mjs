@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sameMatch, findLogForMatch, isMatchOver, recentUnloggedMatches, matchesOn, toAutofill, offScheduleMatches, lastPlayedMonth } from '../utils/recentMatches.js';
+import { sameMatch, findLogForMatch, isMatchOver, recentUnloggedMatches, matchesOn, toAutofill, offScheduleMatches, finishedGames, attendedLog } from '../utils/recentMatches.js';
+import { companionRecords } from '../utils/companions.js';
 
 const m = (id, date, home, away, extra = {}) => ({ id, date, time: '14:00', home, away, stadium: 'S', homeScore: null, awayScore: null, ...extra });
 const schedule = [
@@ -59,12 +60,26 @@ test('diary games missing from the schedule become rows of their own', () => {
   assert.deepEqual(offScheduleMatches(null, null), []);
 });
 
-test('the past season opens on the last month with several games of my team', () => {
-  const game = (date, home, away) => ({ date, home, away });
-  const games = [game('2026-11-08', '화성 FC', '수원 삼성'), game('2026-12-02', '전북 현대', '울산 HD'), game('2027-02-27', '화성 FC', '수원 삼성')];
-  assert.equal(lastPlayedMonth(games, '화성 FC', 2027), '2026-11');
-  assert.equal(lastPlayedMonth(games, '', 2027), '2026-12');
-  const busy = ['2026-11-01', '2026-11-08', '2026-11-22', '2026-12-02'].map((date) => game(date, '화성 FC', '수원 삼성'));
-  assert.equal(lastPlayedMonth(busy, '화성 FC', 2027), '2026-11');
-  assert.equal(lastPlayedMonth([], '화성 FC', 2027), null);
+test('past games are the team\'s own, with a score, oldest first', () => {
+  const games = [
+    m(1, '2026-12-02', '대구 FC', '화성 FC', { homeScore: 1, awayScore: 1 }),
+    m(2, '2026-03-08', '화성 FC', '김해 FC 2008', { homeScore: 2, awayScore: 0 }),
+    m(3, '2026-03-08', '수원 FC', '경남 FC', { homeScore: 2, awayScore: 0 }),
+    m(4, '2026-04-08', '화성 FC', '경남 FC'),
+    m(5, '2027-03-08', '화성 FC', '경남 FC', { homeScore: 0, awayScore: 0 }),
+  ];
+  assert.deepEqual(finishedGames(games, '화성 FC', '2027-01-02').map((x) => x.id), [2, 1]);
+  assert.deepEqual(finishedGames(games, '', '2027-01-02'), []);
+});
+
+test('a game written down in one tap claims nothing the fan did not say', () => {
+  const game = m(1, '2026-03-08', '화성 FC', '김해 FC 2008', { homeScore: 2, awayScore: 0, league: 'K2' });
+  const log = attendedLog(game, 'a');
+  assert.ok(sameMatch(log, game));
+  assert.equal(log.homeScore, 2);
+  assert.equal(log.rating, null);
+  assert.equal(log.refereeScore, null);
+  assert.equal(log.weather, '');
+  const { mates, alone } = companionRecords([log], () => '승');
+  assert.deepEqual([mates, alone], [[], null]);
 });

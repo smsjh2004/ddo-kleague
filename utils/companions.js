@@ -56,6 +56,7 @@ export function companionRecords(logs, outcomeOf) {
     else if (outcome === '패') row.losses += 1;
   };
   logs.forEach((log) => {
+    if (log.companion === '') return; // not written down
     const people = companionsOf(log);
     (people.length > 0 ? people : [ALONE]).forEach((name) => add(name, outcomeOf(log)));
   });

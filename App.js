@@ -58,6 +58,9 @@ import MyPageScreen from './screens/MyPageScreen';
 import AppAlertHost from './components/AppAlertHost';
 import TabBar from './components/ui/TabBar';
 import AchievementModal from './components/AchievementModal';
+import PastGamesScreen from './screens/PastGamesScreen';
+import { attendedLog } from './utils/recentMatches';
+import { newId } from './utils/ids';
 import SaveStamp, { showSaveStamp } from './components/SaveStamp';
 import RewardSheet, { showReward } from './components/RewardSheet';
 import useSchedule from './hooks/useSchedule';
@@ -88,7 +91,8 @@ export default function App() {
   const [customAccent, setCustomAccentState] = useState('');
   const [isPremium, setIsPremiumState] = useState(false);
   const [adFreeUntil, setAdFreeUntilState] = useState(0);
-  const [activeTab, setActiveTab] = useState('schedule'); // schedule, record, analysis, wallet, mypage
+  const [activeTab, setActiveTab] = useState('schedule'); // schedule, record, analysis, wallet, mypage, past
+  const [pastGames, setPastGames] = useState({}); // { season, from } for the 'past' screen
   const [writeAutofill, setWriteAutofill] = useState(null);
   const [logs, setLogs] = useState([]);
   const [isWriting, setIsWriting] = useState(false);
@@ -97,6 +101,7 @@ export default function App() {
   const [expenses, setExpenses] = useState([]);
   const [focusedLogId, setFocusedLogId] = useState(null);
   const [editingLog, setEditingLog] = useState(null);
+  const [editStep, setEditStep] = useState(1);
   const schedule = useSchedule();
   const [goods, setGoods] = useState([]);
   const [goodsLogLinks, setGoodsLogLinksState] = useState([]);
@@ -199,6 +204,10 @@ export default function App() {
     };
     void ask().catch(() => {});
   }, [configReady, readyUserId, isNewHere]);
+  // The next login starts on the schedule, unless a friend's invite is waiting on 마이.
+  useEffect(() => {
+    if (isNewHere && !pendingFriendCode) setActiveTab('schedule');
+  }, [isNewHere, pendingFriendCode]);
   const character = useCharacter({ userId: readyUserId, logs, myTeam, goods, goodsLogLinks, send: (op) => outbox.current?.push(op) });
   const applyCharacterRef = useRef(null);
   applyCharacterRef.current = character.applyRemote;
@@ -495,6 +504,25 @@ export default function App() {
     else showSaveStamp(newLog, points, unlock);
   };
 
+  const openPastGames = (from, season) => {
+    setPastGames({ season, from });
+    setActiveTab('past');
+  };
+
+  // Several games the fan went to, saved at once with one sheet for all of them.
+  const handleSavePastGames = (matches) => {
+    const added = matches.map((m) => attendedLog(m, newId()));
+    const nextLogs = [...added, ...logs];
+    const unlockedIn = (list) => getAchievements(list, myTeam, goods, goodsLogLinks).filter((a) => a.unlocked).length;
+    const today = localToday();
+    const gained = (list) => earnings(list, today, unlockedIn(list), { goods: goods.length, bingoLines: totalBingoLines(list, myTeam), adPoints: character.closet.ad?.points || 0, adWatched: cleanAd(character.closet.ad).watched });
+    const gain = earningsGained(gained(logs), gained(nextLogs));
+    editList('logs', setLogs, (rows) => [...added, ...rows]);
+    send(...added.map((log) => ({ type: 'upsertLog', id: log.id, item: log })));
+    setActiveTab('record');
+    showReward({ gain, look: character.look, mood: 'win', title: `${added.length}경기를 기록했어요` });
+  };
+
   const handleDeleteLog = async (logId) => {
     editList('logs', setLogs, removeWhere((l) => l.id === logId));
     // Also clean up any expenses associated with this log
@@ -751,7 +779,7 @@ export default function App() {
       <StatusBar barStyle={theme === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={statusBg} />
       
       {/* Dynamic Header (hidden on My Page so its own navy card sits at the very top) */}
-      {activeTab !== 'mypage' && (
+      {activeTab !== 'mypage' && activeTab !== 'past' && (
         <View style={[styles.header, { backgroundColor: activeColors.bgApp, borderBottomColor: activeColors.borderColor }]}>
           <Text style={[styles.headerTitle, { color: isDark ? '#ffffff' : activeColors.brandNavy }]}>
             {getTabTitle()}
@@ -789,6 +817,7 @@ export default function App() {
               setWriteAutofill(matchDetails);
               setActiveTab('record');
             }}
+            onOpenPastGames={(season) => openPastGames('schedule', season)}
             onViewDiaryDetail={(logId) => {
               setFocusedLogId(logId);
               setIsWriting(false);
@@ -808,6 +837,7 @@ export default function App() {
               autofillData={writeAutofill}
               clearAutofill={() => setWriteAutofill(null)}
               editLogData={editingLog}
+              firstStep={editingLog ? editStep : 1}
               existingExpenses={expenses.filter((e) => e.matchId === editingLog?.id)}
               goods={goods}
               existingGoodsIds={goodsLogLinks.filter((l) => l.diary_log_id === editingLog?.id).map((l) => l.goods_id)}
@@ -837,15 +867,28 @@ export default function App() {
                   goodsLogLinks={goodsLogLinks}
                   onDeleteLog={handleDeleteLog}
                   onOpenWriteForm={() => setIsWriting(true)}
+                  onOpenPastGames={() => openPastGames('record')}
                   focusedLogId={focusedLogId}
                   clearFocusedLogId={() => setFocusedLogId(null)}
-                  onEditLog={(log) => {
+                  onEditLog={(log, step = 1) => {
+                    setEditStep(step);
                     setEditingLog(log);
                     setIsWriting(true);
                   }}
                 />
             </View>
           )
+        )}
+        {activeTab === 'past' && (
+          <PastGamesScreen
+            theme={theme}
+            schedule={schedule}
+            logs={logs}
+            myTeam={myTeam}
+            season={pastGames.season}
+            onSave={handleSavePastGames}
+            onClose={() => setActiveTab(pastGames.from)}
+          />
         )}
         {activeTab === 'analysis' && (
           <AnalysisScreen
@@ -902,7 +945,7 @@ export default function App() {
 
       {/* Premium Bottom Tab Navigation Bar (hidden while writing a diary entry so the wizard flow gets full-screen focus) */}
       {!isWriting && ['schedule', 'record', 'wallet', 'mypage'].includes(activeTab) && <AdBanner hidden={isAdFree} />}
-      {!isWriting && <TabBar active={activeTab} onChange={setActiveTab} theme={theme} />}
+      {!isWriting && activeTab !== 'past' && <TabBar active={activeTab} onChange={setActiveTab} theme={theme} />}
       <AppAlertHost theme={theme} />
       <SaveStamp theme={theme} />
       <RewardSheet theme={theme} />

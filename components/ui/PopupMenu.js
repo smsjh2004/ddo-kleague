@@ -13,8 +13,9 @@ const DANGER = { light: '#D92D20', dark: '#FDA29B' };
 // `items`: [{ icon, label, onPress, danger, selected }]. Items with `selected`
 // set are a choice and show a check on the current one. An item runs after the
 // popup is gone, so it may open an alert or a sheet.
+// `above` opens it over the button even when there is room below.
 // `children` is the button's content; a function also gets whether it is open.
-export default function PopupMenu({ theme = 'light', items, align = 'right', style, hitSlop, accessibilityLabel, children }) {
+export default function PopupMenu({ theme = 'light', items, align = 'right', above = false, style, hitSlop, accessibilityLabel, children }) {
   const colors = Colors[theme];
   const { width, height } = useWindowDimensions();
   const reduce = useReduceMotion();
@@ -24,10 +25,10 @@ export default function PopupMenu({ theme = 'light', items, align = 'right', sty
 
   const open = () => {
     button.current?.measureInWindow((x, y, w, h) => {
-      const up = y + h + items.length * ROW > height - 80;
+      const up = above || y + h + items.length * ROW > height - 80;
       setPlace({
         ...(align === 'left' ? { left: Math.max(EDGE, x) } : { right: Math.max(EDGE, width - x - w) }),
-        ...(up ? { bottom: height - y } : { top: y + h - 4 }),
+        ...(up ? { bottom: height - y + (above ? 8 : 0) } : { top: y + h - 4 }),
         transformOrigin: `${up ? 'bottom' : 'top'} ${align}`,
       });
       shown.setValue(0);

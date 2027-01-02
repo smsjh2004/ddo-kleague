@@ -98,9 +98,9 @@ const logRow = (userId, log) => ({
   photo_url: log.photo || null,
   photo_urls: log.photos && log.photos.length > 0 ? log.photos : null,
   review: log.review || '',
-  companion: log.companion || '혼관',
+  companion: log.companion ?? '혼관',
   companion_friend_ids: log.companionFriendIds && log.companionFriendIds.length > 0 ? log.companionFriendIds : null,
-  weather: log.weather || '☀️맑음',
+  weather: log.weather ?? '☀️맑음',
   referee_score: log.refereeScore,
   // Left out by logs from before it existed, so they never overwrite it.
   ...(log.refereeName === undefined ? null : { referee_name: log.refereeName || null }),
@@ -253,9 +253,9 @@ export async function listDiaryLogs(userId) {
     photos: r.photo_urls && r.photo_urls.length > 0 ? r.photo_urls : (r.photo_url ? [r.photo_url] : []),
     photo: r.photo_url || (r.photo_urls && r.photo_urls[0]) || null,
     review: r.review || '',
-    companion: r.companion || '혼관',
+    companion: r.companion ?? '혼관',
     companionFriendIds: r.companion_friend_ids || [],
-    weather: r.weather || '☀️맑음',
+    weather: r.weather ?? '☀️맑음',
     refereeScore: r.referee_score,
     refereeName: r.referee_name || '',
   }));

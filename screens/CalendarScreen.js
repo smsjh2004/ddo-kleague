@@ -27,7 +27,7 @@ import CoachMarks from '../components/CoachMarks';
 import { busyMonth } from '../utils/coachMarks';
 import { Radius, statusColors } from '../constants/theme';
 import { storage } from '../utils/storage';
-import { findLogForMatch, lastPlayedMonth, offScheduleMatches, recentUnloggedMatches, toAutofill } from '../utils/recentMatches';
+import { findLogForMatch, finishedGames, offScheduleMatches, recentUnloggedMatches, toAutofill } from '../utils/recentMatches';
 
 const NUDGE_DISMISSED_KEY = 'kleague_nudge_dismissed';
 
@@ -62,7 +62,7 @@ function Nudge({ isDark, navy, meta, title, onWrite, onClose }) {
   return (
     <View style={[styles.nudge, { backgroundColor: isDark ? '#222833' : navy }]}>
       <View style={{ flex: 1 }}>
-        {meta ? <Text style={styles.nudgeMeta}>{meta}</Text> : null}
+        <Text style={styles.nudgeMeta}>{meta}</Text>
         <Text style={styles.nudgeTitle} numberOfLines={1}>{title}</Text>
       </View>
       <TouchableOpacity style={styles.nudgeBtn} onPress={onWrite} accessibilityRole="button">
@@ -75,6 +75,26 @@ function Nudge({ isDark, navy, meta, title, onWrite, onClose }) {
   );
 }
 
+// Before the new fixtures are out: an invitation to write down the past season.
+function SeasonBanner({ isDark, season, onOpen, onClose }) {
+  const ink = isDark ? '#E6F7EE' : '#0B3B27';
+  const link = statusColors(isDark).done.fg;
+  return (
+    <View style={[styles.seasonBanner, { backgroundColor: isDark ? '#153527' : '#DDF3E6' }]}>
+      <TouchableOpacity style={styles.seasonBannerBody} onPress={onOpen} activeOpacity={0.7} accessibilityRole="button">
+        <Text style={[styles.seasonBannerTitle, { color: ink }]}>{season} 시즌을 기억해 볼까요?</Text>
+        <View style={styles.seasonBannerLink}>
+          <Text style={[styles.seasonBannerLinkText, { color: link }]}>직관 일괄등록 하러 가기</Text>
+          <Ionicons name="chevron-forward" size={16} color={link} />
+        </View>
+      </TouchableOpacity>
+      <TouchableOpacity onPress={onClose} style={styles.nudgeClose} accessibilityRole="button" accessibilityLabel="알림 닫기">
+        <Ionicons name="close" size={18} color={ink} />
+      </TouchableOpacity>
+    </View>
+  );
+}
+
 export default function CalendarScreen({
   theme = 'light',
   logs = [],
@@ -82,6 +102,7 @@ export default function CalendarScreen({
   schedule,
   isAdFree = false,
   onWriteDiary,
+  onOpenPastGames,
   onViewDiaryDetail,
 }) {
   const matchesSource = schedule;
@@ -170,16 +191,14 @@ export default function CalendarScreen({
     [matchesSource, year],
   );
   // Before the fixtures come out the calendar is empty: lead to the past season.
-  const pastMonth = useMemo(
-    () => (hasSeasonSchedule || year < LATEST_SEASON ? null : lastPlayedMonth(matchesSource, cleanMyTeam, year)),
-    [hasSeasonSchedule, matchesSource, cleanMyTeam, year],
-  );
-  const pastNudgeId = pastMonth && `season-${pastMonth.slice(0, 4)}`;
-  const openPastSeason = () => {
-    const [y, m] = pastMonth.split('-').map(Number);
-    setSelectedDay(null);
-    setCurrentDate(new Date(y, m - 1, 1));
-  };
+  // It goes once every game of that season is written down.
+  const pastSeason = useMemo(() => {
+    if (hasSeasonSchedule || year < LATEST_SEASON) return null;
+    const games = finishedGames(matchesSource, cleanMyTeam, todayStr);
+    const season = seasonsIn(games).find((s) => s < year);
+    return games.some((m) => m.date.startsWith(`${season}-`) && !findLogForMatch(logs, m)) ? season : null;
+  }, [hasSeasonSchedule, matchesSource, cleanMyTeam, todayStr, logs, year]);
+  const pastNudgeId = pastSeason && `season-${pastSeason}`;
   const selectedDate = selectedDay ? `${monthStr}-${String(selectedDay).padStart(2, '0')}` : '';
 
   // Games only the diary knows. They have no league, so picking one leaves them out.
@@ -433,13 +452,7 @@ export default function CalendarScreen({
         })()}
 
         {!nudge && pastNudgeId && dismissed && !dismissed.includes(pastNudgeId) && (
-          <Nudge
-            isDark={isDark}
-            navy={activeColors.brandNavy}
-            title={`${pastMonth.slice(0, 4)} 시즌 직관`}
-            onWrite={openPastSeason}
-            onClose={() => dismissNudge(pastNudgeId)}
-          />
+          <SeasonBanner isDark={isDark} season={pastSeason} onOpen={() => onOpenPastGames(pastSeason)} onClose={() => dismissNudge(pastNudgeId)} />
         )}
 
         <View style={styles.monthHeader}>
@@ -1158,6 +1171,11 @@ const styles = StyleSheet.create({
   nudgeBtn: { backgroundColor: '#FFFFFF', borderRadius: 10, paddingHorizontal: 14, minHeight: 40, justifyContent: 'center' },
   nudgeBtnText: { fontSize: 14, fontWeight: '800' },
   nudgeClose: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  seasonBanner: { flexDirection: 'row', alignItems: 'flex-start', borderRadius: 18, marginBottom: 16 },
+  seasonBannerBody: { flex: 1, paddingLeft: 18, paddingVertical: 16, gap: 8 },
+  seasonBannerTitle: { fontSize: 18, lineHeight: 25, fontWeight: '900' },
+  seasonBannerLink: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  seasonBannerLinkText: { fontSize: 14.5, lineHeight: 20, fontWeight: '700' },
   monthHeader: {
     flexDirection: 'row',
     alignItems: 'center',

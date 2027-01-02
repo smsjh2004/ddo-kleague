@@ -52,6 +52,7 @@ export default function DiaryWriteScreen({
   autofillData,
   clearAutofill,
   editLogData,
+  firstStep = 1,
   existingExpenses,
   goods = [],
   existingGoodsIds = [],
@@ -64,7 +65,7 @@ export default function DiaryWriteScreen({
   onViewLog,
 }) {
   const insets = useSafeAreaInsets();
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState(firstStep);
   const [newGoodsModalVisible, setNewGoodsModalVisible] = useState(false);
   
   // Form State

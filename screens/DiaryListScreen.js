@@ -32,6 +32,7 @@ import CoachMarks from '../components/CoachMarks';
 import { sampleLog } from '../utils/coachMarks';
 import { getTodayString } from '../utils/date';
 import { BUNDLED_SCHEDULE } from '../utils/schedule';
+import PopupMenu from '../components/ui/PopupMenu';
 import KebabMenu from '../components/ui/KebabMenu';
 
 const OUTCOME_OPTIONS = [
@@ -50,6 +51,9 @@ const PHOTO_CORNERS = {
   large: { borderTopLeftRadius: 18, borderTopRightRadius: 18 },
 };
 
+// The write form's step with the photos.
+const PHOTO_STEP = 2;
+
 const VIEW_MODE_KEY = 'kleague_diarylist_viewmode_v2';
 
 export default function DiaryListScreen({
@@ -64,6 +68,7 @@ export default function DiaryListScreen({
   isAdFree = false,
   onDeleteLog,
   onOpenWriteForm,
+  onOpenPastGames,
   writeAutofill,
   setWriteAutofill,
   focusedLogId,
@@ -71,6 +76,10 @@ export default function DiaryListScreen({
   onEditLog,
 }) {
   const [selectedLog, setSelectedLog] = useState(null);
+  const registerItems = [
+    { icon: 'checkmark-done-outline', label: '일괄 등록하기', onPress: onOpenPastGames },
+    { icon: 'create-outline', label: '개별 등록하기', onPress: onOpenWriteForm },
+  ];
   const coach = { filter: useRef(null), first: useRef(null) };
   // No entries yet: the guide shows one pretend entry so there is a card to point at.
   const [coachSample, setCoachSample] = useState(null);
@@ -186,6 +195,7 @@ export default function DiaryListScreen({
 
   const isDark = theme === 'dark';
   const activeColor = isDark ? activeColors.brandRed : activeColors.brandNavy;
+  const addColors = isDark ? { bg: '#1B2A45', ink: '#84ADFF' } : { bg: '#E6EEFB', ink: '#2E5AAC' };
   const activeTintBg = isDark ? 'rgba(238, 50, 36, 0.15)' : 'rgba(0, 28, 72, 0.06)';
   const activeTextColor = isDark ? '#ffffff' : activeColors.brandNavy;
 
@@ -272,12 +282,15 @@ export default function DiaryListScreen({
             <Text style={[styles.emptyText, { color: activeColors.textMuted }]}>
               {isFiltered ? '조건에 맞는 일지가 없어요' : '아직 일지가 없어요'}
             </Text>
-            <TouchableOpacity
-              style={[styles.writeBtn, { backgroundColor: activeColors.brandNavy }]}
-              onPress={() => (isFiltered ? clearFilter() : onOpenWriteForm())}
-            >
-              <Text style={styles.writeBtnText}>{isFiltered ? '필터 초기화' : '일지 쓰기'}</Text>
-            </TouchableOpacity>
+            {isFiltered ? (
+              <TouchableOpacity style={[styles.writeBtn, { backgroundColor: activeColors.brandNavy }]} onPress={clearFilter} accessibilityRole="button">
+                <Text style={styles.writeBtnText}>필터 초기화</Text>
+              </TouchableOpacity>
+            ) : (
+              <PopupMenu theme={theme} items={registerItems} style={[styles.writeBtn, { backgroundColor: activeColors.brandNavy }]}>
+                <Text style={styles.writeBtnText}>일지 쓰기</Text>
+              </PopupMenu>
+            )}
           </View>
         )}
         renderItem={({ item: log, index: logIndex }) => <View ref={logIndex === 0 ? coach.first : undefined} collapsable={false}><StaggerItem clock={entrance} index={logIndex}>{(() => {
@@ -334,7 +347,7 @@ export default function DiaryListScreen({
                         <Text style={styles.simOutcomeBadgeText}>{outcome}</Text>
                       </View>
                     </View>
-                    <Text style={[styles.simStarsText, { color: activeTextColor }]}>⭐ {log.rating}</Text>
+                    {log.rating ? <Text style={[styles.simStarsText, { color: activeTextColor }]}>⭐ {log.rating}</Text> : null}
                   </View>
                 </TouchableOpacity>
               );
@@ -400,6 +413,12 @@ export default function DiaryListScreen({
                       {place ? <Text style={[styles.tlMeta, { color: activeColors.textMuted }]} numberOfLines={1}>{place}</Text> : null}
                     </View>
                     {thumb && <Animated.Image resizeMethod="resize" {...transition.thumbProps(log.id)} source={{ uri: thumb }} style={[styles.tlThumb, { opacity: transition.thumbOpacity(log.id) }]} />}
+                    {!thumb && (
+                      <TouchableOpacity onPress={() => onEditLog?.(log, PHOTO_STEP)} style={[styles.tlAdd, { backgroundColor: addColors.bg, borderColor: addColors.ink }]} activeOpacity={0.6} accessibilityRole="button" accessibilityLabel="사진 등록하기">
+                        <Ionicons name="camera" size={22} color={addColors.ink} />
+                        <Text style={[styles.tlAddText, { color: addColors.ink }]}>사진{'\n'}등록하기</Text>
+                      </TouchableOpacity>
+                    )}
                   </PressableScale>
                 </View>
               );
@@ -421,9 +440,12 @@ export default function DiaryListScreen({
                   {cardPhotos[0] ? (
                     <Animated.Image resizeMethod="resize" {...transition.thumbProps(log.id)} source={{ uri: cardPhotos[0] }} style={[styles.photoCardImg, { opacity: transition.thumbOpacity(log.id) }]} />
                   ) : (
-                    <View style={styles.photoCardEmpty}>
-                      <Ionicons name="image-outline" size={26} color={activeColors.textMuted} />
-                    </View>
+                    <TouchableOpacity onPress={() => onEditLog?.(log, PHOTO_STEP)} style={styles.photoCardEmpty} activeOpacity={0.6} accessibilityRole="button">
+                      <View style={[styles.photoCardAdd, { backgroundColor: addColors.bg, borderColor: addColors.ink }]}>
+                        <Ionicons name="camera" size={20} color={addColors.ink} />
+                        <Text style={[styles.photoCardAddText, { color: addColors.ink }]}>사진 등록하기</Text>
+                      </View>
+                    </TouchableOpacity>
                   )}
                   <View style={[styles.photoCardBadge, { backgroundColor: badge.bg }]}>
                     <Text style={[styles.photoCardBadgeText, { color: badge.ink }]}>{badge.text}</Text>
@@ -442,7 +464,7 @@ export default function DiaryListScreen({
                   </View>
                   <View style={styles.photoCardRow}>
                     <Text style={[styles.photoCardMeta, { color: activeColors.textMuted }]} numberOfLines={1}>{[log.date.replace(/-/g, '.'), place].filter(Boolean).join(' · ')}</Text>
-                    <Text style={styles.photoCardStars} accessibilityLabel={`평점 ${log.rating}점`}>
+                    <Text style={styles.photoCardStars} accessibilityLabel={log.rating ? `평점 ${log.rating}점` : '평점 없음'}>
                       {'★'.repeat(log.rating || 0)}<Text style={{ color: activeColors.borderColor }}>{'★'.repeat(5 - (log.rating || 0))}</Text>
                     </Text>
                   </View>
@@ -699,18 +721,15 @@ export default function DiaryListScreen({
         )}
       />
       {/* Floating Action Button for writing new log */}
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="일지 쓰기"
-        style={[
-          styles.fabBtn,
-          {
-            backgroundColor: theme === 'dark' ? activeColors.brandRed : activeColors.brandNavy,
-          }
-        ]}
-        onPress={() => onOpenWriteForm()}
-        activeOpacity={0.8}
+      <PopupMenu
+        theme={theme}
+        items={registerItems}
+        above
+        accessibilityLabel="일지 쓰기"
+        style={[styles.fabBtn, { backgroundColor: isDark ? activeColors.brandRed : activeColors.brandNavy }]}
       >
         <Ionicons name="add" size={32} color="#ffffff" />
-      </TouchableOpacity>
+      </PopupMenu>
       <CoachMarks
         id="record"
         theme={theme}
@@ -1009,10 +1028,14 @@ const styles = StyleSheet.create({
   tlPillText: { fontSize: 12, fontWeight: '900' },
   tlScore: { fontSize: 20, fontWeight: '900', fontVariant: ['tabular-nums'] },
   tlMeta: { fontSize: 12, fontWeight: '600' },
+  tlAdd: { width: 78, margin: 10, marginLeft: 0, borderRadius: 12, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', gap: 4 },
+  tlAddText: { fontSize: 12.5, lineHeight: 17, fontWeight: '800', textAlign: 'center' },
   tlThumb: { width: 72, alignSelf: 'stretch' },
   photoCardImage: { height: 180, alignItems: 'center', justifyContent: 'center' },
   photoCardImg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' },
-  photoCardEmpty: { alignItems: 'center', gap: 6 },
+  photoCardEmpty: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+  photoCardAdd: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 20, borderRadius: 14, borderWidth: 1.5 },
+  photoCardAddText: { fontSize: 15, fontWeight: '800' },
   photoCardBadge: { position: 'absolute', top: 12, left: 12, borderRadius: 6, paddingHorizontal: 9, paddingVertical: 4 },
   photoCardBadgeText: { fontSize: 12, fontWeight: '900' },
   photoCardCount: {

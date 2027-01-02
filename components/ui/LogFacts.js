@@ -41,18 +41,19 @@ export default function LogFacts({ theme, log, goods = [], expenses = [], onExpa
     setHeight(e.nativeEvent.layout.height);
   };
   const colors = Colors[theme];
-  const companion = log.companion || '혼관';
+  const companion = log.companion ?? '혼관';
   const weather = plain(log.weather);
   const judged = log.refereeScore !== undefined && log.refereeScore !== null;
 
   const rows = [
-    ['함께', companion],
+    companion && ['함께', companion],
     weather && ['날씨', weather],
     judged && ['판정', `${log.refereeScore}점`],
     log.refereeName && ['심판', log.refereeName],
     goods.length > 0 && ['착용', goods.map((g) => g.name).join(', ')],
     ...expenses.map((e) => [CATEGORY[e.category] || '기타', `${formatWon(e.amount)}${e.memo ? ` · ${e.memo}` : ''}`]),
   ].filter(Boolean);
+  if (rows.length === 0) return null;
 
   return (
     <View>
