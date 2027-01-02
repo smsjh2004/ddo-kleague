@@ -1,7 +1,9 @@
 // First-visit coach marks: dims the screen, lights up one part at a time and
 // explains it in a speech bubble. Each screen passes its own steps; once the
 // last step (or 건너뛰기) is pressed the account remembers the screen and never
-// shows it again, on any phone.
+// shows it again, on any phone. Without an `id` the guide was asked for: it runs
+// every time. `before` and `after` count the steps of the same guide shown by
+// another CoachMarks, and onFinish hears whether the fan skipped the rest.
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, PixelRatio, Platform, View, Text, TouchableOpacity, StyleSheet, useWindowDimensions } from 'react-native';
 import Modal from './ui/AppModal';
@@ -84,7 +86,7 @@ async function reveal(step) {
   });
 }
 
-export default function CoachMarks({ id, steps, theme = 'light', active = true, delay = 700, onFinish }) {
+export default function CoachMarks({ id, steps, theme = 'light', active = true, delay = 700, before = 0, after = 0, onFinish }) {
   const screen = useWindowDimensions();
   const colors = Colors[theme] || Colors.light;
   const isDark = theme === 'dark';
@@ -140,19 +142,19 @@ export default function CoachMarks({ id, steps, theme = 'light', active = true, 
     if (!active || index >= 0) return undefined;
     let cancelled = false;
     (async () => {
-      const [needed] = await Promise.all([!USE_DUMMY_DATA && supabase && needsGuide(supabase, storage, id).catch(() => false), wait(delay)]);
+      const [needed] = await Promise.all([!id || (!USE_DUMMY_DATA && supabase && needsGuide(supabase, storage, id).catch(() => false)), wait(delay)]);
       if (!needed) return;
       if (!cancelled && alive.current) show(0);
     })();
     return () => { cancelled = true; };
   }, [active, id]);
 
-  const finish = () => {
+  const finish = (skipped) => {
     if (closed.current) return;
     closed.current = true;
-    void finishGuide(supabase, storage, id).catch(() => {});
+    if (id) void finishGuide(supabase, storage, id).catch(() => {});
     // The screen goes back to normal under the dim, then the dim lifts.
-    onFinish?.();
+    onFinish?.(skipped);
     fade(cover, 1, ms(120));
     fade(bubbleIn, 0, ms(120));
     fade(root, 0, ms(260)).then(() => {
@@ -164,19 +166,20 @@ export default function CoachMarks({ id, steps, theme = 'light', active = true, 
 
   const next = () => {
     if (busy.current || closed.current) return;
-    if (index + 1 >= stepsRef.current.length) finish();
+    if (index + 1 >= stepsRef.current.length) finish(false);
     else show(index + 1);
   };
 
   if (index < 0 || !active) return null;
   const step = steps[index];
-  const total = steps.length;
+  const total = before + steps.length + after;
+  const at = before + index;
   const bubble = bubbleFor(hole, screen, bubbleH ? { height: bubbleH } : null);
   const ink = isDark ? '#FFFFFF' : colors.brandNavy;
   const accent = isDark ? '#FF6B5E' : '#F26522';
 
   return (
-    <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={finish}>
+    <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={() => finish(true)}>
       <Animated.View style={[StyleSheet.absoluteFill, { opacity: root }]}>
         <TouchableOpacity activeOpacity={1} onPress={next} style={StyleSheet.absoluteFill} accessible={false} />
         <Svg pointerEvents="none" width={screen.width} height={screen.height} style={StyleSheet.absoluteFill}>
@@ -206,8 +209,8 @@ export default function CoachMarks({ id, steps, theme = 'light', active = true, 
             />
           ) : null}
           <View style={styles.headRow}>
-            <Text style={[styles.count, { color: accent }]}>{index + 1} / {total}</Text>
-            <TouchableOpacity onPress={finish} hitSlop={10} accessibilityRole="button" accessibilityLabel="안내 건너뛰기">
+            <Text style={[styles.count, { color: accent }]}>{at + 1} / {total}</Text>
+            <TouchableOpacity onPress={() => finish(true)} hitSlop={10} accessibilityRole="button" accessibilityLabel="안내 건너뛰기">
               <Text style={[styles.skip, { color: colors.textMuted }]}>건너뛰기</Text>
             </TouchableOpacity>
           </View>
@@ -215,12 +218,12 @@ export default function CoachMarks({ id, steps, theme = 'light', active = true, 
           {step.body ? <Text style={[styles.body, { color: colors.textBody }]}>{step.body}</Text> : null}
           <View style={styles.footRow}>
             <View style={styles.dots}>
-              {steps.map((_, i) => (
-                <View key={i} style={[styles.dot, { backgroundColor: i === index ? accent : colors.borderColor, width: i === index ? 16 : 6 }]} />
+              {Array.from({ length: total }, (_, i) => (
+                <View key={i} style={[styles.dot, { backgroundColor: i === at ? accent : colors.borderColor, width: i === at ? 16 : 6 }]} />
               ))}
             </View>
             <TouchableOpacity onPress={next} style={[styles.nextBtn, { backgroundColor: ink }]} accessibilityRole="button">
-              <Text style={[styles.nextText, { color: isDark ? '#0B1F45' : '#FFFFFF' }]}>{index + 1 >= total ? '시작하기' : '다음'}</Text>
+              <Text style={[styles.nextText, { color: isDark ? '#0B1F45' : '#FFFFFF' }]}>{at + 1 < total ? '다음' : id ? '시작하기' : '확인'}</Text>
             </TouchableOpacity>
           </View>
         </Animated.View>

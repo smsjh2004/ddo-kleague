@@ -4,7 +4,7 @@ import Modal from './ui/AppModal';
 import { Colors } from '../constants/Colors';
 import { Gold } from '../constants/theme';
 import { useReduceMotion } from '../utils/motion';
-import TeamBadge from './TeamBadge';
+import StampTicket, { stampStyle, ticketStyle } from './StampTicket';
 import StampMark from './ui/StampMark';
 
 // Long enough to read the points; a tap closes it sooner.
@@ -81,7 +81,7 @@ export default function SaveStamp({ theme = 'light' }) {
       <Pressable style={styles.fill} onPress={() => finish.current()} accessibilityRole="button" accessibilityLabel={points > 0 ? `직관 기록 완료, ${points.toLocaleString()}포인트 받음, 닫기` : '직관 기록 완료, 닫기'}>
         <Animated.View style={[StyleSheet.absoluteFill, styles.dim, { opacity: ticket }]} />
         <Animated.View
-          style={[styles.ticket, { backgroundColor: colors.bgCard }, {
+          style={[ticketStyle, { backgroundColor: colors.bgCard }, {
             opacity: ticket,
             transform: [
               { translateY: ticket.interpolate({ inputRange: [0, 1], outputRange: [60, 0] }) },
@@ -89,18 +89,7 @@ export default function SaveStamp({ theme = 'light' }) {
             ],
           }]}
         >
-          <Text style={[styles.meta, { color: colors.textMuted }]} numberOfLines={1}>{[log.date.replace(/-/g, '.'), log.stadium].filter(Boolean).join(' · ')}</Text>
-          <View style={styles.match}>
-            <View style={styles.team}>
-              <TeamBadge teamName={log.homeTeam} size={36} />
-              <Text style={[styles.name, { color: colors.textBody }]} numberOfLines={1}>{log.homeTeam}</Text>
-            </View>
-            <Text style={[styles.score, { color: ink }]}>{log.homeScore} : {log.awayScore}</Text>
-            <View style={styles.team}>
-              <TeamBadge teamName={log.awayTeam} size={36} />
-              <Text style={[styles.name, { color: colors.textBody }]} numberOfLines={1}>{log.awayTeam}</Text>
-            </View>
-          </View>
+          <StampTicket log={log} theme={theme} />
           {points > 0 ? (
             <Animated.View
               style={[styles.earned, {
@@ -112,7 +101,7 @@ export default function SaveStamp({ theme = 'light' }) {
               <Text style={[styles.earnedText, { color: ink }]}>+{points.toLocaleString()}</Text>
             </Animated.View>
           ) : null}
-          <StampMark size={96} slam delay={420} onLand={() => landed.current()} style={styles.stamp} />
+          <StampMark size={96} slam delay={420} onLand={() => landed.current()} style={stampStyle} />
         </Animated.View>
       </Pressable>
     </Modal>
@@ -122,15 +111,8 @@ export default function SaveStamp({ theme = 'light' }) {
 const styles = StyleSheet.create({
   fill: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28 },
   dim: { backgroundColor: 'rgba(0, 18, 46, 0.6)' },
-  ticket: { width: '100%', maxWidth: 340, borderRadius: 18, paddingHorizontal: 18, paddingTop: 20, paddingBottom: 78 },
-  meta: { fontSize: 13, fontWeight: '600', textAlign: 'center' },
-  match: { flexDirection: 'row', alignItems: 'center', marginTop: 18 },
-  team: { flex: 1, alignItems: 'center', gap: 8 },
-  name: { fontSize: 13, fontWeight: '800' },
-  score: { fontSize: 34, fontWeight: '900', fontVariant: ['tabular-nums'] },
   earned: { position: 'absolute', left: 20, bottom: 24, flexDirection: 'row', alignItems: 'center', gap: 6 },
   earnedText: { fontSize: 17, fontWeight: '900', fontVariant: ['tabular-nums'] },
   coin: { width: 20, height: 20, borderRadius: 10, backgroundColor: Gold, alignItems: 'center', justifyContent: 'center' },
   coinText: { color: '#5A4200', fontSize: 12, fontWeight: '900' },
-  stamp: { right: 14, bottom: -24 },
 });

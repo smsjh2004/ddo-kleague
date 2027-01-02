@@ -121,7 +121,6 @@ export default function LoginScreen({ theme = 'light', onLoggedIn }) {
               <AppleButton dark={isDark} radius={styles.loginBtn.borderRadius} style={styles.appleBtn} onPress={() => login('apple')} />
             </View>
           )}
-          <Text style={[styles.legal, { color: activeColors.textMuted }]}>만 14세 이상만 이용할 수 있어요.</Text>
         </View>
       </View>
     </SafeAreaView>
@@ -152,5 +151,4 @@ const styles = StyleSheet.create({
   appleBtn: { width: '100%', height: 54 },
   disabled: { opacity: 0.6 },
   loginText: { color: '#191919', fontSize: 16, fontWeight: '800' },
-  legal: { fontSize: 11, fontWeight: '500', textAlign: 'center' },
 });

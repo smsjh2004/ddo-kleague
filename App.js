@@ -61,6 +61,7 @@ import AchievementModal from './components/AchievementModal';
 import PastGamesScreen from './screens/PastGamesScreen';
 import { attendedLog } from './utils/recentMatches';
 import { newId } from './utils/ids';
+import StampFlip from './components/StampFlip';
 import SaveStamp, { showSaveStamp } from './components/SaveStamp';
 import RewardSheet, { showReward } from './components/RewardSheet';
 import useSchedule from './hooks/useSchedule';
@@ -92,6 +93,7 @@ export default function App() {
   const [isPremium, setIsPremiumState] = useState(false);
   const [adFreeUntil, setAdFreeUntilState] = useState(0);
   const [activeTab, setActiveTab] = useState('schedule'); // schedule, record, analysis, wallet, mypage, past
+  const [savedGames, setSavedGames] = useState(null); // { logs, points, guide } from registering until the stamps or the guide are closed
   const [pastGames, setPastGames] = useState({}); // { season, from } for the 'past' screen
   const [writeAutofill, setWriteAutofill] = useState(null);
   const [logs, setLogs] = useState([]);
@@ -509,7 +511,7 @@ export default function App() {
     setActiveTab('past');
   };
 
-  // Several games the fan went to, saved at once with one sheet for all of them.
+  // Several games the fan went to, saved at once, their tickets stamped one after another.
   const handleSavePastGames = (matches) => {
     const added = matches.map((m) => attendedLog(m, newId()));
     const nextLogs = [...added, ...logs];
@@ -519,8 +521,13 @@ export default function App() {
     const gain = earningsGained(gained(logs), gained(nextLogs));
     editList('logs', setLogs, (rows) => [...added, ...rows]);
     send(...added.map((log) => ({ type: 'upsertLog', id: log.id, item: log })));
+    setSavedGames({ logs: added, points: gain.total, guide: false });
+  };
+
+  // The diary list opens after the stamps: loading it behind them makes them stutter.
+  const closeStamps = (guide) => {
     setActiveTab('record');
-    showReward({ gain, look: character.look, mood: 'win', title: `${added.length}경기를 기록했어요` });
+    setSavedGames((now) => (guide && now ? { ...now, guide: true } : null));
   };
 
   const handleDeleteLog = async (logId) => {
@@ -868,6 +875,9 @@ export default function App() {
                   onDeleteLog={handleDeleteLog}
                   onOpenWriteForm={() => setIsWriting(true)}
                   onOpenPastGames={() => openPastGames('record')}
+                  guideLogIds={savedGames?.guide ? savedGames.logs.map((log) => log.id) : null}
+                  onGuideEnd={() => setSavedGames(null)}
+                  holdGuide={!!savedGames}
                   focusedLogId={focusedLogId}
                   clearFocusedLogId={() => setFocusedLogId(null)}
                   onEditLog={(log, step = 1) => {
@@ -948,6 +958,16 @@ export default function App() {
       {!isWriting && activeTab !== 'past' && <TabBar active={activeTab} onChange={setActiveTab} theme={theme} />}
       <AppAlertHost theme={theme} />
       <SaveStamp theme={theme} />
+      {savedGames && !savedGames.guide && (
+        <StampFlip
+          theme={theme}
+          logs={savedGames.logs}
+          team={myTeam}
+          points={savedGames.points}
+          onDetails={() => closeStamps(true)}
+          onClose={() => closeStamps(false)}
+        />
+      )}
       <RewardSheet theme={theme} />
       <AchievementModal theme={theme} />
     </SafeAreaView>

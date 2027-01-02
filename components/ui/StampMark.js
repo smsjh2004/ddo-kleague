@@ -4,9 +4,11 @@ import { haptic, useReduceMotion } from '../../utils/motion';
 
 // The round "직관 완료" stamp. With `slam` it drops from above after `delay` ms
 // and calls `onLand` at the moment it hits; otherwise it is simply there.
-export default function StampMark({ size = 64, color = '#D92D20', slam = false, delay = 0, onLand, style }) {
+// With `progress` (0 = up, 1 = landed) the parent moves it.
+export default function StampMark({ size = 64, color = '#D92D20', slam = false, delay = 0, progress, onLand, style }) {
   const reduce = useReduceMotion();
-  const drop = useRef(new Animated.Value(slam && !reduce ? 0 : 1)).current;
+  const own = useRef(new Animated.Value(slam && !reduce ? 0 : 1)).current;
+  const drop = progress || own;
   const land = useRef(onLand);
   land.current = onLand;
 

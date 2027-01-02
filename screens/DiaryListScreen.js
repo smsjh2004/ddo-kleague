@@ -74,13 +74,19 @@ export default function DiaryListScreen({
   focusedLogId,
   clearFocusedLogId,
   onEditLog,
+  guideLogIds = null,
+  onGuideEnd,
+  holdGuide = false,
 }) {
   const [selectedLog, setSelectedLog] = useState(null);
   const registerItems = [
     { icon: 'checkmark-done-outline', label: '일괄 등록하기', onPress: onOpenPastGames },
     { icon: 'create-outline', label: '개별 등록하기', onPress: onOpenWriteForm },
   ];
-  const coach = { filter: useRef(null), first: useRef(null) };
+  const coach = { filter: useRef(null), first: useRef(null), photo: useRef(null), edit: useRef(null) };
+  // After games were registered at once: how to add the rest. It starts in the
+  // list and ends in the opened diary.
+  const [guideInDetail, setGuideInDetail] = useState(false);
   // No entries yet: the guide shows one pretend entry so there is a card to point at.
   const [coachSample, setCoachSample] = useState(null);
   const [filterVisible, setFilterVisible] = useState(false);
@@ -111,7 +117,9 @@ export default function DiaryListScreen({
   const seasons = React.useMemo(() => seasonsIn(logs), [logs]);
   // Deleting a season's last diary falls back to every season.
   const season = seasons.includes(seasonPick) ? seasonPick : 'all';
-  const [viewMode, setViewMode] = useState('ticket'); // ticket, large, simplified
+  const [savedViewMode, setViewMode] = useState('ticket'); // ticket, large, simplified
+  // The simple view has no photo button to point at.
+  const viewMode = guideLogIds && savedViewMode === 'simplified' ? 'ticket' : savedViewMode;
   // A new filter, order or view plays the entrance again.
   const entrance = useStaggerClock([viewMode, sortOrder, season, filterTeam, filterOutcome].join('|'));
   const [filterLeagueTab, setFilterLeagueTab] = useState('K1'); // K1, K2
@@ -147,6 +155,9 @@ export default function DiaryListScreen({
   // Filter & Sort Logic
   const getFilteredLogs = () => {
     let result = season === 'all' ? [...logs] : logs.filter((log) => seasonOf(log.date) === season);
+
+    // The guide shows only the new diaries, so the first card is one of them.
+    if (guideLogIds) result = result.filter((log) => guideLogIds.includes(log.id));
 
     // 1. Team Filter
     if (filterTeam !== 'all') {
@@ -202,6 +213,14 @@ export default function DiaryListScreen({
   const handleCardClick = (log) => openDetail(log, viewMode === 'simplified' ? null : photosOf(log)[0]);
 
   const editSelected = () => { transition.close(null); onEditLog?.(selectedLog); };
+
+  const endGuide = () => {
+    transition.close(null);
+    setTimeout(() => {
+      setGuideInDetail(false);
+      onGuideEnd();
+    }, 400);
+  };
 
   const handleDelete = (logId) => {
     onDeleteLog(logId);
@@ -414,7 +433,7 @@ export default function DiaryListScreen({
                     </View>
                     {thumb && <Animated.Image resizeMethod="resize" {...transition.thumbProps(log.id)} source={{ uri: thumb }} style={[styles.tlThumb, { opacity: transition.thumbOpacity(log.id) }]} />}
                     {!thumb && (
-                      <TouchableOpacity onPress={() => onEditLog?.(log, PHOTO_STEP)} style={[styles.tlAdd, { backgroundColor: addColors.bg, borderColor: addColors.ink }]} activeOpacity={0.6} accessibilityRole="button" accessibilityLabel="사진 등록하기">
+                      <TouchableOpacity ref={logIndex === 0 ? coach.photo : undefined} onPress={() => onEditLog?.(log, PHOTO_STEP)} style={[styles.tlAdd, { backgroundColor: addColors.bg, borderColor: addColors.ink }]} activeOpacity={0.6} accessibilityRole="button" accessibilityLabel="사진 등록하기">
                         <Ionicons name="camera" size={22} color={addColors.ink} />
                         <Text style={[styles.tlAddText, { color: addColors.ink }]}>사진{'\n'}등록하기</Text>
                       </TouchableOpacity>
@@ -441,7 +460,7 @@ export default function DiaryListScreen({
                     <Animated.Image resizeMethod="resize" {...transition.thumbProps(log.id)} source={{ uri: cardPhotos[0] }} style={[styles.photoCardImg, { opacity: transition.thumbOpacity(log.id) }]} />
                   ) : (
                     <TouchableOpacity onPress={() => onEditLog?.(log, PHOTO_STEP)} style={styles.photoCardEmpty} activeOpacity={0.6} accessibilityRole="button">
-                      <View style={[styles.photoCardAdd, { backgroundColor: addColors.bg, borderColor: addColors.ink }]}>
+                      <View ref={logIndex === 0 ? coach.photo : undefined} collapsable={false} style={[styles.photoCardAdd, { backgroundColor: addColors.bg, borderColor: addColors.ink }]}>
                         <Ionicons name="camera" size={20} color={addColors.ink} />
                         <Text style={[styles.photoCardAddText, { color: addColors.ink }]}>사진 등록하기</Text>
                       </View>
@@ -710,14 +729,24 @@ export default function DiaryListScreen({
         onBack={closeDetail}
         onEdit={editSelected}
         menu={(
-          <KebabMenu
-            theme={theme}
-            color="#FFFFFF"
-            items={[
-              { icon: 'create-outline', label: '수정', onPress: editSelected },
-              { icon: 'trash-outline', label: '삭제', danger: true, onPress: () => handleDeleteConfirm(selectedLog.id) },
-            ]}
-          />
+          <View ref={coach.edit} collapsable={false}>
+            <KebabMenu
+              theme={theme}
+              color="#FFFFFF"
+              items={[
+                { icon: 'create-outline', label: '수정', onPress: editSelected },
+                { icon: 'trash-outline', label: '삭제', danger: true, onPress: () => handleDeleteConfirm(selectedLog.id) },
+              ]}
+            />
+            {guideInDetail && (
+              <CoachMarks
+                theme={theme}
+                before={2}
+                onFinish={endGuide}
+                steps={[{ target: coach.edit, title: '수정에서 모두 입력해요', body: '이 버튼을 누르고 수정을 고르면 별점, 사진, 소감, 날씨, 함께 간 사람까지 넣을 수 있어요.' }]}
+              />
+            )}
+          </View>
         )}
       />
       {/* Floating Action Button for writing new log */}
@@ -730,10 +759,27 @@ export default function DiaryListScreen({
       >
         <Ionicons name="add" size={32} color="#ffffff" />
       </PopupMenu>
+      {guideLogIds && !guideInDetail && (
+        <CoachMarks
+          theme={theme}
+          after={1}
+          delay={1500} // the list has just opened, and its cards are still sliding in
+          onFinish={(skipped) => {
+            if (skipped || !filteredLogs[0]) { onGuideEnd(); return; }
+            setGuideInDetail(true);
+            // The guide's own window has to go before the diary opens.
+            setTimeout(() => openDetail(filteredLogs[0], null), 300);
+          }}
+          steps={[
+            { target: coach.photo, title: '사진은 여기서 바로 넣어요', body: '사진 등록하기를 누르면 그날 찍은 사진과 별점을 넣을 수 있어요.' },
+            { target: coach.first, title: '다른 내용은 일지를 눌러요', body: '등록한 일지를 누르면 자세한 화면이 열려요.' },
+          ]}
+        />
+      )}
       <CoachMarks
         id="record"
         theme={theme}
-        active={!selectedLog}
+        active={!selectedLog && !holdGuide}
         onFinish={() => setCoachSample(null)}
         steps={[
           { target: coach.filter, title: '보기 모드를 바꿀 수 있어요', body: '왼쪽 위 필터 버튼에서 티켓·사진 크게·간단모드로 바꾸고, 팀이나 결과로 골라 볼 수 있어요.' },
