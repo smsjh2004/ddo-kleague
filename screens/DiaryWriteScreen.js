@@ -19,6 +19,7 @@ import * as ImagePicker from 'expo-image-picker';
 import BottomInset from '../components/BottomInset';
 import { homeStadium, seasonOf, stadiumName, teamsOf } from '../constants/TeamData';
 import DatePickerSheet from '../components/DatePickerSheet';
+import DayPhotosSheet from '../components/DayPhotosSheet';
 import { Colors } from '../constants/Colors';
 import { webContentWidth } from '../constants/sharedStyles';
 import TeamBadge from '../components/TeamBadge';
@@ -28,6 +29,7 @@ import useSwipeDismissModal from '../hooks/useSwipeDismissModal';
 import useBack from '../hooks/useBack';
 import { showAlert } from '../utils/appAlert';
 import { reportError } from '../utils/reportError';
+import { copyOfPhoto, photosOfDay } from '../utils/dayPhotos';
 import GoodsModal from './GoodsModal';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Fold from '../components/ui/Fold';
@@ -359,9 +361,32 @@ export default function DiaryWriteScreen({
   const MAX_PHOTOS = isPremium ? 10 : 1;
   const MAX_REVIEW_CHARS = isPremium ? 999 : 200;
 
-  const addPhotoFromGallery = async () => {
+  // The photos of the match day first; the phone's own picker when they can't be read.
+  const [dayPhotos, setDayPhotos] = useState(null);
+  const addPhoto = async () => {
     if (photos.length >= MAX_PHOTOS) return;
+    const found = date ? await photosOfDay(date) : null;
+    if (found) setDayPhotos(found);
+    else await addPhotoFromGallery();
+  };
+  const addDayPhoto = async (asset) => {
+    try {
+      const uri = await copyOfPhoto(asset);
+      setPhotos((prev) => [...prev, uri].slice(0, MAX_PHOTOS));
+      setDayPhotos(null);
+    } catch (e) {
+      setDayPhotos(null);
+      reportError(e, { where: 'day photo' });
+      showAlert('이미지를 불러오지 못했어요', '잠시 후 다시 시도해 주세요.');
+    }
+  };
 
+  const addPhotoFromGallery = async () => {
+    if (dayPhotos) {
+      setDayPhotos(null);
+      // iOS opens nothing over a sheet that is still closing.
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    }
     try {
       // Multi-select so users can pick several photos in one go instead of
       // re-opening the picker per photo - allowsEditing/aspect are dropped
@@ -715,7 +740,7 @@ export default function DiaryWriteScreen({
                   accessibilityRole="button"
                   accessibilityLabel="사진 추가"
                   style={[styles.photoPlaceholderBox, { backgroundColor: activeColors.bgInput, borderColor: activeColors.borderColor }]}
-                  onPress={addPhotoFromGallery}
+                  onPress={addPhoto}
                 >
                   <Ionicons name="camera-outline" size={28} color={activeColors.textMuted} />
                 </TouchableOpacity>
@@ -735,7 +760,7 @@ export default function DiaryWriteScreen({
                   {photos.length < MAX_PHOTOS && (
                     <TouchableOpacity accessibilityRole="button" accessibilityLabel="사진 추가"
                       style={[styles.photoAddTile, { backgroundColor: activeColors.bgInput, borderColor: activeColors.borderColor }]}
-                      onPress={addPhotoFromGallery}
+                      onPress={addPhoto}
                     >
                       <Ionicons name="add" size={24} color={activeColors.textMuted} />
                     </TouchableOpacity>
@@ -1396,6 +1421,17 @@ export default function DiaryWriteScreen({
           </Animated.View>
         </View>
       </Modal>
+
+      {dayPhotos && (
+        <DayPhotosSheet
+          day={date}
+          photos={dayPhotos}
+          theme={theme}
+          onPick={addDayPhoto}
+          onOpenAll={addPhotoFromGallery}
+          onClose={() => setDayPhotos(null)}
+        />
+      )}
 
       <DatePickerSheet
         theme={theme}

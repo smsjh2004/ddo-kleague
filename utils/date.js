@@ -20,6 +20,12 @@ export function buildMonthGrid(year, month) {
   return { firstDayIndex, lastDate, prevLastDate, monthStr };
 }
 
+// Start and end of a "YYYY-MM-DD" in local time, in milliseconds.
+export function dayRange(value) {
+  const [year, month, day] = value.split('-').map(Number);
+  return { start: new Date(year, month - 1, day).getTime(), end: new Date(year, month - 1, day + 1).getTime() };
+}
+
 // How long ago a "YYYY-MM-DD" was, in as few words as a feed needs. Counts
 // calendar days, so yesterday evening is 어제 even a few hours later.
 export function daysAgoLabel(value, today = getTodayString()) {

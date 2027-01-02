@@ -3,7 +3,7 @@
     "name": "또직관",
     "slug": "kleague-diary-app",
     "version": "1.0.0",
-    "runtimeVersion": "4",
+    "runtimeVersion": "5",
     "updates": {
       "url": "https://u.expo.dev/eaa0a9f8-3d1c-4e39-af92-4a9f4a31ec8a"
     },
@@ -25,7 +25,7 @@
         "CFBundleName": "또직관",
         "CFBundleDevelopmentRegion": "ko",
         "CFBundleLocalizations": ["ko"],
-        "NSPhotoLibraryUsageDescription": "직관 사진을 일지에 첨부하기 위해 사진 라이브러리 접근 권한이 필요합니다.",
+        "NSPhotoLibraryUsageDescription": "직관한 날 찍은 사진을 찾아 일지에 첨부하기 위해 사진 라이브러리 접근 권한이 필요합니다.",
         "NSCameraUsageDescription": "직관 현장 사진을 촬영해 일지에 첨부하기 위해 카메라 접근 권한이 필요합니다."
       }
     },
@@ -40,11 +40,8 @@
         "android.permission.RECORD_AUDIO",
         "android.permission.CAMERA",
         "android.permission.SYSTEM_ALERT_WINDOW",
-        "android.permission.READ_MEDIA_IMAGES",
         "android.permission.READ_MEDIA_VIDEO",
-        "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
-        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
         "android.permission.ACCESS_MEDIA_LOCATION"
       ]
     },
@@ -64,7 +61,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "직관 사진을 일지에 첨부하기 위해 사진 라이브러리 접근 권한이 필요합니다.",
+          "photosPermission": "직관한 날 찍은 사진을 찾아 일지에 첨부하기 위해 사진 라이브러리 접근 권한이 필요합니다.",
           "cameraPermission": "직관 현장 사진을 촬영해 일지에 첨부하기 위해 카메라 접근 권한이 필요합니다.",
           "microphonePermission": false
         }
