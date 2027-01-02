@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, SectionList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import TeamBadge from '../components/TeamBadge';
 import SeasonChips from '../components/ui/SeasonChips';
@@ -7,6 +7,7 @@ import { Colors } from '../constants/Colors';
 import { Radius, statusColors } from '../constants/theme';
 import { seasonOf, seasonsIn } from '../constants/TeamData';
 import useBack from '../hooks/useBack';
+import useDragSelect from '../hooks/useDragSelect';
 import { calculateOutcome } from '../utils/achievements';
 import { showAlert } from '../utils/appAlert';
 import { getTodayString } from '../utils/date';
@@ -16,15 +17,69 @@ import { attendedLog, findLogForMatch, finishedGames } from '../utils/recentMatc
 const PLACES = [['all', '전체'], ['home', '홈'], ['away', '원정']];
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
+const Game = memo(function Game({ item, team, theme, on, written, photos, first, last, onToggle, onHold, onPlace }) {
+  const colors = Colors[theme];
+  const isDark = theme === 'dark';
+  const ink = isDark ? '#F2F4F7' : colors.brandNavy;
+  const done = statusColors(isDark).done;
+  const lost = statusColors(isDark).todo;
+  const isHome = item.home.trim() === team;
+  const opponent = isHome ? item.away : item.home;
+  const outcome = calculateOutcome(attendedLog(item, ''), team);
+  const where = isHome ? '홈' : '원정';
+  return (
+    <TouchableOpacity
+      onPress={() => onToggle(item.id)}
+      onLongPress={(event) => onHold(item.id, event)}
+      delayLongPress={260}
+      onLayout={(event) => onPlace(item.id, event.nativeEvent.layout.y)}
+      disabled={written}
+      activeOpacity={0.7}
+      style={[styles.game, { backgroundColor: on ? done.bg : colors.bgCard, borderColor: colors.borderColor },
+        first && styles.first, last && styles.last]}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: on || written, disabled: written }}
+      accessibilityLabel={`${item.date} ${opponent} ${where} ${item.homeScore} 대 ${item.awayScore} ${outcome}${written ? ', 기록 완료' : ''}`}
+    >
+      <View style={styles.date}>
+        <Text style={[styles.day, { color: ink }]}>{Number(item.date.slice(8))}</Text>
+        <Text style={[styles.small, { color: colors.textMuted }]}>{WEEKDAYS[new Date(`${item.date}T00:00:00Z`).getUTCDay()]}</Text>
+      </View>
+      <TeamBadge teamName={opponent} size={28} />
+      <View style={styles.names}>
+        <Text style={[styles.opponent, { color: colors.textBody }]} numberOfLines={1}>{opponent}</Text>
+        <View style={styles.facts}>
+          <Text style={[styles.small, { color: colors.textMuted }]}>{where}</Text>
+          {photos > 0 && (
+            <View style={styles.photos}>
+              <Ionicons name="camera-outline" size={14} color={ink} />
+              <Text style={[styles.small, { color: ink }]}>{photos}</Text>
+            </View>
+          )}
+        </View>
+      </View>
+      <View style={styles.result}>
+        <Text style={[styles.score, { color: ink }]}>{item.homeScore} : {item.awayScore}</Text>
+        <Text style={[styles.small, styles.outcome, { color: outcome === '승' ? done.fg : outcome === '패' ? lost.fg : colors.textMuted }]}>{outcome}</Text>
+      </View>
+      {written ? (
+        <Text style={[styles.small, styles.written, { color: done.fg }]}>기록 완료</Text>
+      ) : (
+        <View style={[styles.check, { borderColor: on ? done.fg : colors.textMuted, backgroundColor: on ? done.fg : 'transparent' }]}>
+          {on && <Ionicons name="checkmark" size={17} color={isDark ? '#0E1116' : '#FFFFFF'} />}
+        </View>
+      )}
+    </TouchableOpacity>
+  );
+});
+
 // Every finished game of the fan's team in a season. They tap the ones they went
-// to and all of them become diaries at once.
+// to, or hold one and slide over the rest, and all of them become diaries at once.
 export default function PastGamesScreen({ theme = 'light', schedule, logs, myTeam, season: firstSeason, onSave, onClose }) {
   const colors = Colors[theme];
   const isDark = theme === 'dark';
   const ink = isDark ? '#F2F4F7' : colors.brandNavy;
   const onInk = isDark ? '#0E1116' : '#FFFFFF';
-  const done = statusColors(isDark).done;
-  const lost = statusColors(isDark).todo;
   const team = (myTeam || '').trim();
 
   const games = useMemo(() => finishedGames(schedule, team, getTodayString()), [schedule, team]);
@@ -84,10 +139,22 @@ export default function PastGamesScreen({ theme = 'light', schedule, logs, myTea
     return [...months].map(([month, data]) => ({ month, data }));
   }, [inSeason, show, team, withPhotos, counts]);
 
-  const toggle = (id) => setPicked((old) => {
+  const toggle = useCallback((id) => setPicked((old) => {
     const next = new Set(old);
     if (!next.delete(id)) next.add(id);
     return next;
+  }), []);
+
+  // Where every row is, for picking by sliding: a month's place in the list, and
+  // a game's place in its month.
+  const places = useRef({ months: {}, games: {} }).current;
+  const place = useCallback((id, y) => { places.games[id] = y; }, [places]);
+  const drag = useDragSelect({
+    picked,
+    onPick: setPicked,
+    getRows: () => sections.flatMap(({ month, data }) => data
+      .filter((m) => !findLogForMatch(logs, m))
+      .map((m) => ({ id: m.id, top: (places.months[month] || 0) + (places.games[m.id] || 0) }))),
   });
 
   // A second quick tap would write every game twice.
@@ -111,58 +178,6 @@ export default function PastGamesScreen({ theme = 'light', schedule, logs, myTea
     </TouchableOpacity>
   );
 
-  const renderGame = ({ item, index, section }) => {
-    const isHome = item.home.trim() === team;
-    const opponent = isHome ? item.away : item.home;
-    const written = !!findLogForMatch(logs, item);
-    const on = picked.has(item.id);
-    const outcome = calculateOutcome(attendedLog(item, ''), team);
-    const photos = counts[item.date];
-    const where = isHome ? '홈' : '원정';
-    const last = index === section.data.length - 1;
-    return (
-      <TouchableOpacity
-        onPress={() => toggle(item.id)}
-        disabled={written}
-        activeOpacity={0.7}
-        style={[styles.game, { backgroundColor: on ? done.bg : colors.bgCard, borderColor: colors.borderColor },
-          index === 0 && styles.first, last && styles.last]}
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: on || written, disabled: written }}
-        accessibilityLabel={`${item.date} ${opponent} ${where} ${item.homeScore} 대 ${item.awayScore} ${outcome}${written ? ', 기록 완료' : ''}`}
-      >
-        <View style={styles.date}>
-          <Text style={[styles.day, { color: ink }]}>{Number(item.date.slice(8))}</Text>
-          <Text style={[styles.small, { color: colors.textMuted }]}>{WEEKDAYS[new Date(`${item.date}T00:00:00Z`).getUTCDay()]}</Text>
-        </View>
-        <TeamBadge teamName={opponent} size={28} />
-        <View style={styles.names}>
-          <Text style={[styles.opponent, { color: colors.textBody }]} numberOfLines={1}>{opponent}</Text>
-          <View style={styles.facts}>
-            <Text style={[styles.small, { color: colors.textMuted }]}>{where}</Text>
-            {photos > 0 && (
-              <View style={styles.photos}>
-                <Ionicons name="camera-outline" size={14} color={ink} />
-                <Text style={[styles.small, { color: ink }]}>{photos}</Text>
-              </View>
-            )}
-          </View>
-        </View>
-        <View style={styles.result}>
-          <Text style={[styles.score, { color: ink }]}>{item.homeScore} : {item.awayScore}</Text>
-          <Text style={[styles.small, styles.outcome, { color: outcome === '승' ? done.fg : outcome === '패' ? lost.fg : colors.textMuted }]}>{outcome}</Text>
-        </View>
-        {written ? (
-          <Text style={[styles.small, styles.written, { color: done.fg }]}>기록 완료</Text>
-        ) : (
-          <View style={[styles.check, { borderColor: on ? done.fg : colors.textMuted, backgroundColor: on ? done.fg : 'transparent' }]}>
-            {on && <Ionicons name="checkmark" size={17} color={isDark ? '#0E1116' : '#FFFFFF'} />}
-          </View>
-        )}
-      </TouchableOpacity>
-    );
-  };
-
   const total = picked.size;
   return (
     <View style={[styles.screen, { backgroundColor: colors.bgBody }]}>
@@ -180,18 +195,34 @@ export default function PastGamesScreen({ theme = 'light', schedule, logs, myTea
           {counting && withPhotos && <ActivityIndicator size="small" color={ink} />}
         </View>
       </View>
-      <SectionList
-        style={styles.list}
-        sections={sections}
-        extraData={[picked, counts, logs]}
-        keyExtractor={(m) => String(m.id)}
-        renderItem={renderGame}
-        renderSectionHeader={({ section }) => <Text style={[styles.month, { color: ink }]}>{section.month}월</Text>}
-        ListEmptyComponent={counting ? null : <Text style={[styles.empty, { color: colors.textMuted }]}>{withPhotos ? '경기 날 찍은 사진이 없어요' : '경기가 없어요'}</Text>}
-        stickySectionHeadersEnabled={false}
-        initialNumToRender={14}
-        contentContainerStyle={styles.content}
-      />
+      <View {...drag.area} style={styles.list}>
+        <ScrollView key={season} {...drag.list} contentContainerStyle={styles.content}>
+          {sections.map(({ month, data }) => (
+            <View key={month} onLayout={(event) => { places.months[month] = event.nativeEvent.layout.y; }}>
+              <Text style={[styles.month, { color: ink }]}>{month}월</Text>
+              {data.map((m, i) => (
+                <Game
+                  key={m.id}
+                  item={m}
+                  team={team}
+                  theme={theme}
+                  on={picked.has(m.id)}
+                  written={!!findLogForMatch(logs, m)}
+                  photos={counts[m.date]}
+                  first={i === 0}
+                  last={i === data.length - 1}
+                  onToggle={toggle}
+                  onHold={drag.begin}
+                  onPlace={place}
+                />
+              ))}
+            </View>
+          ))}
+          {sections.length === 0 && !counting && (
+            <Text style={[styles.empty, { color: colors.textMuted }]}>{withPhotos ? '경기 날 찍은 사진이 없어요' : '경기가 없어요'}</Text>
+          )}
+        </ScrollView>
+      </View>
       <View style={[styles.footer, { backgroundColor: colors.bgApp, borderTopColor: colors.borderColor }]}>
         <TouchableOpacity
           onPress={save}

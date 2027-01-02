@@ -214,8 +214,8 @@ export default function DiaryListScreen({
 
   const editSelected = () => { transition.close(null); onEditLog?.(selectedLog); };
 
+  // The diary stays open, ready to be edited.
   const endGuide = () => {
-    transition.close(null);
     setTimeout(() => {
       setGuideInDetail(false);
       onGuideEnd();
