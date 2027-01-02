@@ -27,7 +27,7 @@ import CoachMarks from '../components/CoachMarks';
 import { busyMonth } from '../utils/coachMarks';
 import { Radius, statusColors } from '../constants/theme';
 import { storage } from '../utils/storage';
-import { findLogForMatch, offScheduleMatches, recentUnloggedMatches, toAutofill } from '../utils/recentMatches';
+import { findLogForMatch, lastPlayedMonth, offScheduleMatches, recentUnloggedMatches, toAutofill } from '../utils/recentMatches';
 
 const NUDGE_DISMISSED_KEY = 'kleague_nudge_dismissed';
 
@@ -57,6 +57,23 @@ const leagueRank = (league) => {
 // The calendar unmounts when another tab opens. Its month, picked day and filters
 // are kept here so coming back shows the same view (until the app restarts).
 let savedView = null;
+
+function Nudge({ isDark, navy, meta, title, onWrite, onClose }) {
+  return (
+    <View style={[styles.nudge, { backgroundColor: isDark ? '#222833' : navy }]}>
+      <View style={{ flex: 1 }}>
+        {meta ? <Text style={styles.nudgeMeta}>{meta}</Text> : null}
+        <Text style={styles.nudgeTitle} numberOfLines={1}>{title}</Text>
+      </View>
+      <TouchableOpacity style={styles.nudgeBtn} onPress={onWrite} accessibilityRole="button">
+        <Text style={[styles.nudgeBtnText, { color: isDark ? '#0E1116' : navy }]}>기록하기</Text>
+      </TouchableOpacity>
+      <TouchableOpacity onPress={onClose} style={styles.nudgeClose} accessibilityRole="button" accessibilityLabel="알림 닫기">
+        <Ionicons name="close" size={18} color="#C7D2E5" />
+      </TouchableOpacity>
+    </View>
+  );
+}
 
 export default function CalendarScreen({
   theme = 'light',
@@ -98,8 +115,8 @@ export default function CalendarScreen({
     return recentUnloggedMatches(matchesSource, logs, cleanMyTeam, todayStr, { days: 3, limit: 5 })
       .find((m) => !dismissed.includes(m.id)) || null;
   }, [dismissed, matchesSource, logs, cleanMyTeam, todayStr]);
-  const dismissNudge = () => {
-    const next = [...(dismissed || []), nudge.id].slice(-50);
+  const dismissNudge = (id) => {
+    const next = [...(dismissed || []), id].slice(-50);
     setDismissed(next);
     storage.setItem(NUDGE_DISMISSED_KEY, next);
   };
@@ -152,6 +169,17 @@ export default function CalendarScreen({
     () => matchesSource.some((m) => m.date.startsWith(`${year}-`) && !isAfcGame(m.league)),
     [matchesSource, year],
   );
+  // Before the fixtures come out the calendar is empty: lead to the past season.
+  const pastMonth = useMemo(
+    () => (hasSeasonSchedule || year < LATEST_SEASON ? null : lastPlayedMonth(matchesSource, cleanMyTeam, year)),
+    [hasSeasonSchedule, matchesSource, cleanMyTeam, year],
+  );
+  const pastNudgeId = pastMonth && `season-${pastMonth.slice(0, 4)}`;
+  const openPastSeason = () => {
+    const [y, m] = pastMonth.split('-').map(Number);
+    setSelectedDay(null);
+    setCurrentDate(new Date(y, m - 1, 1));
+  };
   const selectedDate = selectedDay ? `${monthStr}-${String(selectedDay).padStart(2, '0')}` : '';
 
   // Games only the diary knows. They have no league, so picking one leaves them out.
@@ -393,24 +421,26 @@ export default function CalendarScreen({
           const yesterday = new Date(Date.UTC(y, mo - 1, d - 1)).toISOString().slice(0, 10);
           const when = nudge.date === todayStr ? '오늘' : nudge.date === yesterday ? '어제' : nudge.date.slice(5).replace('-', '.');
           return (
-            <View style={[styles.nudge, { backgroundColor: isDark ? '#222833' : activeColors.brandNavy }]}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.nudgeMeta}>{when} · {isHome ? '홈' : '원정'}</Text>
-                <Text style={styles.nudgeTitle} numberOfLines={1}>{opponent}전, 다녀오셨나요?</Text>
-              </View>
-              <TouchableOpacity
-                style={styles.nudgeBtn}
-                onPress={() => onWriteDiary({ matchId: nudge.id, ...toAutofill(nudge) })}
-                accessibilityRole="button"
-              >
-                <Text style={[styles.nudgeBtnText, { color: isDark ? '#0E1116' : activeColors.brandNavy }]}>기록하기</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={dismissNudge} style={styles.nudgeClose} accessibilityRole="button" accessibilityLabel="알림 닫기">
-                <Ionicons name="close" size={18} color="#C7D2E5" />
-              </TouchableOpacity>
-            </View>
+            <Nudge
+              isDark={isDark}
+              navy={activeColors.brandNavy}
+              meta={`${when} · ${isHome ? '홈' : '원정'}`}
+              title={`${opponent}전, 다녀오셨나요?`}
+              onWrite={() => onWriteDiary({ matchId: nudge.id, ...toAutofill(nudge) })}
+              onClose={() => dismissNudge(nudge.id)}
+            />
           );
         })()}
+
+        {!nudge && pastNudgeId && dismissed && !dismissed.includes(pastNudgeId) && (
+          <Nudge
+            isDark={isDark}
+            navy={activeColors.brandNavy}
+            title={`${pastMonth.slice(0, 4)} 시즌 직관`}
+            onWrite={openPastSeason}
+            onClose={() => dismissNudge(pastNudgeId)}
+          />
+        )}
 
         <View style={styles.monthHeader}>
           <View style={styles.monthTitleRow}>

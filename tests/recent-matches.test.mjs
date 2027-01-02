@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sameMatch, findLogForMatch, isMatchOver, recentUnloggedMatches, matchesOn, toAutofill, offScheduleMatches } from '../utils/recentMatches.js';
+import { sameMatch, findLogForMatch, isMatchOver, recentUnloggedMatches, matchesOn, toAutofill, offScheduleMatches, lastPlayedMonth } from '../utils/recentMatches.js';
 
 const m = (id, date, home, away, extra = {}) => ({ id, date, time: '14:00', home, away, stadium: 'S', homeScore: null, awayScore: null, ...extra });
 const schedule = [
@@ -57,4 +57,14 @@ test('diary games missing from the schedule become rows of their own', () => {
   ]);
   assert.deepEqual(got.map((x) => [x.logId, x.home, x.homeScore, x.awayScore]), [['b', '수원 삼성', 0, null]]);
   assert.deepEqual(offScheduleMatches(null, null), []);
+});
+
+test('the past season opens on the last month with several games of my team', () => {
+  const game = (date, home, away) => ({ date, home, away });
+  const games = [game('2026-11-08', '화성 FC', '수원 삼성'), game('2026-12-02', '전북 현대', '울산 HD'), game('2027-02-27', '화성 FC', '수원 삼성')];
+  assert.equal(lastPlayedMonth(games, '화성 FC', 2027), '2026-11');
+  assert.equal(lastPlayedMonth(games, '', 2027), '2026-12');
+  const busy = ['2026-11-01', '2026-11-08', '2026-11-22', '2026-12-02'].map((date) => game(date, '화성 FC', '수원 삼성'));
+  assert.equal(lastPlayedMonth(busy, '화성 FC', 2027), '2026-11');
+  assert.equal(lastPlayedMonth([], '화성 FC', 2027), null);
 });

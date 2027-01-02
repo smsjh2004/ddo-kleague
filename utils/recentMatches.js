@@ -88,3 +88,12 @@ export function toAutofill(match) {
     league: match.league,
   };
 }
+
+// The last month before `year` with several games of the team, or of anyone
+// when the team has none: where a fan starts writing down the past season.
+export function lastPlayedMonth(schedule, team, year) {
+  const past = schedule.filter((m) => m.date < `${year}-`);
+  const mine = past.filter((m) => m.home.trim() === team || m.away.trim() === team);
+  const months = (mine.length ? mine : past).map((m) => m.date.slice(0, 7)).sort().reverse();
+  return months.find((month, i) => months[i + 2] === month) || months[0] || null;
+}
